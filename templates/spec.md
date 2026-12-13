@@ -146,6 +146,11 @@ Acceptance scenarios:
 
 ## Acceptance Criteria
 
+<!-- For checkpointed Feature Auto-Loop, give each agreed outcome one stable ID and one Story.
+Keep the human wording. Example (one live bullet per outcome)
+- [AC1] [US1] The first matching item keeps its original spelling.
+-->
+
 ## Behavior Changes
 
 ### Added

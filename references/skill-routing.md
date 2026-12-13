@@ -64,7 +64,7 @@ Resolution status follows this truth table:
 
 An equivalent helper under another runtime namespace may be used only when its capability is verified. Record its actual resolved name and the evidence used to classify it as equivalent.
 
-Project Skill Creation / Update has an additional independent candidate: `skill-creator`. Resolve `superpowers:writing-skills` / `writing-skills` first for RED/GREEN/REFACTOR discipline, then check and load `skill-creator` for scaffolding and structural validation. When both load, use both. Do not stop scanning after the first success. Before Gate 1 creates the skill directory, keep the record response-local; after creation, persist it in `.agent-loop/skills/<skill-name>/validation.md`.
+Project Skill Creation / Update has an additional independent candidate: `skill-creator`. Resolve `superpowers:writing-skills` / `writing-skills` first for RED/GREEN/REFACTOR discipline, then check and load `skill-creator` for scaffolding and structural validation. When both load, use both. Do not stop scanning after the first success. Before Gate 1 creates the skill directory, keep the record response-local; after creation, persist it in `<memory-root>/skills/<skill-name>/validation.md`.
 
 ## Stage Helper Capability Scan
 
@@ -87,7 +87,7 @@ Do not ask the human whether to use a helper just because it exists. Announce or
 |---|---|---|
 | Requirements Discussion | brainstorming / product discovery, PRD/product helpers, grill-with-docs style helpers; optional visual communication adapter on a Visual Trigger | Use `requirement-management.md`, `product-definition.md`, and `requirement-product-grill.md`; translate helper output into a response-local Requirement `product.md` draft and write it only through Product Human Review plus Requirement Record / Archive; recommend materially useful Archify before Markdown/Mermaid/ASCII fallback |
 | Brainstorm / Clarify if Needed | brainstorming / product discovery | Ask 1-5 high-impact questions from `stage-guides.md` |
-| Project Skill Creation / Update | `writing-skills` plus `skill-creator` when available | Use `project-skills.md` and `templates/project-skills/*`; keep all output under `.agent-loop/skills/<skill-name>/` |
+| Project Skill Creation / Update | `writing-skills` plus `skill-creator` when available | Use `project-skills.md` and `templates/project-skills/*`; keep all output under `<memory-root>/skills/<skill-name>/` |
 | Legacy Product Brief compatibility | no new writer helper | Read an existing Feature `product.md` only for Resume, Follow-up, Review, Close, or Recovery |
 | Feature Spec | spec writing; optional visual communication on a Visual Trigger | Use `templates/spec.md`; a visual may explain only the accepted Product Slice, feature responsibility, and feature-local implementation/acceptance path, while new product meaning returns to Requirements Discussion |
 | Human Review Summary | approval summary / decision table | Use `human-review-summary.md` |
@@ -105,7 +105,7 @@ Do not ask the human whether to use a helper just because it exists. Announce or
 | Final Review Subagent | subagent-driven-development + requesting-code-review | Coordinate one read-only whole-Feature review; reviewer reports findings and the owning Agent decides dispositions |
 | Feature Completion Check | finishing / verification / close decision support | Use `feature-completion-check.md` |
 | Submit / Integrate | finishing-a-development-branch | Use `submit-and-integrate.md` and require human confirmation |
-| Pause / Close | finishing/handoff | Use close gate in `runtime.md` |
+| Pause / Close | finishing/handoff | Use close gate in `managed-runtime.md` |
 
 ## Superpowers Mapping
 

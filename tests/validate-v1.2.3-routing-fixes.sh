@@ -23,14 +23,14 @@ assert_contains "references/workflow-checklists.md" "If blockers prevent complet
 assert_contains "references/stage-guides.md" "blocked with one unblock recommendation"
 
 # H3: Feature Follow-up must not bypass Project Entry Scan when memory is missing.
-assert_contains "references/runtime.md" "Project Entry has priority over feature-follow-up"
-assert_contains "references/runtime.md" "If no .agent-loop/ or legacy agent-loop/ memory exists, do not classify directly as feature-follow-up"
+assert_contains "references/managed-runtime.md" "Project Entry has priority over feature-follow-up"
+assert_contains "references/managed-runtime.md" "If no .agent-loop/ or legacy agent-loop/ memory exists, do not classify directly as feature-follow-up"
 assert_contains "references/feature-follow-up.md" "Feature Follow-up requires existing agent-loop memory"
-assert_contains "references/design.md" "Project Entry and memory bootstrap have priority over Feature Follow-up"
+assert_contains "references/managed-design.md" "Project Entry and memory bootstrap have priority over Feature Follow-up"
 assert_contains "references/stage-guides.md" "Do not enter Feature Follow-up before Project Entry has established or verified agent-loop memory"
-assert_contains "references/project-guidance.md" "if reliable memory is missing, route to Project Entry / Init"
-assert_contains "templates/root-AGENTS.md" '| No reliable memory | Project Entry / Init | `references/project-entry-scan.md`, `references/project-guidance.md`, `references/stage-guides.md` |'
-assert_contains "templates/root-AGENTS.md" "Evidence Gate"
+assert_contains "references/managed-project-guidance.md" "if reliable memory is missing, route to Project Entry / Init"
+assert_contains "templates/managed-root-AGENTS.md" '| No reliable memory | Project Entry / Init | `references/project-entry-scan.md`, `references/managed-project-guidance.md`, `references/stage-guides.md` |'
+assert_contains "templates/managed-root-AGENTS.md" "Evidence Gate"
 assert_contains "references/validation-scenarios.md" "Bug Report Without Agent-Loop Memory Runs Project Entry Scan First"
 
 echo "PASS: v1.2.3 routing fixes contract is complete"

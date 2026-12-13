@@ -38,9 +38,9 @@ assert_file references/lightweight-change-lane.md
 assert_file templates/lightweight-execution-card.md
 
 for file in \
-  SKILL.md \
-  references/runtime.md \
-  references/design.md \
+  references/managed-controller.md \
+  references/managed-runtime.md \
+  references/managed-design.md \
   references/concepts.md \
   references/stage-guides.md \
   references/workflow-checklists.md; do
@@ -93,7 +93,7 @@ for stale in \
   'Do not create `.agent-loop/changes/`' \
   'no default `.agent-loop/changes/` directory' \
   'creates no persistent target-project artifact'; do
-  for file in references/lightweight-change-lane.md references/runtime.md references/design.md references/artifact-rules.md templates/lightweight-execution-card.md; do
+  for file in references/lightweight-change-lane.md references/managed-runtime.md references/managed-design.md references/artifact-rules.md templates/lightweight-execution-card.md; do
     assert_not_contains "$file" "$stale"
   done
 done
@@ -110,7 +110,7 @@ assert_contains references/lightweight-change-lane.md 'safe enumeration'
 assert_contains references/lightweight-change-lane.md 'filename, date, field, section, state, or placeholder'
 assert_contains references/lightweight-change-lane.md 'dual, broken, external, or cyclic'
 
-ruby - "$root/references/runtime.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 tokens = [
   'explicit Bug management intent',
@@ -152,16 +152,16 @@ RUBY
 assert_contains references/stage-guides.md 'A concrete bounded change request authorizes only the local scope disclosed in the card; it adds no separate Lightweight Mode gate.'
 assert_contains references/stage-guides.md 'If code or configuration changes are required, run Direct Edit Assessment first, then Lightweight Change Assessment when persistence/control is needed, before defaulting to Feature construction; explicit Bug intent, active Feature ownership, or a Feature hard trigger may already decide the route.'
 assert_contains references/feature-follow-up.md 'Generic “small tweak” wording does not by itself enter Bug Management or Feature Follow-up.'
-assert_not_contains references/design.md 'Human reports bug, regression, post-close correction, field/schema/algorithm/API change, test failure, screenshot issue, QA/user feedback, or small tweak'
-assert_contains references/design.md 'Generic adjustment wording alone does not enter Feature Follow-up; route an actionable ordinary non-Bug change through Direct Edit Assessment first, then Lightweight Change when persistence/control is needed.'
-assert_contains references/design.md 'For explicit Bug management, create/update a new or non-closed Bug Record. A matched closed Bug stays closed while the Agent prepares the named reopen evidence; the Bug Reopen Gate must be accepted before the Reopen Record, `Resolution: unresolved`, and return Status are written. Then verify Expected Behavior and recommend exactly one Resolution Path.'
-assert_not_line references/design.md 'For explicit Bug management, create/update/reopen the Bug Record, verify Expected Behavior, and recommend exactly one Resolution Path.'
+assert_not_contains references/managed-design.md 'Human reports bug, regression, post-close correction, field/schema/algorithm/API change, test failure, screenshot issue, QA/user feedback, or small tweak'
+assert_contains references/managed-design.md 'Generic adjustment wording alone does not enter Feature Follow-up; route an actionable ordinary non-Bug change through Direct Edit Assessment first, then Lightweight Change when persistence/control is needed.'
+assert_contains references/managed-design.md 'For explicit Bug management, create/update a new or non-closed Bug Record. A matched closed Bug stays closed while the Agent prepares the named reopen evidence; the Bug Reopen Gate must be accepted before the Reopen Record, `Resolution: unresolved`, and return Status are written. Then verify Expected Behavior and recommend exactly one Resolution Path.'
+assert_not_line references/managed-design.md 'For explicit Bug management, create/update/reopen the Bug Record, verify Expected Behavior, and recommend exactly one Resolution Path.'
 assert_not_contains references/concepts.md 'behavior tweak, "small tweak", test failure, or QA/user feedback belongs to an existing Feature'
 assert_contains references/concepts.md 'Generic adjustment wording alone routes an actionable ordinary non-Bug change through Direct Edit Assessment, then Lightweight Change Assessment when persistence/control is needed, before ownership scanning.'
 assert_not_contains references/workflow-checklists.md 'behavior tweak, "small tweak", test failure, or QA/user feedback.'
 assert_contains references/workflow-checklists.md 'Treat generic adjustment wording as assessment input only; require explicit Bug/defect evidence, changed accepted behavior, or clear Feature ownership before entering Feature Follow-up.'
-assert_contains references/project-guidance.md 'The Workflow Gateway Map contains one exact first-hop row for an already-defined actionable ordinary non-Bug change, pointing first to `Direct Edit Assessment` and `references/direct-edit-fast-path.md`'
-assert_contains references/project-guidance.md 'Direct Edit / Lightweight Gateway: route only already-defined actionable non-Bug work first to `references/direct-edit-fast-path.md`; ineligible persistent bounded work escalates to `references/lightweight-change-lane.md`, while unresolved product meaning remains in Requirements Discussion'
+assert_contains references/managed-project-guidance.md 'The Workflow Gateway Map contains one exact first-hop row for an already-defined actionable ordinary non-Bug change, pointing first to `Direct Edit Assessment` and `references/direct-edit-fast-path.md`'
+assert_contains references/managed-project-guidance.md 'Direct Edit / Lightweight Gateway: route only already-defined actionable non-Bug work first to `references/direct-edit-fast-path.md`; ineligible persistent bounded work escalates to `references/lightweight-change-lane.md`, while unresolved product meaning remains in Requirements Discussion'
 assert_contains references/implementation-planning.md 'A Lightweight Execution Card is not a Feature `plan.md` and does not enter Plan Gate.'
 assert_contains references/skill-routing.md 'Lightweight Change Lane does not enter mandatory Plan Gate / Plan or Execute Task / Story helper resolution.'
 assert_contains references/external-skill-adapters.md 'Do not expand a Lightweight Execution Card into `docs/superpowers/`, a Feature workspace, or a construction-grade plan.'
@@ -172,15 +172,15 @@ assert_contains references/branch-management.md 'A Lightweight Execution Card au
 assert_contains references/submit-and-integrate.md 'A completed Lightweight Execution Card authorizes no submit or integration action.'
 assert_contains references/memory-reconciliation.md 'a targeted check of changed memory finds a broken direct reference caused by this merge'
 assert_contains references/lightweight-change-lane.md 'Post-merge entry alone does not start consolidation or a full Change scan.'
-assert_contains references/runtime.md 'scripts/scan-lightweight-changes.py'
-assert_contains references/design.md 'The lane reduces ceremony and document depth, not accuracy, scope control, verification strength, rollback, fact review, or Human Gates.'
+assert_contains references/managed-runtime.md 'scripts/scan-lightweight-changes.py'
+assert_contains references/managed-design.md 'The lane reduces ceremony and document depth, not accuracy, scope control, verification strength, rollback, fact review, or Human Gates.'
 
-assert_contains templates/root-AGENTS.md '| Already-defined actionable ordinary non-Bug change that may be trivial, deterministic, bounded, reversible, and exactly verifiable | Direct Edit Assessment | `references/direct-edit-fast-path.md` |'
-assert_contains templates/root-AGENTS.md 'Scope And Risk Gate'
-assert_not_contains templates/root-AGENTS.md '| Ordinary non-Bug change appears bounded, reversible, and exactly verifiable | Lightweight Change Assessment (internal route) |'
-assert_not_contains templates/root-AGENTS.md 'Lane Rationale:'
-assert_not_contains templates/root-AGENTS.md 'Result / Residuals:'
-assert_not_contains templates/root-AGENTS.md 'Feature Hard Triggers'
+assert_contains templates/managed-root-AGENTS.md '| Already-defined actionable ordinary non-Bug change that may be trivial, deterministic, bounded, reversible, and exactly verifiable | Direct Edit Assessment | `references/direct-edit-fast-path.md` |'
+assert_contains templates/managed-root-AGENTS.md 'Scope And Risk Gate'
+assert_not_contains templates/managed-root-AGENTS.md '| Ordinary non-Bug change appears bounded, reversible, and exactly verifiable | Lightweight Change Assessment (internal route) |'
+assert_not_contains templates/managed-root-AGENTS.md 'Lane Rationale:'
+assert_not_contains templates/managed-root-AGENTS.md 'Result / Residuals:'
+assert_not_contains templates/managed-root-AGENTS.md 'Feature Hard Triggers'
 
 for scenario in \
   'Confirmed Internal Domain Replacement Uses Lightweight Card' \
@@ -220,21 +220,21 @@ for scenario in \
   assert_contains references/validation-scenarios.md "### $scenario"
 done
 
-assert_contains SKILL.md 'Version: 1.5.9'
-assert_contains plugin.json '"version": "1.5.9"'
-assert_contains README.md '**Current version:** 1.5.9'
-assert_contains Usage.md '**版本：** 1.5.9'
-assert_contains CHANGELOG.md '## 1.5.9 — 2026-08-29'
+assert_contains references/managed-controller.md 'Version: 2.0.0'
+assert_contains plugin.json '"version": "2.0.0"'
+assert_contains README.md '**Current version:** 2.0.0'
+assert_contains Usage.md '**版本：** 2.0.0'
+assert_contains CHANGELOG.md '## 2.0.0 — 2026-12-13'
 assert_contains CHANGELOG.md '## 1.5.4 — 2026-08-11'
 assert_contains CHANGELOG.md '## 1.5.0 — 2026-07-17'
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort 'FAIL: root AGENTS managed blocks missing' if blocks.empty?
 abort "FAIL: expected 13 managed blocks, found #{blocks.length}" unless blocks.length == 13
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 RUBY

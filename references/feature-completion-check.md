@@ -219,6 +219,8 @@ Record the check in `notes.md`:
 
 If the feature is closed, also write the final `Close Record`.
 
+For a [reopened Feature](feature-follow-up.md#reopening-a-closed-feature), keep the original review and close. Append a dated, confirmed Follow-up Intake and record the current review, completion result, closure and readiness within that new round. The previous round cannot supply missing evidence.
+
 The same close update writes this deterministic Feature Monthly Archive readiness block in `notes.md`; it does not auto-archive and does not add a new Close Human Gate:
 
 ```md

@@ -15,7 +15,7 @@ startup docs -> shallow repo shape -> commands -> architecture profile -> capabi
 Outputs are limited to:
 
 - `.agent-loop/project.md` proposal or update
-- root `AGENTS.md` / `CLAUDE.md` status and repair proposal
+- effective Codex guidance, including any override, and scoped repair proposal
 - stable command, boundary, capability, and uncertainty facts
 - recommended next stage, such as Requirements Discussion / Product Definition, Decision & Design If Needed, Feature Spec with Product Slice, Code-Guided Operational Support, Requirement Record / Archive, Re-Adopt Agent Loop Project, or Targeted Feature Scan
 
@@ -45,7 +45,7 @@ If the human asks for newcomer-facing docs, durable onboarding docs, or a guided
 - Ask human confirmation before writing `.agent-loop/`, `project.md`, `AGENTS.md`, `CLAUDE.md`, or directory-level guidance.
 - Subagents are optional Agent-owned accelerators for large Project Entry Scan; read-only dispatch adds no Human Gate and every brief keeps `Allowed Writes: none`.
 - Use DDD-inspired architecture mapping when useful, but record existing code reality. Do not rename or move code during Project Entry Scan.
-- Root `AGENTS.md` and `CLAUDE.md` are startup guidance artifacts for every `agent-loop`-managed project. During Project Entry Scan, check both. `CLAUDE.md` must load or point to `AGENTS.md`; do not maintain duplicated root guidance in two files.
+- `CLAUDE.md` is optional. Check effective Codex instructions and preserve existing compatibility files. Never require other client pointers or deferral for their absence.
 - Do not finish Project Entry Scan after writing only `.agent-loop/project.md`. Root guidance must be present, created, or explicitly deferred by the human, and that status must be recorded in `project.md`.
 
 ## Remote Projects
@@ -99,7 +99,7 @@ Files read
 Subagents must not:
 
 - write `project.md`
-- create or update `AGENTS.md` / `CLAUDE.md`
+- create or update approved Codex guidance and any requested compatibility pointer
 - create legacy onboarding-db documents
 - start feature implementation
 - make architecture decisions
@@ -277,7 +277,7 @@ Explicitly not doing:
 - no onboarding-db generation
 - no module / flow playbooks
 - no onboarding diagrams
-Recommended AGENTS.md / CLAUDE.md updates:
+Recommended AGENTS.md updates and any requested compatibility changes:
 Human gate:
 ```
 
@@ -290,7 +290,7 @@ After human confirmation, write or update only confirmed items:
 ```text
 .agent-loop/project.md
 AGENTS.md
-CLAUDE.md -> AGENTS.md or pointer
+Optional CLAUDE.md pointer only where requested or required by project policy
 directory AGENTS.md only when explicitly confirmed
 ```
 
@@ -299,7 +299,7 @@ Exit requirements:
 ```text
 project.md accepted by human
 AGENTS.md status = present | created | human-deferred
-CLAUDE.md status = points-to-AGENTS | created-pointer | human-deferred
+Optional client status = not-applicable unless explicitly in scope
 next stage selected
 ```
 
@@ -307,7 +307,7 @@ next stage selected
 
 After Project Entry Scan:
 
-1. Ask what feature, operational task, or requirement to continue or start.
+1. Continue the known goal within authority. Ask for the next outcome only if it is genuinely unknown.
 2. If the selected work has unclear impact boundaries, do Targeted Feature Scan.
 3. Create or update the feature/requirement workspace only after human confirmation.
 4. Continue the normal agent-loop stages.

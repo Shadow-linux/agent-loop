@@ -206,6 +206,10 @@ If the owning feature is closed:
 
 Do not erase the original Close Record. Add a new follow-up section and a new Close Record when the follow-up is complete.
 
+Append `## Follow-up Intake` after the previous close and archive summary. Record a single `Date` (YYYY-MM-DD, on or after the previous close), `Flow-back Decision: flow-back` and the actual `Human Decision` for reopening. A pending, declined or missing decision cannot start a new round. Keep the previous sections in place. Use unique task evidence anchors across the entire file.
+
+The new round owns its own `## Final Review`, `## Feature Completion Check`, `## Close Record` and `## Archive Readiness`. Update one section per heading within the round. On explicit close, record `Human Decision: confirmed` or `confirmed-by-human` and a `Closed At` date on or after the intake. Use the same date for readiness and the archive entry. Resolve duplicates or incomplete evidence before relying on the record.
+
 If the human declines reopening a closed feature:
 
 1. Preserve the old feature close state.

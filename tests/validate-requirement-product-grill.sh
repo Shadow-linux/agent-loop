@@ -19,10 +19,10 @@ assert_not_contains() {
   fi
 }
 
-assert_contains "SKILL.md" 'Load `references/requirement-product-grill.md` during Requirements Discussion'
-assert_contains "SKILL.md" '`CONTEXT.md`, `CONTEXT-MAP.md`, or `docs/adr/`'
-assert_contains "references/runtime.md" 'Requirement/Product Grill may be used inside Requirements Discussion'
-assert_contains "references/runtime.md" 'does not create a new stage'
+assert_contains "references/managed-controller.md" 'Load `references/requirement-product-grill.md` during Requirements Discussion'
+assert_contains "references/managed-controller.md" '`CONTEXT.md`, `CONTEXT-MAP.md`, or `docs/adr/`'
+assert_contains "references/managed-runtime.md" 'Requirement/Product Grill may be used inside Requirements Discussion'
+assert_contains "references/managed-runtime.md" 'does not create a new stage'
 assert_contains "references/requirement-product-grill.md" '# Requirement/Product Grill'
 assert_contains "references/requirement-product-grill.md" 'clarification method inside Adaptive Product Definition'
 assert_contains "references/requirement-product-grill.md" 'one blocking question at a time'

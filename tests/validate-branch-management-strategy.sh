@@ -29,14 +29,14 @@ assert_not_contains() {
 reference=references/branch-management.md
 assert_file_exists "$reference"
 
-for file in SKILL.md references/design.md references/runtime.md references/stage-guides.md references/workflow-checklists.md; do
+for file in references/managed-controller.md references/managed-design.md references/managed-runtime.md references/stage-guides.md references/workflow-checklists.md; do
   assert_contains "$file" "Branch Strategy Check"
 done
-assert_contains SKILL.md 'branch class or unique Target Branch is unknown'
+assert_contains references/managed-controller.md 'branch class or unique Target Branch is unknown'
 
-assert_contains SKILL.md 'when an adopted Branch Strategy or versioned/customer delivery applies: the branch class or unique Target Branch is unknown'
-assert_contains SKILL.md 'branch creation, switching, deletion, push, or tag'
-assert_contains references/runtime.md 'branch creation, switching, deletion, push, or tag'
+assert_contains references/managed-controller.md 'when an adopted Branch Strategy or versioned/customer delivery applies: the branch class or unique Target Branch is unknown'
+assert_contains references/managed-controller.md 'branch creation, switching, deletion, push, or tag'
+assert_contains references/managed-runtime.md 'branch creation, switching, deletion, push, or tag'
 
 for text in \
   'release/v<semver>' \
@@ -132,11 +132,11 @@ assert_contains references/document-templates.md 'Decline Reason:'
 assert_contains docs/proposal/v1.4.x/branch-management-strategy.md 'Profile: existing-project | human-guided-release | not-applicable'
 
 reminder='When existing branch rules are confused, the target version is unclear, or customer isolation is at risk, load `references/branch-management.md`, recommend one optional strategy, and adopt it only after explicit human acceptance.'
-count=$(grep -Fxc -- "$reminder" "$root/templates/root-AGENTS.md" || true)
+count=$(grep -Fxc -- "$reminder" "$root/templates/managed-root-AGENTS.md" || true)
 [ "$count" -eq 1 ] || fail "root AGENTS must contain the exact branch-management reminder once; found $count"
-assert_not_contains templates/root-AGENTS.md '当现有分支规则混乱'
+assert_not_contains templates/managed-root-AGENTS.md '当现有分支规则混乱'
 
-ruby - "$root/templates/root-AGENTS.md" "$reminder" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" "$reminder" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 reminder = ARGV.fetch(1)
 ownership = content[/<!-- agent-loop:managed-start section:ownership .*?-->\n(.*?)<!-- agent-loop:managed-end section:ownership -->/m, 1]
@@ -144,20 +144,20 @@ abort 'FAIL: root AGENTS ownership block missing' unless ownership
 abort 'FAIL: branch-management reminder must live inside ownership managed block' unless ownership.lines.map(&:chomp).include?(reminder)
 RUBY
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort 'FAIL: root AGENTS managed blocks missing' if blocks.empty?
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 RUBY
-assert_contains templates/root-AGENTS.md 'Submit, commit, push, PR, merge, tag, release, publish, seal, pause, close, and cleanup remain independent Human Gates.'
-assert_contains templates/root-AGENTS.md 'Submit, commit, PR, merge, release, publish, seal, pause, close, or cleanup is requested'
-assert_contains templates/root-AGENTS.md 'Git And Lifecycle Gate: branch mutation, commit, push, PR, merge, tag, release, publish, seal, pause, close, Full Memory Audit / Recovery Apply/Restore, or cleanup.'
-assert_contains SKILL.md 'submit, commit, PR, merge, release, publish, seal, pause, or close is requested'
-assert_contains references/runtime.md 'submit, commit, PR, merge, release, publish, seal, pause, or close is requested'
+assert_contains templates/managed-root-AGENTS.md 'Submit, commit, push, PR, merge, tag, release, publish, seal, pause, close, and cleanup remain independent Human Gates.'
+assert_contains templates/managed-root-AGENTS.md 'Submit, commit, PR, merge, release, publish, seal, pause, close, or cleanup is requested'
+assert_contains templates/managed-root-AGENTS.md 'Git And Lifecycle Gate: branch mutation, commit, push, PR, merge, tag, release, publish, seal, pause, close, Full Memory Audit / Recovery Apply/Restore, or cleanup.'
+assert_contains references/managed-controller.md 'submit, commit, PR, merge, release, publish, seal, pause, or close is requested'
+assert_contains references/managed-runtime.md 'submit, commit, PR, merge, release, publish, seal, pause, or close is requested'
 
 for forbidden in \
   'release/v<semver>' \
@@ -165,7 +165,7 @@ for forbidden in \
   'Adoption Status:' \
   'released / sealed' \
   'Strategy Adoption Gate'; do
-  assert_not_contains templates/root-AGENTS.md "$forbidden"
+  assert_not_contains templates/managed-root-AGENTS.md "$forbidden"
 done
 
 assert_contains references/human-review-summary.md '### Branch Strategy And Action Review'
@@ -183,8 +183,8 @@ assert_contains references/human-review-summary.md '| Seal Gate / Seal | exact v
 assert_contains references/human-review-summary.md '| Requested Authorization | prepare / create / switch / commit / push / merge / delete / tag / release / publish / seal |'
 assert_contains references/human-review-summary.md '| Explicitly Not Authorized | commit, push, tag, release, publish, seal, merge, branch delete, Source cleanup |'
 assert_contains references/human-review-summary.md 'Each row is an independent Human Gate decision.'
-assert_contains references/runtime.md 'Tag, Push, Release, Publish, and Seal remain independent action gates.'
-assert_contains references/design.md 'Tag, Push, Release, Publish, and Seal remain independent action gates.'
+assert_contains references/managed-runtime.md 'Tag, Push, Release, Publish, and Seal remain independent action gates.'
+assert_contains references/managed-design.md 'Tag, Push, Release, Publish, and Seal remain independent action gates.'
 assert_contains references/stage-guides.md 'A batch review may present multiple exact Git/release actions together, but each action keeps an independent decision and precondition.'
 assert_contains references/workflow-checklists.md 'When using one Batch Human Review, keep each requested Git/release action as an independent decision row with exact scope and preconditions.'
 assert_contains references/workflow-checklists.md 'Do not treat recommendation, adoption, plan acceptance, or auto mode as permission to create, switch, merge, delete, push, tag, release, publish, or seal.'
@@ -215,9 +215,9 @@ assert_contains CHANGELOG.md 'Tag、Push、Release、Publish、Seal'
 assert_contains docs/proposal/v1.4.x/branch-management-strategy.md '| Tag Gate | 创建一个指向精确 commit 的精确 tag |'
 assert_contains docs/proposal/v1.4.x/branch-management-strategy.md 'Batch Human Review<br/>Tag / Push / Release / Publish / Seal<br/>各自独立决定'
 assert_contains docs/proposal/v1.4.x/branch-management-strategy-implementation-plan.md '2026-08-12 发布前审计维护补充'
-assert_contains references/runtime.md 'human-confirmed native repository policy'
-assert_contains references/runtime.md 'accepted project.md Branch Strategy snapshot'
-assert_contains references/runtime.md 'Agent inference from branch names'
+assert_contains references/managed-runtime.md 'human-confirmed native repository policy'
+assert_contains references/managed-runtime.md 'accepted project.md Branch Strategy snapshot'
+assert_contains references/managed-runtime.md 'Agent inference from branch names'
 assert_not_contains "$reference" 'before every branch creation or switch'
 assert_contains references/workflow-checklists.md 'When an adopted Branch Strategy or versioned/customer delivery applies, `Branch Context Evidence`'
 assert_contains references/workflow-checklists.md 'For a confirmed simple `not-needed` path, record branch-specific Plan and Submit checks as `not-applicable`'
@@ -234,7 +234,7 @@ abort 'FAIL: Execute Task / Story must recheck Current Branch Context' unless se
 abort 'FAIL: Execute Task / Story must not imply branch create/switch' unless section.include?('create or switch')
 RUBY
 
-ruby - "$root/references/runtime.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 section = content[/## Stage Order\n(.*?)(?=\n## |\z)/m, 1]
 abort 'FAIL: runtime Stage Order section missing' unless section

@@ -111,15 +111,15 @@ Write to the current `agent-loop` artifact instead.
 | verification evidence | `.agent-loop/features/<feature>/notes.md` |
 | review findings | `.agent-loop/features/<feature>/notes.md` |
 | durable subagent brief / return when cross-session recovery, complex handoff, or explicit audit value requires it | `.agent-loop/features/<feature>/handoffs/*`; otherwise keep the brief/return response-local |
-| project-local skill package | `.agent-loop/skills/<skill-name>/` |
+| project-local skill package | `<memory-root>/skills/<skill-name>/` |
 
-The table uses the default `.agent-loop/` memory root. When an existing project uses the accepted legacy `agent-loop/` root, keep that current memory root for feature and project-memory artifacts; never create repository-root `features/`. The Project-local skill package is the exception: it always uses `.agent-loop/skills/<skill-name>/` and never inherits the legacy `agent-loop/` root.
+The table uses the default `.agent-loop/` memory root. Resolve `<memory-root>` to the single accepted root, including legacy `agent-loop/`, for project skills, Features and all project memory. Never create a second memory root or repository-root `features/`. If both roots exist, stop for Recovery.
 
 Do not create `docs/superpowers/` in a target project unless the human explicitly asks for native Superpowers output and then confirms the external directory after the agent explains the agent-loop path override. A request such as "use Superpowers" or "save it where Superpowers normally saves it" is not enough by itself.
 
 ## Stage Helper Resolution Record
 
-Create the initial `templates/notes.md` Stage Helper Resolution record before the first stage action, then finish its method/fallback/evidence fields before stage exit. If no feature workspace has been confirmed, use the response-local pending-record rule from `skill-routing.md` instead of creating files without approval. Project Skill Creation / Update uses a response-local record before Gate 1 and persists the completed record to `.agent-loop/skills/<skill-name>/validation.md` after the proposed directory exists. Final Review uses the nested read-only Reviewer Helper Resolution rule below.
+Create the initial `templates/notes.md` Stage Helper Resolution record before the first stage action, then finish its method/fallback/evidence fields before stage exit. If no feature workspace has been confirmed, use the response-local pending-record rule from `skill-routing.md` instead of creating files without approval. Project Skill Creation / Update uses a response-local record before Gate 1 and persists the completed record to `<memory-root>/skills/<skill-name>/validation.md` after the proposed directory exists. Final Review uses the nested read-only Reviewer Helper Resolution rule below.
 
 The record includes:
 
@@ -168,7 +168,7 @@ Use Superpowers when available for these stages, while applying the path and gat
 |---|---|---|---|
 | Requirements Discussion | `superpowers:brainstorming` plus PRD/product and grill-with-docs style helpers when available | context exploration, adaptive Brief/Standard synthesis, one-question-at-a-time, terminology, flows, exceptions, prior-feature conflicts | produce one response-local Requirement `product.md` draft; write it only through Product Human Review plus Requirement Record / Archive; do not create Feature artifacts |
 | Brainstorm / Clarify if Needed | `superpowers:brainstorming` | context exploration, one-question-at-a-time, options, design approval | write to the owning stage artifact; do not write `docs/superpowers/specs/`; do not auto-transition to `writing-plans` |
-| Project Skill Creation / Update | `superpowers:writing-skills` / `writing-skills`, plus `skill-creator` when available | RED/GREEN/REFACTOR, pressure testing, concise skill authoring, scaffolding, metadata generation, structural validation | Gate 1 before files; write only to `.agent-loop/skills/<skill-name>/`; activation only after validation; Execution Gate for every invocation |
+| Project Skill Creation / Update | `superpowers:writing-skills` / `writing-skills`, plus `skill-creator` when available | RED/GREEN/REFACTOR, pressure testing, concise skill authoring, scaffolding, metadata generation, structural validation | Gate 1 before files; write only to `<memory-root>/skills/<skill-name>/`; activation only after validation; Execution Gate for every invocation |
 | Legacy Product Brief compatibility | no writer helper | historical product intent from an existing Feature artifact | read only; route semantic conflict to Requirements Discussion / Recovery |
 | Feature Spec with real feature-local uncertainty | brainstorming/spec methods | clarify unresolved local scope, acceptance, or implementation-boundary alternatives | write only accepted Feature-local clarification to `spec.md`; never redefine Product Slice or accepted ADR meaning |
 | Plan Gate / Plan If Needed | `superpowers:writing-plans` | decide plan vs recorded No-Plan Decision; construction-grade plan, exact paths, test code, commands, expected outputs, no placeholders, self-review | write to `plan.md` or `plans/*`, or record No-Plan Decision only for trivial tasks; preserve Branch Context Evidence and never let plan approval authorize Git actions; do not write `docs/superpowers/plans/`; execution mode remains agent-loop controlled |
@@ -240,8 +240,8 @@ When Project Skill Creation / Update starts:
 4. Independently resolve `skill-creator`. A loaded writing-skills helper does not end the scan.
 5. Use writing-skills for RED/GREEN/REFACTOR and forward tests. Use skill-creator for scaffolding, `agents/openai.yaml`, resource selection, and structural validation when available.
 6. If helper instructions conflict, writing-skills controls test-first discipline and trigger-only descriptions; Agent Loop controls paths and gates.
-7. For explicit-request entry, present Project Skill Candidate and Gate 1 before creating `.agent-loop/skills/`, INDEX, or the skill directory.
-8. Override `~/.agents/skills/`, `~/.codex/skills/`, `~/.claude/skills/`, `.kimi/skills/`, and `docs/superpowers/` defaults to `.agent-loop/skills/<skill-name>/`.
+7. For explicit-request entry, present Project Skill Candidate and Gate 1 before creating `<memory-root>/skills/`, INDEX, or the skill directory.
+8. Override `~/.agents/skills/`, `~/.codex/skills/`, `~/.claude/skills/`, `.kimi/skills/`, and `docs/superpowers/` defaults to `<memory-root>/skills/<skill-name>/`.
 9. Keep status `proposed` during authoring. Finalize the active INDEX row, record its exact-row SHA-256 plus the current-file manifest, and automatically mark `active` only after all required validation passes.
 10. Before each real invocation, apply the bounded Execution Gate and emit its summary even when the human's named-skill/concrete-scope request already satisfies confirmation. Neither auto mode nor helper load authorizes execution.
 

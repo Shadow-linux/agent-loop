@@ -30,7 +30,7 @@ assert_contains "references/skill-routing.md" '| Legacy Product Brief compatibil
 assert_contains "Usage.md" '已有 legacy Feature `product.md` 继续可读'
 assert_contains "CHANGELOG.md" 'Stopped new Feature Product Brief authoring'
 
-assert_not_contains "references/runtime.md" 'Product Brief if Needed'
+assert_not_contains "references/managed-runtime.md" 'Product Brief if Needed'
 assert_not_contains "templates/spec.md" 'Product Brief: product.md | none'
 
 printf 'PASS: legacy Product Brief reader and new-writer stop contract is complete\n'

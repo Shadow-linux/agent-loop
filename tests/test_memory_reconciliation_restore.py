@@ -74,6 +74,20 @@ class MemoryReconciliationRestoreTests(unittest.TestCase):
                 if ".memory-reconciliation-txn" not in path and path != report.relative_to(workspace.memory_root).as_posix():
                     self.assertEqual(after.get(path), digest, path)
 
+    def test_interrupted_reconciliation_blocks_new_work_without_a_project_pointer(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace, _plan, report, journal, _before = self.make_crashed(temp)
+            root = str(workspace.project_root)
+            snapshot = tree_snapshot(workspace.memory_root, exclude_report_txn=False)
+            status = run_memory_command("loop.py", "check", "--root", root)
+            self.assertEqual(status.returncode, 0, status.stderr)
+            start = run_memory_command("loop.py", "start", "--goal", "Inspect orders", "--root", root)
+            self.assertNotEqual(start.returncode, 0, start.stdout)
+            self.assertIn("事务", json.loads(start.stdout)["error"])
+            self.assertEqual(tree_snapshot(workspace.memory_root, exclude_report_txn=False), snapshot)
+            result = run_restore(workspace, report, journal.parent.name)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_restore_recovers_write_completed_before_completion_record(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             workspace, _plan, report, journal, _before = self.make_crashed(temp)

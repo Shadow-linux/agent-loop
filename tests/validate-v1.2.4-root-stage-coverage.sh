@@ -2,8 +2,8 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
-template="$root/templates/root-AGENTS.md"
-expected_revision="1.5.9-20260829.1"
+template="$root/templates/managed-root-AGENTS.md"
+expected_revision="2.0.0-20261213"
 
 assert_contains() {
   local file=$1
@@ -20,16 +20,21 @@ if [ "$managed_count" -ne 13 ]; then
   exit 1
 fi
 
-if grep '^<!-- agent-loop:managed-start' "$template" | grep -Fvq "block-version:$expected_revision"; then
-  printf 'FAIL: every managed block must use same-day-distinguishable revision %s\n' "$expected_revision" >&2
+if ! awk -v base="$expected_revision" '
+    /^<!-- agent-loop:managed-start/ {
+      expected = base
+      if ($(NF-1) != "block-version:" expected) exit 1
+    }
+  ' "$template"; then
+  printf 'FAIL: unexpected per-section root AGENTS content revision\n' >&2
   exit 1
 fi
 
-assert_contains "templates/root-AGENTS.md" "## Workflow Gateway Map"
-assert_contains "templates/root-AGENTS.md" '| Accepted upstream meaning is ready for implementation or current Feature work continues | Feature Construction / Runtime Continuation | `references/runtime.md`, `references/stage-guides.md` |'
-assert_contains "references/runtime.md" "## Stage Order"
+assert_contains "templates/managed-root-AGENTS.md" "## Workflow Gateway Map"
+assert_contains "templates/managed-root-AGENTS.md" '| Accepted upstream meaning is ready for implementation or current Feature work continues | Feature Construction / Runtime Continuation | `references/managed-runtime.md`, `references/stage-guides.md` |'
+assert_contains "references/managed-runtime.md" "## Stage Order"
 
-assert_contains "references/project-guidance.md" 'Use `block-version:<agent-loop-version>-<YYYYMMDD>[.<same-day-revision>]`'
+assert_contains "references/managed-project-guidance.md" 'Use `block-version:<agent-loop-version>-<YYYYMMDD>[.<same-day-revision>]`'
 assert_contains "AGENTS.md" "canonical stage order, routing axes or precedence, root Stage Map signals/references, gate/stop rules, or controller fallback"
 assert_contains "AGENTS.md" "update the matching runtime/design source, root Stage Map, project guidance, validation scenarios, and regression tests in the same change"
 

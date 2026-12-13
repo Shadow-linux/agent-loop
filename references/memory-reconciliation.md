@@ -150,6 +150,8 @@ Code Merge Gate -> Post-Merge Memory Reconciliation -> Memory Commit Gate -> Pus
 
 `reconciliation-not-needed` and a successfully verified targeted resolution allow only presentation of the next independent gate. They do not authorize commit, push, PR, merge, tag, release, publish, seal, branch deletion, or cleanup.
 
+In `project.md`, a recorded `Current Memory Merge Status` of `已恢复` means Full Audit writes were rolled back. The conflict still blocks work. Record `已解决` only after verifying a targeted resolution and `已完成` only after completing a Full Audit. An explicit `Current Memory Merge Blocker` other than `none` takes priority. An absent status or `none` does not require a speculative audit.
+
 An unresolved observed conflict or failed restore blocks later mutation because Target memory is not trustworthy. A speculative conflict or missing full audit is not a blocker.
 
 ## Full Memory Audit / Recovery

@@ -1,0 +1,464 @@
+.topActions {
+  flex-shrink: 0;
+}
+.appearance {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 16;
+}
+.appearance .btn.square {
+  min-height: 36px;
+  width: 36px;
+  padding: 0;
+}
+.appearance .btn .ico {
+  display: block;
+  width: 18px;
+}
+.themeMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 7px);
+  width: 164px;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 18px;
+  box-shadow: 0 8px 32px #141b361a, 0 2px 5px #141b360a;
+}
+.themeMenu button {
+  width: 100%;
+  border-radius: 13px;
+  padding: 0 10px;
+  gap: 10px;
+  font-size: 13px;
+}
+.themeMenu button .ico:nth-child(2) {
+  margin-left: auto;
+}
+.themeMenu button:hover,
+.themeMenu button:focus-visible {
+  background: var(--wash);
+}
+.themeMenu button[aria-pressed=true] {
+  color: var(--pine);
+}
+@media (max-width: 345px) {
+  .mobileactions .prototype {
+    display: none;
+  }
+}
+
+/* Work views use the same surfaces, typography and switch as the memory graph. */
+.pagehead .workSwitch {
+  flex-shrink: 0;
+}
+.workTools .row {
+  flex-wrap: wrap;
+}
+.workTools .find {
+  width: min(280px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.workSelect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(260px, 34vw);
+}
+.workSelect select {
+  appearance: none;
+  width: 100%;
+  cursor: pointer;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 13px;
+  height: 40px;
+  padding: 0 29px 0 34px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+.workSelect .ico {
+  position: absolute;
+  pointer-events: none;
+  left: 12px;
+  width: 15px;
+  color: var(--mid);
+}
+.workSelect .ico:last-child {
+  left: auto;
+  right: 9px;
+  width: 14px;
+}
+.workSelect select:hover {
+  border-color: var(--wire);
+}
+.workSelect:has(option:checked:not(:first-child)) select {
+  color: var(--pine);
+  background: var(--mint);
+  border-color: transparent;
+}
+.workTools #total {
+  margin-inline: 5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#selectedFeature:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+.tableview {
+  border-radius: inherit;
+}
+.tableview .rowbutton:has(+ .featureLink) {
+  min-height: 28px;
+}
+.tableview .featureLink {
+  min-height: 28px;
+  font-size: 12px;
+}
+.tableview .featureLink span {
+  /* Limit intrinsic table width before the browser computes column sizes. */
+  max-width: 24ch;
+}
+.tableview thead tr:first-child th {
+  border-top: 0;
+}
+.tableview thead th:first-child {
+  border-top-left-radius: var(--radius);
+}
+.tableview thead th:last-child {
+  border-top-right-radius: var(--radius);
+}
+.kanban {
+  --lane-gap: clamp(12px, 1.15vw, 22px);
+  --lane-width: 226px;
+  container-type: inline-size;
+}
+.lanes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(var(--lane-width), 1fr);
+  gap: var(--lane-gap);
+  padding: 1px 4px 12px;
+  margin-inline: -4px;
+  overflow-x: auto;
+  scroll-padding-inline: 4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wire) transparent;
+  border-radius: 8px;
+}
+.lane {
+  --tone: var(--mid);
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.jumpLanes {
+  display: none;
+}
+.lane:only-child {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 242px), 1fr));
+  align-items: start;
+}
+.lane:only-child h2 {
+  grid-column: 1 / -1;
+}
+@container (min-width: 875px) {
+  .lanes {
+    grid-auto-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 874.99px) {
+  .jumpLanes {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+  .jumpLane {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: var(--mid);
+    font-size: 12px;
+    gap: 4px;
+    border-radius: 18px;
+    min-height: 34px;
+    white-space: nowrap;
+  }
+  .jumpLane[aria-pressed=true] {
+    background: var(--mint);
+    color: var(--pine);
+    font-weight: 600;
+  }
+}
+@container (max-width: 347px) {
+  .jumpLane span {
+    display: none;
+  }
+}
+.lane h2 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 40px;
+  padding: 0 3px;
+  border-bottom: 2px solid color-mix(in srgb, var(--tone) 25%, var(--rule));
+}
+.lane h2 .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--tone);
+  stroke-width: 2;
+}
+.lane h2 span {
+  color: var(--mid);
+  font-weight: 500;
+  margin-left: auto;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.live { --tone: var(--pine); }
+.finished { --tone: var(--ok); }
+.review, .ready { --tone: light-dark(#7c45c8, #caa2ff); }
+.held, .paused { --tone: var(--doubt); }
+.laneEmpty {
+  color: var(--mid);
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  border-radius: 17px;
+  border: 1px dashed var(--wire);
+}
+.workCard {
+  position: relative;
+  padding: clamp(14px, 1.15vw, 20px);
+  border-radius: 18px;
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow);
+  background: var(--paper);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.workCard:hover, .workCard:focus-within {
+  border-color: color-mix(in srgb, var(--tone, var(--pine)) 44%, var(--rule));
+}
+.cardTop, .cardFoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--mid);
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.cardTop {
+  justify-content: space-between;
+}
+.cardTop .mono {
+  white-space: normal;
+  color: var(--tone, var(--mid));
+  font-weight: 600;
+}
+.cardTitle {
+  display: block;
+  font-size: 16px;
+  line-height: 1.45;
+  width: 100%;
+  min-height: 0;
+  padding: 9px 0 5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.workCard p {
+  color: var(--mid);
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+.workCard small {
+  display: block;
+  color: var(--mid);
+  font-size: 12px;
+  margin-top: 6px;
+}
+.featureLink {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  color: var(--pine);
+  font-size: 13px;
+  font-weight: 500;
+}
+.featureLink:hover span {
+  text-decoration: underline;
+}
+.featureLink span {
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.featureLink .ico {
+  flex-shrink: 0;
+  width: 15px;
+}
+.featureLink .ico:last-child {
+  width: 12px;
+}
+.workCard .featureLink {
+  margin-top: 6px;
+}
+.cardFoot {
+  border-top: 1px solid var(--rule);
+  margin-top: 10px;
+  padding-top: 11px;
+  gap: 4px 10px;
+}
+.workCard progress {
+  margin-top: 10px;
+  height: 5px;
+}
+.finished progress::-webkit-progress-value {
+  background: var(--ok);
+}
+.workExtra {
+  margin-block: 12px;
+  border-block-start: 1px solid var(--wire);
+}
+.workExtra summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.workExtra summary::-webkit-details-marker {
+  display: none;
+}
+.workExtra summary .ico:last-child {
+  margin-left: auto;
+}
+.workExtra[open] summary .ico:last-child {
+  transform: rotate(180deg);
+}
+.workExtra > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--lane-gap);
+}
+.workBack {
+  width: fit-content;
+  margin: -6px 0 8px;
+}
+.workFacts:not(:empty) {
+  margin-top: 10px;
+  border-block: 1px solid var(--rule);
+}
+.workFacts > div {
+  display: grid;
+  grid-template-columns: minmax(84px, 25%) 1fr;
+  gap: 10px;
+  padding-block: 10px;
+}
+.workFacts > div + div {
+  border-top: 1px solid var(--rule);
+}
+.workFacts dt {
+  font-size: 13px;
+  color: var(--mid);
+}
+.localDecision {
+  background: var(--base);
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 8px;
+}
+.localDecision p {
+  margin-top: 4px;
+}
+.dmain .track {
+  margin: 18px 0;
+}
+.dmain, .dmain .tile, .workFacts {
+  overflow-wrap: anywhere;
+}
+.dmain .tile.decision .bubble, .dmain .tile.featureTile .bubble {
+  color: var(--pine);
+  background: var(--mint);
+}
+.dmain .tile.decision > .ico {
+  color: var(--pine);
+}
+.dmain .tile.decision:hover, .dmain .tile.featureTile:hover {
+  background: var(--frost);
+}
+@container (max-width: 540px) {
+  .lanes {
+    grid-auto-columns: minmax(83%, 1fr);
+    scroll-snap-type: x mandatory;
+  }
+  .workCard {
+    padding: 16px;
+  }
+}
+@media (max-width: 760px) {
+  .workTools .row, .workTools .find {
+    width: 100%;
+  }
+  .workSelect {
+    flex: 1;
+    max-width: none;
+  }
+  .workTools #total {
+    font-size: 12px;
+    margin-inline: 0;
+  }
+  .workSelect select {
+    padding: 0 21px 0 10px;
+  }
+  .workSelect .ico:first-child {
+    display: none;
+  }
+  .pagehead .workSwitch .ico {
+    display: block;
+  }
+  .workTools {
+    gap: 9px;
+    margin-bottom: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workCard {
+    transition: transform .2s var(--soft), border-color .2s var(--soft), box-shadow .2s var(--soft);
+  }
+  .workExtra summary .ico:last-child {
+    transition: transform .2s var(--soft);
+  }
+  @media (hover: hover) {
+    .workCard:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 16px #0e194614;
+    }
+  }
+}

@@ -34,7 +34,7 @@ local-entry/
 
 remote-project/
   AGENTS.md
-  CLAUDE.md -> AGENTS.md
+  CLAUDE.md -> AGENTS.md (optional, only if explicitly needed)
   .agent-loop/
     project.md
     requirements/

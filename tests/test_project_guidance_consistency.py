@@ -26,8 +26,20 @@ def between(text: str, start: str, end: str) -> str:
 
 
 class ProjectGuidanceConsistencyTests(unittest.TestCase):
+    def test_ordinary_and_managed_codex_entry_do_not_require_other_clients(self) -> None:
+        for name in ("managed-controller", "managed-project-guidance", "project-guidance",
+                     "project-entry-scan", "stage-guides", "workflow-checklists", "validation-scenarios"):
+            with self.subTest(name=name):
+                text = read("references/" + name + ".md")
+                self.assertIn("`CLAUDE.md` is optional", text)
+                for stale in ("if either is missing or stale", "if `CLAUDE.md` is missing, include",
+                              "Root `AGENTS.md` and `CLAUDE.md` are default",
+                              "CLAUDE.md status = points-to-AGENTS | created-pointer | human-deferred",
+                              "keeps required release validation separately confirmed"):
+                    self.assertNotIn(stale, text)
+
     def test_root_should_contain_matches_stale_intent_contract(self) -> None:
-        guidance = read("references/project-guidance.md")
+        guidance = read("references/managed-project-guidance.md")
         stale_contract = between(
             guidance,
             "`AGENTS.md` is stale when any of these are missing or contradicted:",
@@ -51,10 +63,10 @@ class ProjectGuidanceConsistencyTests(unittest.TestCase):
 
     def test_dual_memory_roots_fail_closed_in_controller_sources(self) -> None:
         for path in (
-            "SKILL.md",
-            "references/runtime.md",
-            "references/design.md",
-            "references/project-guidance.md",
+            "references/managed-controller.md",
+            "references/managed-runtime.md",
+            "references/managed-design.md",
+            "references/managed-project-guidance.md",
         ):
             with self.subTest(path=path):
                 self.assertIn(DUAL_ROOT_RULE, read(path))

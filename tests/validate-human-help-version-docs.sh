@@ -20,8 +20,8 @@ assert_contains "SKILL.md" "use \`README.md\` for high-level overview, install, 
 assert_contains "SKILL.md" "read that version section first"
 
 assert_contains "Usage.md" "### 我想知道版本更新或用法"
-assert_contains "Usage.md" "1.5.9 更新了什么？"
-assert_contains "Usage.md" "当前 1.5.9 使用的是什么流程？"
+assert_contains "Usage.md" "2.0.0 更新了什么？"
+assert_contains "Usage.md" "当前 2.0.0 使用的是什么流程？"
 assert_contains "Usage.md" "和 1.2.2 比有什么变化？"
 assert_contains "Usage.md" "现在 agent-loop 怎么用？"
 assert_contains "Usage.md" "CHANGELOG.md"
@@ -30,13 +30,13 @@ assert_contains "Usage.md" "Usage.md"
 assert_contains "CHANGELOG.md" "Human Help / Version Questions"
 assert_contains "CHANGELOG.md" "CHANGELOG.md is the source of truth for version-change answers"
 
-assert_contains "README.md" "**Current version:** 1.5.9 (stable)"
-assert_contains "README.md" 'formal stable installation tag is `stable-v1.5.9`'
-assert_contains "README.md" "--branch stable-v1.5.9"
-assert_contains "Usage.md" "**版本：** 1.5.9（正式稳定版）"
-assert_contains "Usage.md" '正式安装使用 `stable-v1.5.9`'
-assert_contains "Usage.md" "git clone --branch stable-v1.5.9"
-assert_contains "CHANGELOG.md" '## 1.5.9 — 2026-08-29'
-assert_contains "CHANGELOG.md" '正式发布使用稳定分支 `v1.5.9`、tag `stable-v1.5.9`'
+assert_contains "README.md" "**Current version:** 2.0.0 (stable)"
+assert_contains "README.md" 'formal stable installation tag is `stable-v2.0.0`'
+assert_contains "README.md" "--branch stable-v2.0.0"
+assert_contains "Usage.md" "**版本：** 2.0.0（正式稳定版）"
+assert_contains "Usage.md" '正式安装使用 `stable-v2.0.0`'
+assert_contains "Usage.md" "git clone --branch stable-v2.0.0"
+assert_contains "CHANGELOG.md" '## 2.0.0 — 2026-12-13'
+assert_contains "CHANGELOG.md" '正式发布使用稳定分支 `v2.0.0`、tag `stable-v2.0.0`'
 
 printf "PASS: human help and version docs routing contract is complete\n"

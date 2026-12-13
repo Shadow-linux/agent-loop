@@ -1,5 +1,7 @@
 # Agent Loop Workflow Checklists
 
+These checklists apply after selection of the [managed controller](managed-controller.md). The [primary runtime](runtime.md) directs ordinary goals to [local delivery](work.md), with no required stage helper scans.
+
 Use the relevant checklist before entering a stage.
 
 Before fallback stage guidance:
@@ -139,7 +141,7 @@ Before using an external skill or plugin inside a stage:
 - [ ] After Message Intent and project-state classification, select exactly one next stage.
 - [ ] Workflow Gateway Map routes the current signal to exactly one first hop and the exact published reference set.
 - [ ] Confirm every Gateway reference exists in the installed package and load the owning reference before action.
-- [ ] Use `references/runtime.md` for routing precedence and complete leaf-stage order; a Gateway never removes or reorders downstream stages.
+- [ ] Use `references/managed-runtime.md` for routing precedence and complete leaf-stage order; a Gateway never removes or reorders downstream stages.
 - [ ] Reclassify and select a new stage only when the latest human intent or project evidence changes.
 
 ## Direct Edit Fast Path
@@ -180,7 +182,7 @@ Before using an external skill or plugin inside a stage:
 ## Project Skill Discovery Guard
 
 - [ ] Run only after the Agent Loop controller and reliable memory root are established.
-- [ ] Before a new actionable intent uses a generic helper, Operational Support method, or built-in fallback, inspect `.agent-loop/skills/INDEX.md` metadata when present.
+- [ ] Before a new actionable intent uses a generic helper, Operational Support method, or built-in fallback, inspect `<memory-root>/skills/INDEX.md` metadata when present.
 - [ ] Match only `active` bootstrap/on-demand rows by current intent, stage, task context, Triggers, and Scope.
 - [ ] Verify only the matched exact INDEX row, path, instruction-bearing/executable files, and manifest before reliance.
 - [ ] Load only the matched Skill body; do not scan all Project Skill bodies when no row matches.
@@ -195,7 +197,7 @@ Before using an external skill or plugin inside a stage:
 - [ ] Inspect whether `.agent-loop/` exists.
 - [ ] If `.agent-loop/` is missing, inspect whether legacy `agent-loop/` exists.
 - [ ] If `.agent-loop/` or legacy `agent-loop/` is present, read `project.md`.
-- [ ] If `.agent-loop/skills/INDEX.md` exists, read its metadata, verify referenced active paths and SHA-256 manifests, and exclude missing/mismatched/proposed/disabled/deprecated entries from normal routing.
+- [ ] If `<memory-root>/skills/INDEX.md` exists, read its metadata, verify referenced active paths and SHA-256 manifests, and exclude missing/mismatched/proposed/disabled/deprecated entries from normal routing.
 - [ ] For each applicable actionable intent after entry, use Project Skill Discovery Guard before a generic helper, Operational Support method, built-in fallback, command, tool call, temporary resource, or environment action.
 - [ ] If legacy `agent-loop/` is present, use it for the current run and ask before migration or renaming.
 - [ ] If `project.md` says `Memory Mode: enterprise`, read only the needed linked project-memory detail files.
@@ -209,20 +211,20 @@ Before using an external skill or plugin inside a stage:
 - [ ] Classify operational support before Feature Spec, Plan Gate, or Execute.
 - [ ] Default to read-only code/process analysis and checklist/runbook output.
 - [ ] Confirm before code/config/deploy/destructive operations, paid-quota external calls, credential rotation, or feature/fix escalation.
-- [ ] Check root `AGENTS.md` / `CLAUDE.md` and any obvious directory-level guidance.
+- [ ] Check effective Codex root guidance, any override and relevant directory instructions.
 - [ ] Treat root `AGENTS.md` as stale if it lacks Bootstrap Protocol, project-outcome Agent Ownership, Message Intent Guard, Workflow Gateway Map, Gate Modes, all six Required Stop classes with Auto Mode non-bypass, Completion Rules, Submit And Commit Rules, Artifact Authority, root/directory guidance boundaries, or exact published-reference first hops.
 - [ ] If `scripts/check-root-agents-blocks.py` is available, run it with Python 3.10+ as a read-only drift check against the current root AGENTS template and target root `AGENTS.md`; use the report as Human Review Summary evidence.
 - [ ] Read `STRUCTURAL_CURRENT | STRUCTURAL_CHANGED | STRUCTURAL_INVALID` explicitly. A zero exit for `STRUCTURAL_CHANGED` still requires Agent impact review; compare project-owned block meaning to its declared source instead of treating the checker as semantic proof.
 - [ ] Compare each managed block `section` and `block-version` against the current root AGENTS template.
 - [ ] Treat missing block-version, older block-version, or missing managed sections as stale even when other sections look current.
-- [ ] Do not write bare `block-version:<agent-loop-version>` values; copy the full template block revision such as `block-version:1.5.9-20260829.1`.
+- [ ] Do not write bare `block-version:<agent-loop-version>` values; copy the full template block revision such as `block-version:2.0.0-20261213`.
 - [ ] Treat date-only, malformed, or different block-version values as stale; exact full template block-version match is required.
-- [ ] Do not require a separate Managed Block Rule prose section in target root `AGENTS.md`; managed block maintenance rules live in `references/project-guidance.md` and refresh tooling.
+- [ ] Do not require a separate Managed Block Rule prose section in target root `AGENTS.md`; managed block maintenance rules live in `references/managed-project-guidance.md` and refresh tooling.
 - [ ] When refreshing a managed block, copy the current template marker metadata for the same `section`; adjust only `source` if the target project uses a different active memory root or artifact source.
-- [ ] Treat root `CLAUDE.md` as stale if it duplicates independent long-lived rules or does not clearly point to `AGENTS.md`.
+- [ ] `CLAUDE.md` is optional. Codex needs no pointer or deferral.
 - [ ] If root guidance will be created, refreshed, or repaired, run AGENTS Cleanup / Migration Review for conflicting workflow rules and long-term project memory outside managed blocks.
 - [ ] Root guidance refresh may update only human-approved managed blocks. Preserve content outside managed blocks unless each cleanup, replacement, or migration item is listed in Human Review Summary and separately approved.
-- [ ] Never treat "refresh AGENTS.md quickly" or similar wording as blanket approval to replace the whole file with `templates/root-AGENTS.md`.
+- [ ] Never treat "refresh AGENTS.md quickly" or similar wording as blanket approval to replace the whole file with `templates/managed-root-AGENTS.md`.
 - [ ] Determine guidance language from existing docs or human preference; default to English only if unclear.
 - [ ] For old or large projects, record directory guidance status in `project.md`.
 - [ ] Summarize state and recommend one next action.
@@ -236,8 +238,8 @@ Before using an external skill or plugin inside a stage:
 - [ ] Resolve `superpowers:writing-skills` / `writing-skills` before authoring actions.
 - [ ] Independently resolve `skill-creator`; use both helpers when available.
 - [ ] Inspect successful workflow evidence, repeatability, failures, rollback, secrets, environment, and external effects.
-- [ ] Present Project Skill Candidate, exact `.agent-loop/skills/<skill-name>/` tree, load policy, risks, validation plan, and any bounded independent authoring-pressure subagent lanes, per-agent briefs, boundaries, stop conditions, main-agent review, and authorization lifecycle.
-- [ ] Pass Gate 1 before creating `.agent-loop/skills/`, INDEX, a skill directory, or materially updating an active skill.
+- [ ] Present Project Skill Candidate, exact `<memory-root>/skills/<skill-name>/` tree, load policy, risks, validation plan, and any bounded independent authoring-pressure subagent lanes, per-agent briefs, boundaries, stop conditions, main-agent review, and authorization lifecycle.
+- [ ] Pass Gate 1 before creating `<memory-root>/skills/`, INDEX, a skill directory, or materially updating an active skill.
 - [ ] Record `proposed` during authoring.
 - [ ] Run and record RED scenarios without the skill.
 - [ ] Write minimum GREEN content and required resources.
@@ -246,7 +248,7 @@ Before using an external skill or plugin inside a stage:
 - [ ] Finalize the active INDEX row, then record and verify its exact-row SHA-256 plus current file manifest before activation.
 - [ ] Mark `active` automatically only when every required check passes; otherwise keep `proposed`.
 - [ ] Do not load proposed, disabled, or deprecated skills into normal routing.
-- [ ] Override helper output paths to `.agent-loop/skills/<skill-name>/`; do not default to global or external helper directories.
+- [ ] Override helper output paths to `<memory-root>/skills/<skill-name>/`; do not default to global or external helper directories.
 - [ ] Before one invocation executes an active skill, present scope, actions, effects, risks, rollback, and verification through the Execution Gate.
 - [ ] Accept a human message naming the skill and concrete scope as the current one invocation grant only after emitting the execution summary and confirming planned actions/effects stay entirely inside the disclosed scope.
 - [ ] End the invocation after outcome report, abort/pause, context loss, manifest change, or material plan/scope change; retry only inside pre-confirmed retry bounds.
@@ -302,16 +304,16 @@ Before using an external skill or plugin inside a stage:
 - [ ] Read `STRUCTURAL_CURRENT | STRUCTURAL_CHANGED | STRUCTURAL_INVALID` explicitly. A zero exit for `STRUCTURAL_CHANGED` still requires Agent impact review; compare project-owned block meaning to its declared source instead of treating the checker as semantic proof.
 - [ ] Compare each managed block `section` and `block-version` against the current root AGENTS template.
 - [ ] Treat missing block-version, older block-version, or missing managed sections as stale even when other sections look current.
-- [ ] Do not write bare `block-version:<agent-loop-version>` values; copy the full template block revision such as `block-version:1.5.9-20260829.1`.
+- [ ] Do not write bare `block-version:<agent-loop-version>` values; copy the full template block revision such as `block-version:2.0.0-20261213`.
 - [ ] Treat date-only, malformed, or different block-version values as stale; exact full template block-version match is required.
-- [ ] Do not require a separate Managed Block Rule prose section in target root `AGENTS.md`; managed block maintenance rules live in `references/project-guidance.md` and refresh tooling.
+- [ ] Do not require a separate Managed Block Rule prose section in target root `AGENTS.md`; managed block maintenance rules live in `references/managed-project-guidance.md` and refresh tooling.
 - [ ] When refreshing a managed block, copy the current template marker metadata for the same `section`; adjust only `source` if the target project uses a different active memory root or artifact source.
-- [ ] Check whether root `CLAUDE.md` exists and loads or points to `AGENTS.md`; if it duplicates or diverges, propose converting it to a pointer.
+- [ ] Preserve existing client files. Only consider a pointer when required by the project or requested explicitly.
 - [ ] Run AGENTS Cleanup / Migration Review when existing root guidance has conflicting workflow rules, duplicated agent-loop rules, or long-term project memory that belongs in `.agent-loop/project.md` or enterprise `.agent-loop/project/*.md`.
 - [ ] Root guidance refresh may update only human-approved managed blocks. Preserve content outside managed blocks unless each cleanup, replacement, or migration item is listed in Human Review Summary and separately approved.
-- [ ] Never treat "refresh AGENTS.md quickly" or similar wording as blanket approval to replace the whole file with `templates/root-AGENTS.md`.
+- [ ] Never treat "refresh AGENTS.md quickly" or similar wording as blanket approval to replace the whole file with `templates/managed-root-AGENTS.md`.
 - [ ] Record guidance language and evidence in `project.md`.
-- [ ] Record root guidance status in `project.md`: `AGENTS.md` present/created/stale/missing/human-deferred and `CLAUDE.md` points-to-AGENTS/created-pointer/stale/missing/human-deferred.
+- [ ] Record Codex guidance status in `project.md`. Mark optional clients `not-applicable` by default.
 - [ ] Attach evidence and confidence to commands, capabilities, and boundaries.
 - [ ] Do not create onboarding-db detail docs, module docs, flow docs, onboarding diagrams, onboarding-spec, or onboarding-tasks during Project Entry Scan.
 - [ ] Decide whether Project Memory Mode should be `simple` or `enterprise`.
@@ -321,7 +323,7 @@ Before using an external skill or plugin inside a stage:
 - [ ] When Project Entry Scan discovers stable project facts missing from project memory, propose or perform project memory backfill after human confirmation.
 - [ ] Use Batch Human Review before writing multiple project memory facts, root guidance, or directory guidance.
 - [ ] Ask human confirmation before writing `.agent-loop/`, root guidance, or directory guidance.
-- [ ] Do not mark Project Entry Scan complete until root `AGENTS.md` is present/created/human-deferred and root `CLAUDE.md` is points-to-AGENTS/created-pointer/human-deferred.
+- [ ] Require Codex guidance to be present, created or explicitly deferred for managed Project Entry Scan. An absent optional client file never blocks completion.
 
 ## Evidence-Graph + DDD Onboarding Knowledge Base
 
@@ -491,13 +493,14 @@ Before using an external skill or plugin inside a stage:
 - [ ] Before Gate 2, have AI verify complete Package Files coverage and record the inventory, initial Agent-ready task IDs, `Gate 2 Accepted Stories`, initial Active Plan Scope, matching Plan/No-Plan evidence, the recorded Feature Verification Profile fields with hard-floor check, and `Implementation Readiness: review-ready`; leave review time pending until the reliable Human decision.
 - [ ] Gate 2 `Implementation Readiness Review` presents one compact decision table for Execution Boundary, Verification, Risk/Rollback, and execution choice; keep the complete package available and separately name every conditional action.
 - [ ] When Verification proposes a full run, display its exact command set, repository/target, branch/full HEAD or bound current-input rule, relevant environment, expected cost/effects, supported claim, and expiry; a Profile label alone grants nothing.
-- [ ] Treat Human acceptance of that exact unchanged Gate 2 full-run row as its one execution confirmation and do not ask twice.
+- [ ] Run required safe local suites and rechecks within approved execution. Accept matching Gate 2 decisions for covered external effects without asking twice.
 - [ ] Gate 2 choices are `Approve package and start implementation`, `Approve package only; do not implement yet`, `Revise package`, or `Pause`.
 - [ ] `Approve package only` sets readiness accepted but never authorizes execution.
 - [ ] `Approve package and start implementation` sets readiness accepted and enables Feature Auto-Loop without another generic enablement question.
 - [ ] Only the two approval choices set `Implementation Readiness: accepted`. `Revise package` returns readiness to `preparing`; `Pause` does not mark readiness accepted.
 - [ ] Record the exact Gate 2 decision, matching Auto-Loop state, and timestamp from reliable Human evidence; independently verify them as Agent-owned semantics.
 - [ ] Classify drift as `within-approved-boundary | feature-definition-change | implementation-boundary-change | unresolved`; bind the assessment to the exact Feature, Gate, changed areas, direct evidence, reason, and timezone-aware time, then route the latter three to Gate 1, Gate 2, or one blocking Human question.
+- [ ] A change to meaning, scope or acceptance goes to Gate 1 before Gate 2. For an unchanged definition, review an expanded execution package at Gate 2. In-scope task decomposition alone does not repeat either review.
 - [ ] After package-only acceptance, treat a later explicit start instruction as execution authorization only after confirming Feature Context is `CURRENT`, re-reading the recorded Package Files and current Feature artifacts, assessing the accepted boundary, confirming the Human instruction remains reliable, and finding no new stop condition or Human-gated item; then preserve the original Gate 2 baseline, atomically record Later Start decision/time/Human evidence, and update current project `Gate Mode` before implementation.
 - [ ] During multi-task Feature Auto-Loop, have AI validate every rotated `plan.md` and Agent-ready Task/story against the accepted boundary; require Plan Gate, Analyze Consistency, and current drift evidence when artifact meaning changes.
 - [ ] Treat Gate 2 Task IDs as initial decomposition, not an immutable whitelist. Keep `Gate 2 Accepted Stories` as the durable reviewed snapshot rather than rebuilding it from current Task rows. A new Agent-ready Task needs snapshot Story mapping, accepted Product Slice/Acceptance, optional valid `Derived From` trace, current within-boundary assessment, and valid Plan binding; replacement of every initial Task ID may continue inside that boundary, while a new execution boundary repeats Gate 2.
@@ -750,6 +753,8 @@ Checklist:
 
 ## Execute Task / Story
 
+- [ ] For checkpointed Feature Auto-Loop, follow `autonomous-delivery.md`. Compare all accepted outcomes with live tasks, current proof and dependencies. Check the live grant, remaining budget and pending ticket before dispatch. Reconcile uncertain effects before resuming.
+
 - [ ] Reject execution when Feature Context is physically `BLOCKED` or when `CHANGED` lacks completed Agent assessment/derived repair and a rerun to `CURRENT`.
 - [ ] Confirm execution scope: task by default, story only by explicit choice.
 - [ ] Confirm Plan Gate passed: accepted `plan.md` / `plans/*`, or recorded No-Plan Decision for a trivial task.
@@ -799,7 +804,7 @@ Checklist:
 - [ ] Resolve and load `superpowers:verification-before-completion` or `verification-before-completion` before any completion claim; record Stage Helper Resolution, or record `unavailable` / `load-failed` before fallback.
 - [ ] If Superpowers `verification-before-completion` or another verification helper is available, use it through `external-skill-adapters.md` while recording evidence in agent-loop `notes.md`.
 - [ ] Identify what command or action proves the claim.
-- [ ] Default to focused and affected evidence. Before a newly proposed repository-wide/all-packages/project-E2E/environment/six-domain full run, use Full Test Run Confirmation; do not infer permission from a Profile label.
+- [ ] Start with focused checks, inspect effects, run necessary safe local full suites and use Full Test Run Confirmation only for uncovered effects. A Profile label alone grants nothing.
 - [ ] Run it fresh.
 - [ ] Read full output and exit status.
 - [ ] Record evidence in `notes.md`.
@@ -812,20 +817,22 @@ Checklist:
 - [ ] Accept temporary substitute evidence only for the named Gate after explicit Human decision; expire it on Gate, target, command, checker/support/input/authority digest, or negative-control change.
 - [ ] Keep residual canonical failure visible at every later action-specific Gate that relies on the result.
 - [ ] Require formal Agent Loop source repair and canonical focused/full validation before claiming the checker or Agent Loop itself fixed.
-- [ ] If a repair changes a confirmed full-run command/target/HEAD/input/environment, stop before rerun and obtain a fresh one-execution confirmation.
+- [ ] Reassess effects after a change and revalidate affected evidence on the latest inputs within the goal. Respect read-only, test-only, declined or one-run limits.
 - [ ] Do not claim completion without evidence.
 
 ### Full Test Run Confirmation (internal method)
 
-- [ ] Treat this as response-local execution authority inside the owning stage, not a canonical stage, status, Mode, lifecycle, artifact, or replacement Human Gate.
+- [ ] Use this response-local decision only outside the authorized local boundary. Continue covered work. It never replaces another Gate.
 - [ ] Explain why focused evidence is insufficient or why the full run is recommended.
 - [ ] Present the exact command/bounded command set, repository/target, branch/full HEAD, relevant input/environment, expected duration/resource/external effects, supported Gate/claim, and expiry.
 - [ ] Record the Agent recommendation and wait unless the current Human instruction or Gate 2 already visibly accepts the same exact run.
-- [ ] Treat one confirmation as one execution. Relevant command/target/HEAD/input/environment change, Gate exit, or manual rerun requires fresh confirmation unless the same decision explicitly bounded retry count/condition.
+- [ ] Bind one external run to its facts. Changes or another execution require fresh authority unless the decision explicitly covers the changes or gives a matching bounded retry count and condition.
 - [ ] Create no persistent authorization artifact, cache, stage, status, Mode, lifecycle, or generic force/skip parameter.
 - [ ] On decline, preserve focused evidence truthfully; block only the claim/action whose required evidence is missing.
 
 ## Task Done Gate
+
+- [ ] For checkpointed delivery, the current notes heading binds this task to the fresh verification evidence. Recheck affected earlier tasks after changes. Every in-scope outcome needs current proof before Feature-wide verification, independent Final Review, memory and human handoff.
 
 - [ ] Implementation scope complete.
 - [ ] Perform Task Completion Review against accepted authority and the accepted Task/Story and Feature implementation boundary.
@@ -943,11 +950,11 @@ The following checklist is normal-submit only; skip it entirely for Full-Worktre
 - [ ] Require merge evidence and a separate cleanup decision before deleting a temporary development branch; never treat a retained release aggregation branch as temporary cleanup.
 - [ ] Treat each create/switch/merge/delete/push/tag/release/publish/seal action as separately Human-gated even when the strategy and plan are accepted; create/switch uses the Branch Action Gate.
 - [ ] When using one Batch Human Review, keep each requested Git/release action as an independent decision row with exact scope and preconditions. Do not infer Tag, Push, Release, Publish, or Seal authorization from another row.
-- [ ] Commit never implies tests. Use the smallest applicable check for “commit after tests pass” unless the exact full run is separately confirmed; an optional full-run decline does not revoke an independent Commit grant but limits claims.
-- [ ] Disclose predictable automatic full CI in the Push row; exact Push approval covers it without a duplicate local full run. Require fresh confirmation for a manual CI rerun.
+- [ ] Commit never implies tests. Use the smallest applicable check for “commit after tests pass” unless broader verification is required or requested; an optional full-run decline does not revoke an independent Commit grant but limits claims.
+- [ ] Disclose predictable automatic full CI in the Push row; exact Push approval covers it without a duplicate local full run. A manual CI rerun needs specific authority including any bounded retries.
 - [ ] If Release-required full validation is declined, keep Release and release-readiness blocked.
 - [ ] Present submit/integrate decision with Human Review Summary table.
-- [ ] Ask human which action to take: prepare only, commit, PR text, merge note, tag, push, release, publish, seal, cleanup, or skip.
+- [ ] Match each action to its explicit decision, target, input and prerequisites. Do not ask again for a covered action. Ask only for the missing or changed decision.
 - [ ] Only perform the exact commit, push, PR, merge, tag, release, publish, seal, or cleanup action after its explicit Human Gate decision.
 - [ ] Record submit/integrate result in `notes.md`.
 - [ ] Apply the ordered exit decision: prepare-only not performed -> Pause; explicitly skipped -> Feature Completion Check if done or next task/story; performed and done -> Feature Completion Check; performed with work remaining -> next task/story; failed/blocked -> one unblock stage.
@@ -961,8 +968,8 @@ The following checklist is normal-submit only; skip it entirely for Full-Worktre
 - [ ] Do not exclude, restore, clean, stash, split, or discard content.
 - [ ] State `not run for this Git action; no completion or release-readiness claim` unless the Human supplied an exact verification precondition.
 - [ ] After confirmation, run `git add -A`, confirm the index represents the entire worktree, and commit immediately with the confirmed message.
-- [ ] Plain `commit` authorizes Commit only; `commit and push` authorizes both in order. Use the unique upstream; if absent/ambiguous, finish Commit and ask only for Push destination.
-- [ ] Do not duplicate an approved automatic Push CI run locally; a later manual CI rerun requires fresh Full Test Run Confirmation.
+- [ ] Plain `commit` authorizes Commit only. For `commit and push`, use the confirmed remote/ref after Commit succeeds even when the tracking branch differs or is absent. If the destination is unconfirmed, finish the authorized Commit and ask only for the Push destination.
+- [ ] Do not duplicate an approved automatic Push CI run locally; a later manual CI rerun requires a matching bounded retry or fresh authority.
 - [ ] Preserve the worktree/index and report facts after any conflict, ambiguity, policy stop, index mismatch, commit failure, or push failure.
 - [ ] Do not use Git packaging permission as evidence for fixed, verified, done, completed, closed, or release-ready claims.
 

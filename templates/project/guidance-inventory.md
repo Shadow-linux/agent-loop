@@ -7,7 +7,7 @@ Status: active
 ## Root Guidance
 
 - `AGENTS.md`:
-- `CLAUDE.md`:
+- `CLAUDE.md` (optional, only if in scope):
 - `GEMINI.md`:
 
 ## Directory Guidance

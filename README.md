@@ -1,12 +1,62 @@
 # Agent Loop
 
-**Current version:** 1.5.9 (stable)
+**Current version:** 2.0.0 (stable)
 
-Agent Loop 1.5.9 is the current formal stable version. It inlines the fast Task Completion Review into Task Done Gate, automatically dispatches one read-only Feature-wide Final Review after all prerequisites are current, removes duplicate close review, and lets the Agent delegate inside existing authority. The formal stable installation tag is `stable-v1.5.9`, and the default `main` installation channel resolves to the same release commit.
+Agent Loop 2.0.0 gives Codex a goal-based delivery workflow, scoped project memory and an offline dashboard. The formal stable installation tag is `stable-v2.0.0`. The default installation channel is `main`.
 
-Agent Loop is a reusable controller skill for single-human, CLI-agent software development. It lets the Agent own project diagnosis, workflow sequencing, implementation, verification, and memory maintenance while the human keeps control of goals, product meaning, consequential decisions, and external actions.
+Agent Loop helps Codex deliver work from a clear goal. The human decides what matters and keeps authority over consequential actions. Codex owns planning, implementation, checks, repairs, review and local handoff.
+
+**Codex is the only supported Agent host for 2.0.** Codex reads project guidance, selects skills and drives the delivery loop. The optional `run --codex` worker also requires Codex CLI and explicit authorization. The Python 3.10+ record, migration, inspection and dashboard helpers work independently of a model. An exported HTML dashboard opens offline. Installing files for another client does not certify its instruction discovery, shortcuts or execution.
 
 > Human-directed · Agent-owned · Evidence-verified
+
+## Autonomous delivery
+
+A tracked goal can be resumed after a restart. A pause leaves it open. Only explicit withdrawal preserves an unfinished goal as cancelled history and releases the slot for another goal. Changes to verification requirements, referenced rules or earlier file paths require a fresh check. Existing projects can [preview migration and restore a previous guide](references/project-guidance.md).
+
+Agent Loop supports ordinary software, media and other local work. A single edit can finish inline. A longer request can use a local work record with independent outcomes, dependencies, checks, failures and handoff evidence. Codex decides how to split the work. You can ask a question or request a plan without starting implementation.
+
+**Start with the outcome.** For example, ask Codex to implement an order filter, preserve order for an empty query and verify the result. Or ask for a four-second video cut, preserve the source and check playback. No project adoption, Git repository, mandatory Feature, separate task command or repeated approval of routine choices is needed for an ordinary local request. The existing managed process retains authority over work it already owns.
+
+The current Codex session performs the work using available tools. The optional local helper records evidence and rechecks declared files. It neither runs a background model nor independently certifies what a worker says. A new session reconciles earlier results before continuing. A local handoff never authorizes a commit, release, upload or lifecycle change.
+
+Try a real, isolated code exercise with Python 3.10+. Choose a new output directory outside this checkout. Add `--media` to run an actual FFmpeg edit using synthetic input, local ffprobe and libx264. The deterministic driver tests the protocol without a model service or personal data.
+
+```sh
+python3 -B examples/local_delivery.py --out "/tmp/loop-example"
+python3 -B examples/local_delivery.py --media --out "/tmp/loop-media-example"
+```
+
+Each exercise prints the path of an offline dashboard. See [the usage guide](Usage.md#自主交付), [work records](references/work.md), [memory rules](references/memory.md) and [routing](references/runtime.md).
+
+### Autonomous Delivery for Codex
+
+Preview an existing project's historical index with `python3 -B scripts/loop.py migrate --root "/path/to/project"`. Review startup changes separately with `--part guidance`. Both are read-only until an exact plan is approved and explicitly applied. Historical imports never authorize execution. Use `check --history` after migration, and retain the original documents. See [migration and recovery](references/project-guidance.md).
+
+In an adopted project, the first managed block in [the root instructions](templates/root-AGENTS.md) tells Codex who owns delivery and how to resume from project memory. The human chooses goals and makes consequential decisions. Codex checks live evidence, plans tasks, implements, verifies, repairs and prepares the handoff within the approved scope. Ask in plain language. A status question stays read-only.
+
+When adopting or upgrading a project, ask Agent Loop to review the effective instructions and propose the `bootstrap` changes. Review the diff before writing. Start a fresh session to pick up the approved guidance. Installing shortcuts alone leaves project files untouched. [Codex project instructions](https://learn.chatgpt.com/docs/agent-configuration/agents-md) are assembled at startup, while [skill instructions](https://learn.chatgpt.com/docs/build-skills) load on demand.
+
+### Codex project dashboard
+
+The optional Codex Skills share this checkout's controller and a built-in, offline dashboard. Use `$loop-start` to begin or continue authorized work, `$loop-check` for delivery gaps, `$loop-tidy` for a cleanup preview and `$loop-board` to inspect the project. Tasks belong to a local delivery or a managed Feature. The same check shortcut finds both.
+
+Requirements and tasks open as read-only Kanban boards. Each has a list view with the same search and filters. Select a Feature on a card to trace its stories, acceptance criteria, tasks and decisions. Open an ADR to see the memory graph and return to the same detail. The appearance menu offers light, dark and system settings.
+
+From the skill directory, choose a new filename to try the project-wide demo. The second command optionally installs the four shortcuts in your personal [Codex Skills directory](https://learn.chatgpt.com/docs/build-skills). Keep this copy of the controller available. The main install alone exposes `$agent-loop`. Shortcut sources and the project skill example are templates until installed.
+
+```sh
+python3 -B examples/autonomous_delivery.py --board project-dashboard.html
+python3 -B scripts/install_codex_skills.py
+```
+
+For a project with existing records, `python3 -B scripts/loop.py board --root "/path/to/project" --view memory` also works without installing the shortcuts. The dashboard reads current and historical records from a single `.agent-loop/` or legacy `agent-loop/` directory. It shows requirements, tasks, evidence, explicit memory links and cleanup suggestions. The snapshot stays under the worktree's private Git directory, or under the existing memory root's `.local/` in a plain folder. Protect it as project data. The [fixed template](templates/dashboard/index.html) bundles the interface, motion and data with no server or build step. [Usage and compatibility](Usage.md#codex-快捷入口和项目看板) cover refresh behavior and data limitations.
+
+## Existing managed projects
+
+The following diagrams and detailed product, Feature and lifecycle processes describe the managed profile. Select it for an existing managed owner, a project policy requiring it or an explicit request. The primary [runtime](references/runtime.md) selects the owner first. For everyday work, follow [Autonomous delivery](#autonomous-delivery).
+
+The [Feature host](references/autonomous-delivery.md) continues an approved Feature, checks acceptance coverage, repairs failed checks and returns review and handoff decisions to the current session. Try `python3 -B examples/autonomous_delivery.py --html delivery-demo.html` in this checkout with Git and a new output filename, or view [a recorded run](docs/reports/autonomous-delivery-demo.html).
 
 ## Autonomous Workflow
 
@@ -20,7 +70,7 @@ Open the [interactive autonomous workflow](docs/assets/agent-loop-autonomous-wor
 
 ![Agent Loop capability map](docs/assets/agent-loop-capability-map.svg)
 
-The diagram is an overview, not the runtime source of truth. Open the [interactive capability map](docs/assets/agent-loop-capability-map.html) to inspect relationships and guided views, or review its [Archify workflow source](docs/assets/agent-loop-capability-map.workflow.json). Canonical behavior remains in `references/design.md` and `references/runtime.md`.
+The diagram is an overview, not the runtime source of truth. Open the [interactive capability map](docs/assets/agent-loop-capability-map.html) to inspect relationships and guided views, or review its [Archify workflow source](docs/assets/agent-loop-capability-map.workflow.json). Managed behavior is defined by `references/managed-design.md` and `references/managed-runtime.md`.
 
 The primary loop is:
 
@@ -47,7 +97,7 @@ Human Goal
 | Remote Project Discovery | Resolve local pointers, remote paths, containers, and execution boundaries | Explicit environment and entry evidence |
 | Operational Support | Explain, run, test, deploy, diagnose, or prepare a runbook from current code and configuration | Read-only analysis first; mutation only through the right gate |
 | Evidence-Graph + DDD Onboarding | Build a newcomer-oriented, evidence-backed map of domains, flows, code, and operations | `.agent-loop/onboarding-db/` |
-| Root Guidance | Detect stale or missing `AGENTS.md` / `CLAUDE.md` and propose managed guidance repair | Human-reviewed project bootstrap rules |
+| Root Guidance | Check effective Codex instructions, overrides and the selected profile | Human-reviewed startup guidance, optional client pointers only on request |
 
 Existing legacy onboarding-db files remain readable evidence; migration requires the current Onboarding gates.
 
@@ -94,7 +144,7 @@ For repeated tuning of the same property inside one accepted Feature boundary, i
 
 An explicit commit or commit-and-push request may use the **Full-Worktree Git Fast Path**. The Agent presents the entire staged/unstaged/untracked/deleted worktree, warnings, exact commit message, and separate Commit/Push rows once; after Human confirmation it uses `git add -A` and does not silently drop files. Tests are not run merely for this Git action unless the Human makes them a condition. Predictable Push-triggered CI is disclosed and not duplicated locally; a manual CI rerun needs fresh authority. An unverified commit is reported as packaging only and never proves completion, close, or release readiness.
 
-A newly proposed complete test matrix, six-domain validation, or release suite requires one exact **Full Test Run Confirmation** describing the commands, branch/HEAD and dirty input boundary, environment/target, cost, and intended claim. It authorizes one execution by default; Profile labels, implementation approval, Commit, input changes, or earlier runs do not create reusable test authority. Only the same Human decision's explicitly bounded retry count and condition may cover an unchanged retry. Declining optional coverage narrows claims without blocking an unrelated Commit, while declining required release validation keeps Release/readiness blocked.
+Codex starts with focused checks and runs required safe local full suites within the authorized goal. It diagnoses failures, repairs when allowed and rechecks the latest inputs. Read-only, test-only, declined and single-attempt limits still apply. Missing required evidence blocks release. Outside that boundary, Codex requests the missing authority for specific effects, costs and targets. For instance, manual CI retries need fresh approval unless covered by an explicitly bounded retry count and condition. One instruction can approve independent actions in a listed release plan. Testing alone never approves a Git or publishing action.
 
 Feature delivery includes:
 
@@ -170,11 +220,25 @@ Approving one gate never approves another.
 
 ## Quick Start
 
+Install the skill, then give Codex a concrete outcome. Existing governed projects can continue to use the managed workflow.
+
 ### 1. Install
 
 #### Public GitHub
 
-Install Agent Loop directly from GitHub with the open [`skills` CLI](https://github.com/vercel-labs/skills). This is the recommended external installation path for Codex, Kimi Code CLI, Claude Code, and OpenCode:
+Install the main skill for Codex with the [skills CLI](https://github.com/vercel-labs/skills). The optional second command enables the four shortcuts from the same installed copy. For a custom location, use that copy's actual path. Run the installer again after upgrading or moving it.
+
+```bash
+npx -y skills add Shadow-linux/agent-loop --global --skill agent-loop --agent codex --yes
+python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
+```
+
+Use a fresh Codex session. In the CLI, type `$` or open `/skills` and check that each selected entry appears once. Check for an older copy in `~/.codex/skills` if names are duplicated. Back up local edits before changing a previous installation.
+
+<details>
+<summary>Historical multi-client installation example (distribution only)</summary>
+
+Kimi Code CLI, Claude Code and OpenCode were listed as install destinations. Their 2.0 execution and startup behavior is unverified. The following command also writes to those clients. Use the Codex-only command above for normal installation.
 
 ```bash
 npx -y skills add Shadow-linux/agent-loop \
@@ -186,6 +250,8 @@ npx -y skills add Shadow-linux/agent-loop \
   --agent opencode \
   --yes
 ```
+
+</details>
 
 The unqualified GitHub source follows `main`, which Agent Loop maintains as the latest formal stable release channel. Alpha branches are available only through an explicitly selected source revision and never replace the default channel.
 
@@ -211,20 +277,20 @@ Use this route when `npx` is unavailable or the environment must install from a 
 ```bash
 # Public GitHub
 git clone \
-  --branch stable-v1.5.9 \
+  --branch stable-v2.0.0 \
   --depth 1 \
   https://github.com/Shadow-linux/agent-loop.git \
   ~/.local/share/agent-loop-source
 
 # Private Git mirror
 git clone \
-  --branch stable-v1.5.9 \
+  --branch stable-v2.0.0 \
   --depth 1 \
   <git-mirror-url> \
   ~/.local/share/agent-loop-source
 ```
 
-On macOS or Linux, synchronize the checked-out Skill into the shared Agent Skills directory:
+These mirror commands can remove destination-only files. Check the destination and save custom changes first. On macOS or Linux, synchronize the checked-out skill into the shared Agent Skills directory.
 
 ```bash
 mkdir -p ~/.agents/skills/agent-loop
@@ -250,10 +316,10 @@ For a later clone-based upgrade, fetch tags, check out the new stable tag explic
 
 ```bash
 git -C ~/.local/share/agent-loop-source fetch --tags origin
-git -C ~/.local/share/agent-loop-source checkout --detach stable-v1.5.9
+git -C ~/.local/share/agent-loop-source checkout --detach stable-v2.0.0
 ```
 
-`~/.agents/skills/agent-loop` is the preferred shared location. If an Agent runtime does not discover it, synchronize the same verified source into that runtime's configured Skill directory rather than maintaining divergent copies.
+Use one verified copy of Agent Loop. After a manual installation, you can opt into the four shortcuts by running `scripts/install_codex_skills.py` from that copy with Python 3.10+. On Windows use `python -B` in place of `python3 -B` if needed.
 
 #### After an update
 
@@ -299,6 +365,8 @@ Check the current state first, then resume from the safest point.
 See [Usage.md](Usage.md) for copy-ready prompts covering requirements, ADR, lightweight changes, Features, Bugs, project-local Skills, branch strategy, archive/rehydrate, post-merge memory reconciliation, submission, and close.
 
 ## Artifact Layout
+
+Local delivery stores one file per goal in `work/`, source-backed notes in `knowledge/` and handoff notes inside the corresponding goal. An existing `agent-loop/` root remains valid. The full tree below applies to managed work.
 
 ```text
 .agent-loop/
@@ -346,7 +414,7 @@ New projects use `.agent-loop/`. A visible legacy `agent-loop/` root remains rea
 
 Ordinary post-merge handling does not create `memory-merges/`: no observed conflict means no scan or report, and a small conflict stays in the conversation unless durable coordination or recovery evidence is needed.
 
-Project-local capability discovery starts at `.agent-loop/skills/`; runtime/global Skill inventory does not replace `.agent-loop/skills/INDEX.md`.
+Use the single accepted memory root for project-local skills. By default, project-local capability discovery starts at `.agent-loop/skills/`. The runtime/global Skill inventory does not replace `.agent-loop/skills/INDEX.md`. In a legacy project, create and discover skills under `agent-loop/skills/`. Keep its INDEX and validation evidence there. Never create a second root.
 
 ## External Helpers and Visuals
 
@@ -376,6 +444,8 @@ In Feature Spec, a visual may explain only the accepted Product Slice, feature r
 | `examples/` | downstream project examples and validation fixtures |
 
 `references/design.md` owns the core model and constraints; `references/runtime.md` owns executable routing, stage order, gates, and state transitions.
+
+Within the managed profile, `references/managed-design.md` owns the core model and constraints; `references/managed-runtime.md` owns executable routing, stage order, gates, and state transitions.
 
 ## License
 

@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import argparse
-import re
-from dataclasses import dataclass, field
 from pathlib import Path
 
 from checker_support import (
@@ -12,159 +10,7 @@ from checker_support import (
     read_text,
     require_supported_python,
 )
-
-
-START_RE = re.compile(r"<!--\s*agent-loop:managed-start\s+([^>]*)-->")
-END_RE = re.compile(r"<!--\s*agent-loop:managed-end\s+section:([^\s>]+)\s*-->")
-
-
-@dataclass
-class ManagedBlock:
-    section: str
-    source: str | None
-    version: str | None
-    block_version: str | None
-    start_line: int
-    end_line: int | None = None
-    body: list[str] = field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class MarkerError:
-    section: str
-    status: str
-    detail: str
-
-
-def attr_value(attrs: str, name: str) -> str | None:
-    match = re.search(rf"(?:^|\s){re.escape(name)}:([^\s>]+)", attrs)
-    return match.group(1) if match else None
-
-
-def parse_blocks(path: Path) -> tuple[dict[str, ManagedBlock], list[MarkerError]]:
-    blocks: dict[str, ManagedBlock] = {}
-    errors: list[MarkerError] = []
-    active: ManagedBlock | None = None
-
-    for line_no, line in enumerate(read_text(path).splitlines(), start=1):
-        if len(re.findall(r"agent-loop:managed-(?:start|end)", line)) > 1:
-            errors.append(
-                MarkerError(
-                    "(unknown)",
-                    "malformed-marker",
-                    f"multiple managed markers on one line at line {line_no}",
-                )
-            )
-            continue
-
-        start_match = START_RE.search(line)
-        if start_match:
-            attrs = start_match.group(1)
-            section_name = attr_value(attrs, "section")
-            if not section_name:
-                errors.append(
-                    MarkerError(
-                        "(unknown)",
-                        "malformed-marker",
-                        f"start marker at line {line_no} is missing section",
-                    )
-                )
-                continue
-            if active:
-                errors.append(
-                    MarkerError(
-                        active.section,
-                        "broken-markers",
-                        f"section {active.section} starts at line {active.start_line} "
-                        f"but is not closed before line {line_no}",
-                    )
-                )
-                errors.append(
-                    MarkerError(
-                        active.section,
-                        "nested-managed-block",
-                        f"section {active.section} starts at line {active.start_line} "
-                        f"but a nested section starts at line {line_no}",
-                    )
-                )
-            if section_name in blocks:
-                errors.append(
-                    MarkerError(
-                        section_name,
-                        "duplicate-section",
-                        f"section {section_name} appears more than once",
-                    )
-                )
-            active = ManagedBlock(
-                section=section_name,
-                source=attr_value(attrs, "source"),
-                version=attr_value(attrs, "version"),
-                block_version=attr_value(attrs, "block-version"),
-                start_line=line_no,
-            )
-            continue
-
-        if "agent-loop:managed-start" in line:
-            errors.append(
-                MarkerError(
-                    "(unknown)",
-                    "malformed-marker",
-                    f"malformed managed-start marker at line {line_no}",
-                )
-            )
-            continue
-
-        end_match = END_RE.search(line)
-        if end_match:
-            end_section = end_match.group(1)
-            if not active:
-                errors.append(
-                    MarkerError(
-                        end_section,
-                        "broken-markers",
-                        f"orphan end marker at line {line_no}",
-                    )
-                )
-                continue
-            if active.section != end_section:
-                errors.append(
-                    MarkerError(
-                        active.section,
-                        "broken-markers",
-                        f"section {active.section} starts at line {active.start_line} "
-                        f"but ends as {end_section} at line {line_no}",
-                    )
-                )
-                active = None
-                continue
-            active.end_line = line_no
-            blocks[active.section] = active
-            active = None
-            continue
-
-        if "agent-loop:managed-end" in line:
-            errors.append(
-                MarkerError(
-                    "(unknown)",
-                    "malformed-marker",
-                    f"malformed managed-end marker at line {line_no}",
-                )
-            )
-            continue
-
-        if active:
-            active.body.append(line)
-
-    if active:
-        errors.append(
-            MarkerError(
-                active.section,
-                "broken-markers",
-                f"section {active.section} starts at line {active.start_line} "
-                "but has no end marker",
-            )
-        )
-    return blocks, errors
+from root_agents_support import normalized_body, parse_blocks
 
 
 def local_source(source: str | None) -> bool:
@@ -178,15 +24,6 @@ def local_source(source: str | None) -> bool:
 
 def escape_cell(value: object) -> str:
     return str(value).replace("|", r"\|")
-
-
-def normalized_body(block: ManagedBlock) -> str:
-    lines = [line.rstrip() for line in block.body]
-    while lines and not lines[0]:
-        lines.pop(0)
-    while lines and not lines[-1]:
-        lines.pop()
-    return "\n".join(lines)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -213,8 +50,8 @@ def main() -> int:
     if not target.is_file():
         parser.error(f"Target not found: {target}")
 
-    template_blocks, template_errors = parse_blocks(template)
-    target_blocks, target_errors = parse_blocks(target)
+    template_blocks, template_errors = parse_blocks(read_text(template))
+    target_blocks, target_errors = parse_blocks(read_text(target))
     findings: list[tuple[str, list[object]]] = []
 
     def add(severity: str, row: list[object]) -> None:

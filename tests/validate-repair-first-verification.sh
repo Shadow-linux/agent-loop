@@ -25,9 +25,9 @@ assert_not_contains() {
 }
 
 for file in \
-  SKILL.md \
-  references/runtime.md \
-  references/design.md \
+  references/managed-controller.md \
+  references/managed-runtime.md \
+  references/managed-design.md \
   references/lightweight-change-lane.md \
   references/stage-guides.md \
   references/workflow-checklists.md \
@@ -35,23 +35,23 @@ for file in \
   references/external-skill-adapters.md \
   references/human-review-summary.md \
   references/feature-completion-check.md \
-  references/project-guidance.md \
+  references/managed-project-guidance.md \
   templates/lightweight-execution-card.md \
   templates/notes.md; do
   assert_file "$file"
 done
 
-assert_contains references/runtime.md 'Repair-First Verification'
-assert_contains references/runtime.md 'Review Repair Fast Path'
-assert_contains references/runtime.md 'Required Verification'
-assert_contains references/runtime.md 'Existing Test Obligation'
-assert_contains references/runtime.md 'Additional Regression Test'
-assert_contains references/runtime.md 'does not by itself block Task Done, Lightweight Change completion, or Feature Close'
-assert_contains references/runtime.md 'do not claim `fixed`, `done`, `completed`, or `closed`'
+assert_contains references/managed-runtime.md 'Repair-First Verification'
+assert_contains references/managed-runtime.md 'Review Repair Fast Path'
+assert_contains references/managed-runtime.md 'Required Verification'
+assert_contains references/managed-runtime.md 'Existing Test Obligation'
+assert_contains references/managed-runtime.md 'Additional Regression Test'
+assert_contains references/managed-runtime.md 'does not by itself block Task Done, Lightweight Change completion, or Feature Close'
+assert_contains references/managed-runtime.md 'do not claim `fixed`, `done`, `completed`, or `closed`'
 
-assert_contains references/design.md '**Repair-First Verification**'
-assert_contains references/design.md '**Review Repair Fast Path**'
-assert_contains references/design.md '**Regression Test Advisory**'
+assert_contains references/managed-design.md '**Repair-First Verification**'
+assert_contains references/managed-design.md '**Review Repair Fast Path**'
+assert_contains references/managed-design.md '**Regression Test Advisory**'
 
 assert_contains references/lightweight-change-lane.md '## Repair-First Verification'
 assert_contains references/lightweight-change-lane.md 'apply the disclosed bounded change first'
@@ -74,8 +74,8 @@ assert_contains references/human-review-summary.md '## Review Repair And Regress
 assert_contains references/feature-completion-check.md 'An unaccepted Additional Regression Test Advisory does not by itself block Feature close.'
 assert_contains templates/lightweight-execution-card.md 'Record a specific Regression Test Advisory or a concrete not-needed reason'
 assert_contains templates/notes.md '## Review Repair Evidence'
-assert_contains references/project-guidance.md 'Adaptive Plan/Repair-First Verification'
-assert_not_contains references/project-guidance.md 'Adaptive Plan/TDD'
+assert_contains references/managed-project-guidance.md 'Adaptive Plan/Repair-First Verification'
+assert_not_contains references/managed-project-guidance.md 'Adaptive Plan/TDD'
 
 for scenario in \
   'Review Repair Fixes Before New Test' \
@@ -93,7 +93,7 @@ for scenario in \
   assert_contains references/validation-scenarios.md "### $scenario"
 done
 
-ruby - "$root/references/runtime.md" "$root/references/stage-guides.md" "$root/references/workflow-checklists.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" "$root/references/stage-guides.md" "$root/references/workflow-checklists.md" <<'RUBY'
 runtime = File.read(ARGV.fetch(0))
 guides = File.read(ARGV.fetch(1))
 checklists = File.read(ARGV.fetch(2))
@@ -242,7 +242,7 @@ separation_mutation = task_done.gsub('Required Verification', 'Verification').gs
 abort 'FAIL: mutation survived: Required/Existing/Additional separation removed' if task_done_evidence_split?(separation_mutation)
 RUBY
 
-ruby - "$root/references/runtime.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 intent = content[/^## Message Intent Classification\n(.*?)(?=^## |\z)/m, 1]
 stage_order = content[/^## Stage Order\n(.*?)(?=^## |\z)/m, 1]
@@ -258,23 +258,23 @@ for forbidden in \
   '.agent-loop/test-debt/' \
   'Test Debt Status:' \
   'Review Repair Status:'; do
-  for file in references/runtime.md references/design.md templates/notes.md templates/lightweight-execution-card.md; do
+  for file in references/managed-runtime.md references/managed-design.md templates/notes.md templates/lightweight-execution-card.md; do
     assert_not_contains "$file" "$forbidden"
   done
 done
 
-assert_contains SKILL.md 'Version: 1.5.9'
-assert_contains plugin.json '"version": "1.5.9"'
-assert_contains README.md '**Current version:** 1.5.9'
-assert_contains Usage.md '**版本：** 1.5.9'
-assert_contains CHANGELOG.md '## 1.5.9 — 2026-08-29'
+assert_contains references/managed-controller.md 'Version: 2.0.0'
+assert_contains plugin.json '"version": "2.0.0"'
+assert_contains README.md '**Current version:** 2.0.0'
+assert_contains Usage.md '**版本：** 2.0.0'
+assert_contains CHANGELOG.md '## 2.0.0 — 2026-12-13'
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort "FAIL: expected 13 root managed blocks, found #{blocks.length}" unless blocks.length == 13
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 abort 'FAIL: root AGENTS exceeds 190 lines' if content.lines.length > 190

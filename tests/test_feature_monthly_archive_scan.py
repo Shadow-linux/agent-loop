@@ -203,6 +203,115 @@ class FeatureMonthlyArchiveScanTests(unittest.TestCase):
             self.assertEqual(payload["moves"], [])
             self.assertEqual(payload["candidates"][0]["close_evidence"], "incomplete")
 
+    def test_live_task_rows_are_independent_of_ledger_status_and_history(self) -> None:
+        header = (ROOT / "templates/tasks.md").read_text(encoding="utf-8").split("- [ ] T001", 1)[0]
+        done = "- [x] T001 [US1] Login\n  - Status: done\n"
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            for day, rows in enumerate((
+                done + "- [x] T002 [US1] Withdrawn\n  - Status: skipped\n"
+                       "## Task History\n- [ ] T001 Earlier login\n  - Status: blocked\n",
+                done + "- [ ] T002 [US1] Session\n  - Status: review\n",
+                done + "- [ ] T002 [US1] Session\n",
+                done + "  - Status: blocked\n",
+                "## Task History\n- [x] T001 Earlier login\n  - Status: done\n",
+                "~~~\n" + done + "~~~\n",
+            ), 1):
+                feature = workspace.feature(f"2026-05-{day:02d}-login")
+                (feature / "tasks.md").write_text(header + rows, encoding="utf-8")
+            before = tree_snapshot(workspace.project_root)
+            result = self.scan(workspace, "--operation", "archive", "--month", "2026-05",
+                               "--as-of", "2026-07-14")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json_output(result)
+            self.assertEqual([m["feature_id"] for m in payload["moves"]], ["2026-05-01-login"])
+            for blocked in payload["candidates"][1:]:
+                self.assertIn("incomplete-close-evidence", blocked["blockers"])
+            self.assertEqual(tree_snapshot(workspace.project_root), before)
+
+    def test_archive_locators_preserve_inline_and_list_sources_without_history(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            feature = workspace.feature("2026-05-01-login")
+            with (feature / "spec.md").open("a", encoding="utf-8") as file:
+                file.write("\nSource Requirements:\n- Requirement: `users.md`\n- Prototype: ui.md\n"
+                           "## Product Requirement Source\n- Requirement Set: users.md\n"
+                           "- Applicable Decisions:\n  - `adr/01.md`\n  - adr/02.md\n"
+                           "- Product Review Evidence: accepted\n"
+                           "## History\nApplicable Decisions: stale.md\nRequirement Set: old.md\n")
+            legacy = workspace.feature("2026-05-02-login")
+            with (legacy / "spec.md").open("a", encoding="utf-8") as file:
+                file.write("\nSource Requirements: `legacy.md`\nApplicable Decisions: adr/03.md\n")
+            result = self.scan(workspace, "--operation", "archive", "--month", "2026-05",
+                               "--as-of", "2026-07-14")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            current, prior = json_output(result)["candidates"]
+            self.assertEqual(current["source_requirements"], "users.md, ui.md")
+            self.assertEqual(current["applicable_decisions"], "adr/01.md, adr/02.md")
+            self.assertEqual(prior["source_requirements"], "legacy.md")
+            self.assertEqual(prior["applicable_decisions"], "adr/03.md")
+
+    def test_standalone_applicable_decisions_are_indexed_without_a_requirement(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            feature = workspace.feature("2026-05-01-login")
+            with (feature / "spec.md").open("a", encoding="utf-8") as file:
+                file.write("\n## Feature Authority\nAuthority Type: Human Authority\n"
+                           "Primary Authority Reference: confirmed plan\n"
+                           "## Applicable Decisions\n\n- .agent-loop/decisions/0001-a.md\n"
+                           "- `.agent-loop/decisions/0001-a.md`\n- [登录](../../decisions/0002-b.md)\n"
+                           "- ADR-0003\n- `adr/04 资源.md`\n- [恢复](<adr/05 恢复.md>)\n"
+                           "- none accepted\n- 之前的方案不再适用\n"
+                           "<!-- - adr/hidden.md -->\n~~~\n- adr/example.md\n~~~\n"
+                           "### History\n- adr/stale.md\n## Review\n- adr/unrelated.md\n")
+            result = self.scan(workspace, "--operation", "archive", "--month", "2026-05",
+                               "--as-of", "2026-07-14")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            candidate, = json_output(result)["candidates"]
+            self.assertEqual(candidate["source_requirements"], "none")
+            self.assertEqual(candidate["applicable_decisions"],
+                             ".agent-loop/decisions/0001-a.md, ../../decisions/0002-b.md, ADR-0003, "
+                             "adr/04 资源.md, adr/05 恢复.md")
+
+    def test_reopened_feature_archives_only_the_current_review_and_close(self) -> None:
+        intake = ("\n## Follow-up Intake\n- Date: 2026-06-01\n- Flow-back Decision: flow-back\n"
+                  "- Human Decision: confirmed\n")
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            for day, (boundary, old, new) in enumerate((
+                (intake, "", ""),
+                ("", "", ""),
+                (intake, "2026-06-10", "2026-05-20"),
+                (intake, "Post-Repair Freshness: current", "Post-Repair Freshness: stale"),
+                (intake, "## Archive Readiness", "## Missing readiness"),
+                (intake, "## Close Record", "## Missing close"),
+                (intake, "Human Decision: confirmed", "Human Decision: pending"),
+                ("\n<!--" + intake + "-->\n", "", ""),
+            ), 1):
+                feature = workspace.feature(f"2026-05-{day:02d}-login")
+                path = feature / "notes.md"
+                first = path.read_text(encoding="utf-8")
+                current = ("\n## Final Review" + first.split("## Final Review", 1)[1]).replace(
+                    "2026-05-20", "2026-06-10").replace("completed ", "follow-up ")
+                path.write_text(first + boundary + current.replace(old, new), encoding="utf-8")
+            # A previous current-format review disables the legacy key for the entire feature.
+            path = workspace.feature("2026-05-09-login") / "notes.md"
+            first = path.read_text(encoding="utf-8")
+            legacy = first[first.index("## Drift Check"):].replace(
+                "Final Review: complete", "Feature Close Review: complete"
+            ).replace("2026-05-20", "2026-06-10")
+            path.write_text(first + intake + legacy, encoding="utf-8")
+            before = tree_snapshot(workspace.project_root)
+            result = self.scan(workspace, "--operation", "archive", "--month", "2026-05",
+                               "--as-of", "2026-07-14")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            payload = json_output(result)
+            self.assertEqual([m["feature_id"] for m in payload["moves"]], ["2026-05-01-login"])
+            entry, = payload["archive_entries"]
+            self.assertEqual(entry["closed_at"], "2026-06-10")
+            self.assertEqual(entry["delivered_summary"], "follow-up 2026-05-01-login")
+            self.assertEqual(tree_snapshot(workspace.project_root), before)
+
     def test_missing_archive_readiness_is_blocked(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             workspace = ArchiveWorkspace(Path(temp))

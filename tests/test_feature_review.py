@@ -8,22 +8,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 FEATURE_GATE_AUTHORITIES = (
-    "SKILL.md",
+    "references/managed-controller.md",
     "README.md",
     "Usage.md",
-    "references/design.md",
-    "references/runtime.md",
+    "references/managed-design.md",
+    "references/managed-runtime.md",
     "references/artifact-rules.md",
     "references/concepts.md",
     "references/document-templates.md",
     "references/human-review-summary.md",
     "references/implementation-planning.md",
-    "references/project-guidance.md",
+    "references/managed-project-guidance.md",
     "references/stage-guides.md",
     "references/validation-scenarios.md",
     "references/workflow-checklists.md",
     "templates/notes.md",
-    "templates/root-AGENTS.md",
+    "templates/managed-root-AGENTS.md",
 )
 
 REMOVED_FEATURE_GATE_MECHANICS = (
@@ -251,7 +251,7 @@ class FeatureReviewContractTests(unittest.TestCase):
                     self.assertNotIn(removed, content)
 
     def test_runtime_keeps_two_human_reviews_and_agent_owned_package_review(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         for required in (
             "Gate 1: Feature Definition Review",
             "Gate 2: Implementation Readiness Review",
@@ -297,7 +297,7 @@ class FeatureReviewContractTests(unittest.TestCase):
             assert_review_authorization_boundary(self, confirmation_mutation)
 
     def test_task_done_keeps_existing_obligations_hard_and_advice_nonblocking(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         task_done = markdown_h2_section(runtime, "Task Done Gate")
         completion = markdown_h2_section(runtime, "Completion Gate")
         assert_task_done_evidence_split(self, task_done)
@@ -348,7 +348,7 @@ class FeatureReviewContractTests(unittest.TestCase):
             self.assertIn("`Pause` does not mark readiness accepted", content)
 
     def test_later_start_is_agent_reviewed_without_a_local_preflight(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         assert_section_contract(
             self,
             runtime,
@@ -362,7 +362,7 @@ class FeatureReviewContractTests(unittest.TestCase):
         )
 
     def test_later_start_preserves_gate2_baseline_and_uses_separate_transition(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         notes = (ROOT / "templates/notes.md").read_text(encoding="utf-8")
         assert_section_contract(
             self,
@@ -403,7 +403,7 @@ class FeatureReviewContractTests(unittest.TestCase):
         )
 
     def test_package_only_acceptance_cannot_execute_target_work(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         assert_bounded_contract(
             self,
             runtime,
@@ -419,7 +419,7 @@ class FeatureReviewContractTests(unittest.TestCase):
         )
 
     def test_root_guidance_projects_later_start_without_rewriting_gate2(self) -> None:
-        root_guidance = (ROOT / "templates/root-AGENTS.md").read_text(encoding="utf-8")
+        root_guidance = (ROOT / "templates/managed-root-AGENTS.md").read_text(encoding="utf-8")
         assert_section_contract(
             self,
             root_guidance,
@@ -449,7 +449,7 @@ class FeatureReviewContractTests(unittest.TestCase):
         self.assertIn("Gate 1 Decision: accepted", requirement_checklist)
 
     def test_legacy_notes_without_later_start_fields_are_reader_compatible_only(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         assert_section_contract(
             self,
             runtime,
@@ -462,7 +462,7 @@ class FeatureReviewContractTests(unittest.TestCase):
         )
 
     def test_owning_section_contract_rejects_masked_gate_regressions(self) -> None:
-        runtime = (ROOT / "references/runtime.md").read_text(encoding="utf-8")
+        runtime = (ROOT / "references/managed-runtime.md").read_text(encoding="utf-8")
         stage_guides = (ROOT / "references/stage-guides.md").read_text(encoding="utf-8")
 
         assert_section_contract(
@@ -583,11 +583,11 @@ class FeatureReviewContractTests(unittest.TestCase):
 
     def test_later_start_contract_is_aligned_across_owning_surfaces(self) -> None:
         required_by_file = {
-            "SKILL.md": ("separate Later Start", "original accepted"),
+            "references/managed-controller.md": ("separate Later Start", "original accepted"),
             "README.md": ("preserves the original Gate 2 baseline", "separate start transition"),
             "Usage.md": ("Later Start", "保留原 Gate 2 字段"),
-            "references/design.md": ("separate decision/time/Human-evidence transition", "without rewriting the Gate 2 baseline"),
-            "references/runtime.md": ("Later Start Decision", "preserving the original Gate 2 review baseline"),
+            "references/managed-design.md": ("separate decision/time/Human-evidence transition", "without rewriting the Gate 2 baseline"),
+            "references/managed-runtime.md": ("Later Start Decision", "preserving the original Gate 2 review baseline"),
             "references/artifact-rules.md": ("separate Later Start", "original durable accepted-review baseline"),
             "references/concepts.md": ("separate valid later-start transition", "does not create a third Gate"),
             "references/feature-completion-check.md": ("any Later Start evidence", "project `Gate Mode`"),

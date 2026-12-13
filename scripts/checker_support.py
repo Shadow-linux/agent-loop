@@ -70,7 +70,12 @@ def discover_memory_root_authority(
 
     if not logical.is_dir():
         raise CheckFailure("memory-root", f"{logical.name} must be a directory")
-    return MemoryRootAuthority(logical, logical.resolve(), None)
+    resolved = logical.resolve(strict=True)
+    # Directory junctions need not identify themselves as symbolic links.
+    # They must never turn an external directory into a writable project root.
+    if resolved == boundary or not resolved.is_relative_to(boundary):
+        raise CheckFailure("memory-root", f"{logical.name} resolves outside project memory")
+    return MemoryRootAuthority(logical, resolved, None if resolved == logical else resolved.relative_to(boundary).as_posix())
 
 
 def configure_utf8_stdio() -> None:

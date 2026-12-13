@@ -85,22 +85,22 @@ assert_bounded_not_contains() {
 }
 
 authorities=(
-  SKILL.md
+  references/managed-controller.md
   README.md
   Usage.md
-  references/design.md
-  references/runtime.md
+  references/managed-design.md
+  references/managed-runtime.md
   references/artifact-rules.md
   references/concepts.md
   references/document-templates.md
   references/human-review-summary.md
   references/implementation-planning.md
-  references/project-guidance.md
+  references/managed-project-guidance.md
   references/stage-guides.md
   references/validation-scenarios.md
   references/workflow-checklists.md
   templates/notes.md
-  templates/root-AGENTS.md
+  templates/managed-root-AGENTS.md
 )
 
 for file in "${authorities[@]}" tests/test_feature_review.py; do
@@ -138,53 +138,53 @@ for file in "${authorities[@]}"; do
   done
 done
 
-assert_contains references/runtime.md 'Gate 1: Feature Definition Review'
-assert_contains references/runtime.md 'Gate 2: Implementation Readiness Review'
-assert_contains references/runtime.md 'Gate 1 acceptance authorizes package preparation only'
-assert_contains references/runtime.md 'does not authorize target implementation'
-assert_contains references/runtime.md 'without separate Work Breakdown, Test Design, E2E Discovery, Technical Design, or Plan approval prompts'
-assert_contains references/runtime.md 'The Agent verifies the complete implementation package'
-assert_contains references/runtime.md 'Gate 2 Package Files'
-assert_contains references/runtime.md 'Gate 2 Accepted Stories'
-assert_contains references/runtime.md 'Human authorization provenance is an Agent responsibility'
-assert_contains references/runtime.md 'Only the two approval choices set `Implementation Readiness: accepted`'
-assert_contains references/runtime.md '`Revise package` returns readiness to `preparing`'
-assert_contains references/runtime.md '`Pause` does not mark readiness accepted'
-assert_contains references/runtime.md 're-read the recorded package files and current Feature artifacts'
-assert_contains references/runtime.md 'compare their meaning with the accepted execution boundary'
-assert_contains references/runtime.md 'No local script result is required to continue'
-assert_contains references/runtime.md 'new Task ID does not by itself repeat Gate 2'
+assert_contains references/managed-runtime.md 'Gate 1: Feature Definition Review'
+assert_contains references/managed-runtime.md 'Gate 2: Implementation Readiness Review'
+assert_contains references/managed-runtime.md 'Gate 1 acceptance authorizes package preparation only'
+assert_contains references/managed-runtime.md 'does not authorize target implementation'
+assert_contains references/managed-runtime.md 'without separate Work Breakdown, Test Design, E2E Discovery, Technical Design, or Plan approval prompts'
+assert_contains references/managed-runtime.md 'The Agent verifies the complete implementation package'
+assert_contains references/managed-runtime.md 'Gate 2 Package Files'
+assert_contains references/managed-runtime.md 'Gate 2 Accepted Stories'
+assert_contains references/managed-runtime.md 'Human authorization provenance is an Agent responsibility'
+assert_contains references/managed-runtime.md 'Only the two approval choices set `Implementation Readiness: accepted`'
+assert_contains references/managed-runtime.md '`Revise package` returns readiness to `preparing`'
+assert_contains references/managed-runtime.md '`Pause` does not mark readiness accepted'
+assert_contains references/managed-runtime.md 're-read the recorded package files and current Feature artifacts'
+assert_contains references/managed-runtime.md 'compare their meaning with the accepted execution boundary'
+assert_contains references/managed-runtime.md 'No local script result is required to continue'
+assert_contains references/managed-runtime.md 'new Task ID does not by itself repeat Gate 2'
 
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Later Start Decision'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Later Start Authorized At'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Later Start Evidence'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'preserving the original Gate 2 review baseline'
-assert_section_not_contains references/runtime.md 'Human Gate Modes' 'atomically record Gate 2 Decision `approve-and-start`, Feature Auto-Loop `enabled`, and the timezone-aware start time'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Later Start Decision'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Later Start Authorized At'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Later Start Evidence'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'preserving the original Gate 2 review baseline'
+assert_section_not_contains references/managed-runtime.md 'Human Gate Modes' 'atomically record Gate 2 Decision `approve-and-start`, Feature Auto-Loop `enabled`, and the timezone-aware start time'
 
-assert_bounded_contains references/runtime.md \
+assert_bounded_contains references/managed-runtime.md \
   'Only the two approval choices set `Implementation Readiness: accepted`' \
   'If the human later explicitly says to start implementation after package-only acceptance' \
   '`Approve package only` records accepted readiness and does not execute.'
-assert_bounded_not_contains references/runtime.md \
+assert_bounded_not_contains references/managed-runtime.md \
   'Only the two approval choices set `Implementation Readiness: accepted`' \
   'If the human later explicitly says to start implementation after package-only acceptance' \
   'starts target implementation'
-assert_bounded_contains references/runtime.md \
+assert_bounded_contains references/managed-runtime.md \
   'After the human explicitly says start and those Agent-owned checks pass' \
   'Available control modes:' \
   'Preserve `Gate 2 Decision: package-only`'
-assert_bounded_not_contains references/runtime.md \
+assert_bounded_not_contains references/managed-runtime.md \
   'After the human explicitly says start and those Agent-owned checks pass' \
   'Available control modes:' \
   'overwrite'
-assert_bounded_not_contains references/runtime.md \
+assert_bounded_not_contains references/managed-runtime.md \
   'After the human explicitly says start and those Agent-owned checks pass' \
   'Available control modes:' \
   'Gate 2 Decision: approve-and-start'
 
-assert_section_contains templates/root-AGENTS.md 'Gate Modes' 'valid separate later-start transition'
-assert_section_contains templates/root-AGENTS.md 'Gate Modes' 'preserves the package-only Gate 2 baseline'
-assert_section_not_contains templates/root-AGENTS.md 'Gate Modes' 'Gate 2 Decision: approve-and-start'
+assert_section_contains templates/managed-root-AGENTS.md 'Gate Modes' 'valid separate later-start transition'
+assert_section_contains templates/managed-root-AGENTS.md 'Gate Modes' 'preserves the package-only Gate 2 baseline'
+assert_section_not_contains templates/managed-root-AGENTS.md 'Gate Modes' 'Gate 2 Decision: approve-and-start'
 assert_section_contains templates/project.md 'Current Work' 'Gate Mode: Strict Mode | Feature Auto-Loop | Task Auto-Run'
 
 assert_contains references/stage-guides.md 'Only the two approval choices set `Implementation Readiness: accepted`'
@@ -217,11 +217,11 @@ assert_contains templates/notes.md 'Later Start Evidence: none | <Human instruct
 assert_section_not_contains references/stage-guides.md 'Requirement Checklist' 'Spec SHA-256'
 assert_section_contains references/stage-guides.md 'Analyze Consistency' 'Only the two approval choices set `Implementation Readiness: accepted`'
 assert_section_contains references/stage-guides.md 'Analyze Consistency' 'no local Feature Gate preflight is required'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Delivery Contract creation and acceptance'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'delegated action outside existing authorization'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'commit, push, PR, merge, tag, release, publish, seal'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Submit / Integrate'
-assert_section_contains references/runtime.md 'Human Gate Modes' 'Pause / Close'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Delivery Contract creation and acceptance'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'delegated action outside existing authorization'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'commit, push, PR, merge, tag, release, publish, seal'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Submit / Integrate'
+assert_section_contains references/managed-runtime.md 'Human Gate Modes' 'Pause / Close'
 
 assert_contains references/validation-scenarios.md 'Gate 2 Agent-Owned Review Baseline'
 assert_contains references/validation-scenarios.md 'Package-Only May Start Later Only When Still Current'
@@ -239,11 +239,11 @@ assert_contains references/validation-scenarios.md 'Agent Owns Complete Package 
 assert_contains references/validation-scenarios.md 'Agent Owns One Coherent Package Review'
 assert_contains references/validation-scenarios.md 'Pause Clears Current Mode Without Rewriting Gate History'
 
-assert_contains references/runtime.md 'Delivery Contract creation and acceptance'
-assert_contains references/runtime.md 'Subagent dispatch itself is not a Human Gate'
-assert_contains references/runtime.md 'commit, push, PR, merge, tag, release, publish, seal'
-assert_contains templates/root-AGENTS.md 'Feature construction normally stops at two reviews'
-assert_contains references/project-guidance.md 'Feature construction normally stops at two reviews'
+assert_contains references/managed-runtime.md 'Delivery Contract creation and acceptance'
+assert_contains references/managed-runtime.md 'Subagent dispatch itself is not a Human Gate'
+assert_contains references/managed-runtime.md 'commit, push, PR, merge, tag, release, publish, seal'
+assert_contains templates/managed-root-AGENTS.md 'Feature construction normally stops at two reviews'
+assert_contains references/managed-project-guidance.md 'Feature construction normally stops at two reviews'
 assert_not_contains references/stage-guides.md 'after acceptance, explain that Strict Mode asks before each stage and offer Feature Auto-Loop'
 
 printf 'PASS: Feature construction keeps two Human reviews and Agent-owned package/drift checks without a local Feature Gate checker\n'

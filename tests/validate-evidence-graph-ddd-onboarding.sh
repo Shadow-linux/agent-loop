@@ -143,7 +143,7 @@ require_text "references/validation-scenarios.md" "Mermaid flowchart / sequenceD
 require_text "references/validation-scenarios.md" "ASCII remains preferred for state-machine / decision diagrams"
 require_text "references/validation-scenarios.md" "module docs include architecture/boundary, state, and timeline/sequence diagrams"
 require_text "references/validation-scenarios.md" "flow docs include architecture/boundary, state, and timeline/sequence diagrams"
-require_text "references/design.md" "Evidence-Graph + DDD Onboarding Docs"
+require_text "references/managed-design.md" "Evidence-Graph + DDD Onboarding Docs"
 require_text "references/project-entry-scan.md" "Evidence-Graph + DDD Onboarding lives in"
 require_text "examples/ai-meeting-minutes-backend/README.md" "Evidence-Graph + DDD Onboarding"
 

@@ -36,7 +36,7 @@ Inspect repository, branch, HEAD, current status, unresolved Git operations, and
 
 After confirmation, Commit immediately. The confirmed scope is the entire current worktree: run `git add -A` from the repository root, verify the index represents the entire staged, unstaged, untracked, and deleted Git-visible worktree, then commit. Agents do not exclude, restore, clean, stash, split, or discard any content on their own initiative.
 
-A plain `commit` confirmation authorizes Commit only. A confirmed `commit and push` authorizes Commit and Push in that order. Use the confirmed remote/ref without another prompt; Commit failure stops Push. When no unique upstream exists, the same confirmation may authorize the local Commit only; after it succeeds, ask only for the missing Push destination. No PR, merge, tag, release, publish, seal, deploy, close, cleanup, or other action is inferred.
+A plain `commit` confirmation authorizes Commit only. A confirmed `commit and push` authorizes Commit and Push in that order. Use the confirmed remote/ref without another prompt, even if the tracking branch differs or is absent. Commit failure stops Push. With no explicit destination, a unique upstream can be proposed in the confirmation. When the destination remains unconfirmed, the same confirmation may authorize the local Commit only. After it succeeds, ask only for the missing Push destination. No PR, merge, tag, release, publish, seal, deploy, close, cleanup, or other action is inferred.
 
 Stop and preserve the worktree/index when the repository is ambiguous; merge/rebase/cherry-pick conflict is unresolved; an applicable sealed/customer-isolation/branch policy forbids the action; the staged index does not match the entire worktree; or commit/push fails. Never reset, clean, restore, stash, or silently repair scope after failure.
 
@@ -44,11 +44,15 @@ A Human condition such as “commit only after tests pass” is a binding precon
 
 ## Full Test, Push CI, And Release Boundary
 
+Run necessary safe local full suites for an authorized verification or delivery goal. After authorized repairs, recheck the latest inputs. Hold dependent claims if a required check is unavailable or declined. Respect limits on scope, edits and retries.
+
 A Commit request never supplies Full Test Run Confirmation and never repeats an already completed test run merely to package the same worktree. When Push is requested, inspect the repository workflow if safely available and disclose whether the Push is expected to trigger CI, the likely suite/target, and whether the result will be externally observable. An expected automatic CI run must not cause a duplicate local full run; use the automatic result later only for claims its exact commit, target, and required checks actually support.
 
 A manual CI rerun, workflow dispatch, or retry is a separate external mutation and a new concrete run. Show its exact workflow/ref/inputs and obtain the applicable fresh confirmation and external-action authorization. Reuse is allowed only when the same Human decision supplied an explicitly bounded retry count and condition for that exact external action and every workflow/ref/input fact still matches; an ordinary earlier local-run, Push, or CI authority never authorizes the rerun.
 
 If optional broad coverage is declined, Commit can still proceed through its own Gate with the real focused evidence and without a completion or release-readiness claim. If required full validation is declined, Release and release-readiness remain blocked. Push, Release, Publish, and Seal remain independent Human Gates even when a required full run has passed.
+
+One decision may explicitly approve independent action rows by naming them or accepting a previously itemized plan. Require the target, ref or version, remote, effects, prerequisites, and reviewed input or an expressly bounded final validated result for each applicable row. A general release request alone does not include unlisted tag creation, tag push, default branch update or publication. If relevant facts change outside that boundary, obtain only the missing decision. Never treat a summary, proposed plan, silence or successful tests as consent.
 
 ## Entry Conditions
 
@@ -70,7 +74,7 @@ If the human explicitly chooses to submit with known drift, still perform and re
 
 ## Submit Options
 
-Ask the human which submit action they want:
+Use the human's stated choice. Offer the following options if the intended action is unclear.
 
 ```text
 prepare only
@@ -82,7 +86,7 @@ publish/release action
 skip submit for now
 ```
 
-Default to `prepare only` when the human has not explicitly asked to commit.
+Default to `prepare only` when no submit action is specified. Never infer permission to commit.
 
 ## Normal Submit Required Checks
 
@@ -102,17 +106,17 @@ Before submit:
 10. When an adopted Branch Strategy or versioned/customer delivery applies, compare accepted Branch Strategy and Target Release Context with current Git reality and feature Current Branch Context.
 11. In that applicable context, fail closed when the target is `released / sealed`, customer isolation would be violated, or the requested action/scope is ambiguous.
 12. For a confirmed simple `not-needed` path, record branch-specific checks as `not-applicable`; do not require Target Release Context or Target Branch and do not block ordinary non-versioned submit preparation.
-13. For development-branch cleanup, require merge evidence and ask separately; never delete retained standard/customer release aggregation branches as cleanup.
+13. For development-branch cleanup, require merge evidence and a separate cleanup decision. Never delete retained standard/customer release aggregation branches as cleanup.
 14. When the Feature resolves Bugs, review Bug IDs, current Status, candidate Resolution, Fix Feature, reproduction/substitute evidence, regression/safety evidence, unresolved Bug Close Decisions, Target Release Context, and branch isolation.
-15. Ask human confirmation for the exact submit action.
+15. Match each requested action to an explicit Human decision and check its prerequisites.
 
 ## Normal Submit Confirmation
 
 A human request such as `prepare PR`, `prepare merge`, or `prepare release` authorizes entry into normal Submit / Integrate only. It is not final approval to publish PR text, merge, release, or mark submission ready. An explicit `commit` or `commit and push` request instead uses the Full-Worktree Git Fast Path, where one lightweight Commit Confirmation authorizes the listed Git actions without an additional code/quality Review or test run.
 
-After diff inspection, feature/requirement artifact review, verification check, review check, drift check, project-memory/guidance impact check, and unrelated-change check, present a Human Review Summary and ask again for the exact submit action.
+After the required checks, present a Human Review Summary. If the human explicitly accepted an itemized plan, apply each approved decision to its exact action once its prerequisites hold. Do not ask again for a covered action. If approval is missing, the target or input falls outside the approved boundary, or the scope, effects or risk change, hold the affected action and its dependents. Ask only for the missing or changed decision. Keep tag creation, tag push and default branch updates (such as updating `main`) separate.
 
-Strategy adoption and plan approval are context only. They never authorize branch creation, switching, merge, deletion, push, tag, release, publish, or seal. List every requested action and every explicitly non-authorized action in the Branch Strategy And Action Review.
+Here, plan approval refers only to acceptance of the implementation approach. Strategy adoption and plan approval are context only. They never authorize branch creation, switching, merge, deletion, push, tag, release, publish, or seal. List every requested action and every explicitly non-authorized action in the Branch Strategy And Action Review.
 
 A Batch Human Review may present Tag, Push, Release, Publish, and Seal together, but every action remains an independent decision row with its exact object, destination, evidence, preconditions, external effect, and rollback. Execute only accepted rows in the displayed order; if one action fails, stop dependent later rows and return with current evidence rather than reusing the batch as blanket permission.
 

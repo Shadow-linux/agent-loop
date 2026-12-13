@@ -136,6 +136,8 @@ After all in-scope Tasks are `done` or Human-approved `skipped`, their Task Comp
 
 Archive dual-read is date-bounded rather than inferred from optional old review sections. A Feature whose `notes.md` (or fallback `spec.md`) has both `Created` and matching Close Record / Archive Readiness `Closed At` before `2026-08-29`, contains no current `Final Review` / `Task Completion Reviews` heading, and records the v1.5.8 Archive Readiness key `Feature Close Review: complete` remains legacy-readable without migration. A Feature created or closed on/after that contract cutoff, or any artifact containing a current review heading, must use `Final Review: complete` plus concrete current Final Review evidence. The legacy alias is historical compatibility only, not a current-format bypass.
 
+When a Feature reopens, use the [confirmed follow-up](feature-follow-up.md#reopening-a-closed-feature) to separate close rounds. Review and archive the current round only. Keep task evidence anchors unique across rounds. The top-level `Status` in `tasks.md` describes the document. Check each live task row for its own terminal state and verify any scope removal. Exclude history, code samples and comments from current evidence.
+
 Task mode:
 
 ```text
@@ -207,6 +209,14 @@ features/archive.md                    root locator and move ledger
 ```
 
 Archive state is `archived | rehydrated`; archive state is not feature lifecycle. Lifecycle remains `draft | active | blocked | paused | closed`, and active / blocked / paused features stay flat.
+
+Plan each relative Markdown link from the final owner location to the final target across the entire batch. Keep the URL query and fragment. Never edit original Requirement files, nested source README files, or historical reports and proposals through a relative link. Show those references as preserved evidence. A relative decision link in the archive index is read from the resulting Feature spec. Check that it resolves after both archive and rehydrate.
+
+For literal project paths, update only standalone references under the selected memory root, with an optional `./` prefix. Preserve external authority URLs and ticket locators exactly, including bare, quoted, code and autolink forms. A project path embedded inside a different path or URL is not a local reference.
+
+Keep the complete Markdown destination, including balanced parentheses, separate from the optional link title. Apply the same rules when indexing a decision. Read Primary Authority Reference as a single value and Supporting Authority References as a semicolon-separated list. Keep project-relative locators usable with either path separator and with or without spaces around field delimiters. A semicolon inside a primary URL stays in that URL.
+
+The archive table must read back exactly as planned. Preserve spacing within single-line summaries and decision paths. Retain nine columns for older readers. Tables with literal pipes use numeric escapes, protect literal entity prefixes and carry an `archive-cells numeric-pipes-v1` comment after the rows. Decode these escapes once only for marked tables. Unmarked historical entity text stays literal. Index encoding never changes a source file.
 
 Feature Monthly Archive moves the complete eligible real directory without content compression. The scan is read-only, never follows ordinary symlinks, records uncertain/unsupported reference facts as advisory plan evidence, and marks a Feature-entry symlink without producing a normal directory move. A verified internal memory-root alias preserves its logical `.agent-loop/...` or legacy paths and contributes target evidence to the plan hash. The Agent reviews path, reference, conflict, risk, and recovery coverage; scan/check findings do not authorize or reject the operation. Apply requires the expected plan SHA-256 Batch Human Gate and rechecks real container/source/target shape before transaction creation, then retains the journal, exact precomputed reference edits, post-check, and restore. Apply cannot write outside the reviewed plan or project. Original human requirement source files are never rewritten.
 

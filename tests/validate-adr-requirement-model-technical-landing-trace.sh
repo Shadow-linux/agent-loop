@@ -44,16 +44,16 @@ assert_changed() {
 }
 
 # Published authority and stage placement.
-assert_contains "SKILL.md" "Effective Requirement Snapshot"
-assert_contains "SKILL.md" "Requirement Model Technical Landing Trace"
-assert_contains "references/design.md" "Effective Requirement Snapshot"
-assert_contains "references/runtime.md" "## ADR Requirement Model Technical Landing"
-assert_contains "references/runtime.md" "Requirement Model Scope Inventory"
-assert_contains "references/runtime.md" 'PERM-*'
-assert_contains "references/runtime.md" 'EX-*'
-assert_contains "references/runtime.md" 'structural preflight while the ADR is `proposed`'
-assert_contains "references/runtime.md" "Upstream Compatibility: current | review-required"
-assert_contains "references/runtime.md" 'review-required` is a dependency-availability judgment, not an ADR lifecycle status'
+assert_contains "references/managed-controller.md" "Effective Requirement Snapshot"
+assert_contains "references/managed-controller.md" "Requirement Model Technical Landing Trace"
+assert_contains "references/managed-design.md" "Effective Requirement Snapshot"
+assert_contains "references/managed-runtime.md" "## ADR Requirement Model Technical Landing"
+assert_contains "references/managed-runtime.md" "Requirement Model Scope Inventory"
+assert_contains "references/managed-runtime.md" 'PERM-*'
+assert_contains "references/managed-runtime.md" 'EX-*'
+assert_contains "references/managed-runtime.md" 'structural preflight while the ADR is `proposed`'
+assert_contains "references/managed-runtime.md" "Upstream Compatibility: current | review-required"
+assert_contains "references/managed-runtime.md" 'review-required` is a dependency-availability judgment, not an ADR lifecycle status'
 assert_contains "references/project-decisions.md" "## Effective Requirement Snapshot"
 assert_contains "references/project-decisions.md" "## Requirement Model Scope Inventory"
 assert_contains "references/project-decisions.md" "## Requirement Model Technical Landing Trace"
@@ -69,9 +69,9 @@ assert_contains "references/stage-guides.md" "Effective Requirement Snapshot"
 assert_contains "references/workflow-checklists.md" "Requirement Model Technical Landing Trace"
 assert_contains "references/workflow-checklists.md" "Upstream Compatibility"
 assert_contains "references/workflow-checklists.md" "Coverage Hard Gate"
-assert_contains "templates/root-AGENTS.md" '| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | `references/project-decisions.md` |'
-assert_contains "templates/root-AGENTS.md" "Semantic Gate"
-assert_contains "references/project-guidance.md" "Decision, Feature Construction"
+assert_contains "templates/managed-root-AGENTS.md" '| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | `references/project-decisions.md` |'
+assert_contains "templates/managed-root-AGENTS.md" "Semantic Gate"
+assert_contains "references/managed-project-guidance.md" "Decision, Feature Construction"
 
 # Human review and generic ADR template.
 assert_contains "references/human-review-summary.md" "### Decision & Design Approval"
@@ -123,7 +123,7 @@ ruby -e '
   forbidden = ["Effective Requirement Snapshot", "Requirement Model Technical Landing Trace", "Coverage Hard Gate", "Upstream Compatibility Review"]
   found = forbidden.select { |name| section.lines.any? { |line| line.strip == name } }
   abort "FAIL: ADR trace concepts must not become canonical stages: #{found.join(", ")}" unless found.empty?
-' "$root/references/runtime.md"
+' "$root/references/managed-runtime.md"
 assert_contains "templates/decision.md" "Allowed Status: proposed | accepted | superseded | deprecated"
 assert_not_contains "templates/decision.md" "Allowed Status: proposed | accepted | review-required"
 assert_not_contains "references/project-decisions.md" ".agent-loop/requirement-model-mappings/"

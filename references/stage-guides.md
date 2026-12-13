@@ -1,5 +1,7 @@
 # Agent Loop Stage Guides
 
+These stages apply inside the [managed controller](managed-controller.md). For ordinary local work, follow the [primary runtime](runtime.md) and [local delivery](work.md). Stage summaries and approval tables below stay with the managed workflow.
+
 Use this file to execute a specific stage. Pair it with `workflow-checklists.md` when you need checklist form.
 
 Before asking the human to approve a non-trivial stage output, load `human-review-summary.md` and present a table-first approval summary. Full artifacts remain the source of truth.
@@ -34,7 +36,7 @@ Exit:
 
 - one recommended next stage
 - Branch Strategy Check preserves clear existing policy or presents one optional recommendation; adoption waits for explicit human acceptance and grants no Git action
-- root `AGENTS.md` / `CLAUDE.md` status checked, or the recommended next stage explicitly includes the Root Agent Bootstrap Gate
+- check effective Codex root guidance or explicitly include the Root Agent Bootstrap Gate in the recommended next stage
 - if an Active Feature exists, run Feature Completion Check before recommending a new feature or broad new work
 
 ## Code-Guided Operational Support
@@ -47,7 +49,7 @@ Run Project Skill Discovery Guard before any stage-specific helper, generic fall
 
 With reliable project memory:
 
-- inspect `.agent-loop/skills/INDEX.md` metadata and match only active `bootstrap` / `on-demand` rows against the current operational intent;
+- inspect `<memory-root>/skills/INDEX.md` metadata and match only active `bootstrap` / `on-demand` rows against the current operational intent;
 - for `matched-active`, verify the exact row, target path, instruction-bearing/executable files, and manifest, load only that Skill, and stop at the existing Execution Gate before its workflow or any side effect;
 - for `index-absent | no-active-match`, continue the read-only Operational Support method without creating an empty Skill directory or scanning every Skill body;
 - for `project-skill-drift`, fail closed and recommend Recovery or Project Skill Creation / Update rather than creating a temporary resource or performing an equivalent action through the generic path.
@@ -185,7 +187,7 @@ Mandatory helpers:
 - resolve `superpowers:writing-skills` / `writing-skills` for RED/GREEN/REFACTOR;
 - independently resolve `skill-creator` for scaffolding and structural validation;
 - use both when available;
-- for explicit-request entry, record initial resolution response-locally before Gate 1; for accepted proactive-Candidate entry, record it after Gate 1 and before authoring; persist either record in `.agent-loop/skills/<skill-name>/validation.md` after creation.
+- for explicit-request entry, record initial resolution response-locally before Gate 1; for accepted proactive-Candidate entry, record it after Gate 1 and before authoring; persist either record in `<memory-root>/skills/<skill-name>/validation.md` after creation.
 
 Load:
 
@@ -193,20 +195,20 @@ Load:
 - `skill-routing.md`
 - `external-skill-adapters.md`
 - `human-review-summary.md` before Gate 1
-- existing `.agent-loop/skills/INDEX.md` and matching skill files for updates
+- existing `<memory-root>/skills/INDEX.md` and matching skill files for updates
 
 Candidate analysis:
 
 - inspect the successful source workflow and fresh evidence;
 - identify repeatability, ordering, failure, rollback, environment, secrets, and external effects;
 - choose `bootstrap` or `on-demand` with a reason;
-- propose exact `.agent-loop/skills/<skill-name>/` files and resources;
+- propose exact `<memory-root>/skills/<skill-name>/` files and resources;
 - distinguish reusable procedural knowledge from one-off work, ordinary project facts, or mechanically enforceable checks.
 
 Gate 1:
 
 - present Project Skill Candidate and exact file tree;
-- ask before creating `.agent-loop/skills/`, INDEX, or a new skill directory;
+- ask before creating `<memory-root>/skills/`, INDEX, or a new skill directory;
 - use the same Gate 1 before material updates to an active skill;
 - if implementation scope materially expands, stop and re-present Gate 1.
 
@@ -223,7 +225,7 @@ After Gate 1:
 Path rule:
 
 ```text
-write: <target-project>/.agent-loop/skills/<skill-name>/
+write: <target-project>/<memory-root>/skills/<skill-name>/
 do not default: ~/.agents/skills/ | ~/.codex/skills/ | ~/.claude/skills/ | ~/.kimi/skills/ | docs/superpowers/
 ```
 
@@ -238,9 +240,9 @@ Execution Gate:
 
 Write after Gate 1:
 
-- `.agent-loop/skills/INDEX.md`
-- `.agent-loop/skills/<skill-name>/SKILL.md`
-- `.agent-loop/skills/<skill-name>/validation.md`
+- `<memory-root>/skills/INDEX.md`
+- `<memory-root>/skills/<skill-name>/SKILL.md`
+- `<memory-root>/skills/<skill-name>/validation.md`
 - optional resources required by the accepted Candidate
 
 Do not create a requirement set or feature workspace for this stage. Do not globally install the skill; global installation is a first-version exclusion. Do not commit, push, publish, or execute the skill without the matching separate authorization.
@@ -260,7 +262,7 @@ If the human says the project is remote, or the local directory appears to be on
 
 Load:
 
-- `project-guidance.md`
+- `managed-project-guidance.md`
 - `project-memory-mode.md`
 - `project-architecture-init.md`
 - `branch-management.md` only when branch evidence triggers a recommendation
@@ -278,16 +280,16 @@ Write after confirmation:
 - `.agent-loop/requirements/`
 - `.agent-loop/features/`
 - root `AGENTS.md`
-- root `CLAUDE.md -> AGENTS.md` pointer; if symlink/include is not supported, write a short pointer file
+- `CLAUDE.md` is optional. Add a pointer only when requested or required by project policy and approved
 
 Use `templates/project.md`.
-Use `templates/root-AGENTS.md` for project guidance.
+Use `templates/managed-root-AGENTS.md` for project guidance.
 
 Exit:
 
 - project memory drafted and accepted
 - root `AGENTS.md` status is `present`, `created`, or `human-deferred`
-- root `CLAUDE.md` status is `points-to-AGENTS`, `created-pointer`, or `human-deferred`
+- an absent `CLAUDE.md` needs no action or deferral
 - next stage: Requirements Discussion / Requirement Record when product meaning or sources need review; otherwise Feature Spec only from a confirmed Effective Product Definition
 
 ## Chat Entry
@@ -395,7 +397,7 @@ Entry: the human says this is a remote project, local files contain remote-entry
 Load:
 
 - `remote-project-discovery.md`
-- `project-guidance.md` only if guidance files may be created locally or remotely
+- `managed-project-guidance.md` only if guidance files may be created locally or remotely
 
 Inspect:
 
@@ -423,7 +425,7 @@ Write after confirmation:
 
 - local `.agent-loop/remote.md`
 - thin local `.agent-loop/project.md` with `Status: remote-entry` when local is only an entry point
-- remote `.agent-loop/project.md`, `requirements/`, `features/`, root `AGENTS.md`, and `CLAUDE.md` only if remote writes are confirmed
+- remote `.agent-loop/project.md`, `requirements/`, `features/` and root `AGENTS.md` only with matching remote write authority. Keep optional client files untouched unless covered
 
 Exit:
 
@@ -441,7 +443,7 @@ Load:
 
 - `project-entry-scan.md`
 - `large-projects.md` when old, unfamiliar, multi-package, multi-service, or likely 100k+ LOC
-- `project-guidance.md`
+- `managed-project-guidance.md`
 - `project-memory-mode.md`
 - `project-architecture-init.md`
 
@@ -512,7 +514,7 @@ Output before writing:
 Directory guidance:
 
 - identify existing root and directory-level `AGENTS.md` / `CLAUDE.md`
-- verify whether `CLAUDE.md` loads or points to `AGENTS.md`; do not maintain two independent root guidance bodies
+- preserve any client-specific guidance. Inspect pointer semantics only if a pointer is required
 - record guidance status in `project.md`
 - propose directory-level `AGENTS.md` only for long-lived boundary directories
 - ask human confirmation before creating or changing guidance files
@@ -521,14 +523,14 @@ Write after confirmation:
 
 - `.agent-loop/project.md`
 - enterprise `.agent-loop/project/*.md` files only when recommended and confirmed
-- root `AGENTS.md` / `CLAUDE.md` guidance, if missing or stale
+- effective Codex root guidance if missing or stale
 - directory-level `AGENTS.md` only if specific boundary directories are confirmed
 
 Exit:
 
 - human accepts project memory
 - root guidance status is `present`, `created`, or `human-deferred` for `AGENTS.md`
-- `CLAUDE.md` status is `points-to-AGENTS`, `created-pointer`, or `human-deferred`
+- skip optional client files outside scope
 - next stage: Evidence-Graph + DDD Onboarding when newcomer-facing or durable project-understanding docs are the current intent
 - next stage: Requirements Discussion / Product Definition, Decision & Design If Needed, Feature Spec, Code-Guided Operational Support, Requirement Archive, Re-Adopt Agent Loop Project, or Targeted Feature Scan, selected from current intent and artifact state
 
@@ -598,7 +600,7 @@ Inspect:
 - active feature docs
 - obvious code reality: scripts, directories, README, current tests
 
-Load `recovery-and-backfill.md` and `project-guidance.md` for every explicit re-adoption request. Also load `recovery-and-backfill.md` whenever code reality should repair project or feature docs.
+Load `recovery-and-backfill.md` and `managed-project-guidance.md` for every explicit re-adoption request. Also load `recovery-and-backfill.md` whenever code reality should repair project or feature docs.
 
 For re-adoption, do not start new feature work first. Compare current code/tests/scripts with existing `agent-loop` docs, then propose backfill.
 
@@ -608,7 +610,7 @@ Output before writing:
 - what code reality shows
 - which recent outside-loop changes appear relevant
 - whether original human requirements conflict with code
-- root `AGENTS.md` and `CLAUDE.md` guidance status, including whether `CLAUDE.md` points to `AGENTS.md`
+- effective Codex guidance status and compatibility pointers only if applicable
 - whether root `AGENTS.md` managed blocks are missing, stale, or different from the current root AGENTS template
 - what should update
 - what should stay unchanged
@@ -617,7 +619,7 @@ Write after confirmation:
 
 - `project.md` and/or feature docs
 - reconciliation note in `notes.md` when feature-specific
-- root `AGENTS.md` / `CLAUDE.md` pointer only if startup guidance is missing, stale, duplicated, or human-confirmed for sync
+- approved Codex root guidance changes and any separately requested pointer
 
 Exit:
 
@@ -928,7 +930,7 @@ Feature Spec + Requirement Checklist
 
 Gate 1 accepts the checked definition and Product Slice. Its acceptance sets `Implementation Readiness: preparing`, records `Gate 1 Decision: accepted` in Feature `notes.md`, and authorizes package preparation only; target implementation is forbidden before Gate 2. Package preparation first records the Feature Verification Profile tier with rationale, hard-floor check, and escalation triggers, then completes every applicable Work Breakdown, Delivery Contract assessment/exact candidate, Test Design, E2E Discovery, Technical Design / Code Context, Plan, trace coverage, risk, rollback, and Analyze Consistency method without separate approval prompts.
 
-When the package is complete, the Agent verifies complete Package Files coverage (including `plan.md` and every current triggered detail file), the recorded Feature Verification Profile fields, Story/Task/Plan bindings, risk, rollback, verification, placeholders, and consistency directly from current Feature artifacts. Record the Package Files, initially reviewed Agent-ready task IDs, accepted Story snapshot, initial Active Plan Scope, and matching `plan.md | plans/<detail>.md | no-plan:<accepted-task>` evidence. Keep `Gate 2 Reviewed At: pending` and all Later Start fields at `none`, set `Implementation Readiness: review-ready`, and present Gate 2. Gate 2 presents the Profile tier, rationale, applicable hard floor, and escalation triggers as part of the Verification decision row. A proposed full run also shows its exact command set, repository/target, branch/full HEAD or bound current-input rule, relevant environment, expected cost/effects, and supported claim; the Profile label alone is not permission. Only the two approval choices set `Implementation Readiness: accepted`, together with the exact `Gate 2 Decision`, matching Gate 2 Auto-Loop state, and timezone-aware Gate 2 decision time. An accepted exact unchanged full-run row is its one execution confirmation and must not be prompted twice. These remain the original Gate 2 review baseline. `Revise package` returns readiness to `preparing`; `Pause` does not mark readiness accepted and records the separate Pause transition. Real Feature-definition drift returns to Gate 1 and real execution-boundary drift repeats Gate 2.
+When the package is complete, the Agent verifies complete Package Files coverage (including `plan.md` and every current triggered detail file), the recorded Feature Verification Profile fields, Story/Task/Plan bindings, risk, rollback, verification, placeholders, and consistency directly from current Feature artifacts. Record the Package Files, initially reviewed Agent-ready task IDs, accepted Story snapshot, initial Active Plan Scope, and matching `plan.md | plans/<detail>.md | no-plan:<accepted-task>` evidence. Keep `Gate 2 Reviewed At: pending` and all Later Start fields at `none`, set `Implementation Readiness: review-ready`, and present Gate 2. Gate 2 presents the Profile tier, rationale, applicable hard floor, and escalation triggers as part of the Verification decision row. A proposed full run also shows its exact command set, repository/target, branch/full HEAD or bound current-input rule, relevant environment, expected cost/effects, and supported claim; the Profile label alone is not permission. Only the two approval choices set `Implementation Readiness: accepted`, together with the exact `Gate 2 Decision`, matching Gate 2 Auto-Loop state, and timezone-aware Gate 2 decision time. Do not ask again for covered actions. Safe local full suites and necessary rechecks belong to authorized execution. Gate any uncovered effects separately. These remain the original Gate 2 review baseline. `Revise package` returns readiness to `preparing`; `Pause` does not mark readiness accepted and records the separate Pause transition. Real Feature-definition drift returns to Gate 1 and real execution-boundary drift repeats Gate 2.
 
 After package-only acceptance, a later explicit instruction to start this Feature may enable Feature Auto-Loop without repeating the full Gate 2 review only when Feature Context is still `CURRENT`, the Agent re-reads the recorded Package Files and current Feature artifacts, confirms the complete accepted package and execution boundary, assesses any change, verifies that the Human instruction is still reliable, and finds no new stop condition or Human-gated item. Preserve the original `package-only` Gate 2 decision/Auto-Loop/time baseline; record `Later Start Decision: approved`, the timezone-aware `Later Start Authorized At`, concrete `Later Start Evidence`, and current project `Gate Mode: Feature Auto-Loop` together before target implementation. Otherwise route `feature-definition-change` to Gate 1, `implementation-boundary-change` to Gate 2, and `unresolved` or uncertain Human provenance to one blocking Human question. No local Feature Gate preflight is required.
 
@@ -1274,7 +1276,7 @@ Rules:
 - default scope is task
 - a task Plan ID must be an existing Agent-ready task inside the `Gate 2 Accepted Stories` snapshot and accepted Product Slice/Acceptance boundary; a story Plan must list non-empty `Included Tasks`, and every included Task must exist, remain Agent-ready, and map to the named accepted Story in `tasks.md`
 - for a multi-task Feature package, Gate 2 records the initial Agent-ready decomposition, the independently persisted `Gate 2 Accepted Stories` snapshot, ordering/barriers, complete Package Files, and active Plan; later `plan.md` rotation or Task splitting must pass Plan Gate, Analyze Consistency, and exact AI drift assessment when artifact meaning changes
-- treat Plan rotation and new Task IDs inside the accepted execution boundary as refinements; require `Covers Stories` to map the new Task to `Gate 2 Accepted Stories` plus optional valid `Derived From` trace, permit replacement of every initial Task ID without erasing the snapshot, and repeat Gate 2 only for a new execution boundary such as Story/Acceptance, Human-gated work, ordering/barrier, interface, risk, rollback, or verification obligation
+- treat Plan rotation and new Task IDs inside the accepted execution boundary as refinements; require `Covers Stories` to map the new Task to `Gate 2 Accepted Stories` plus optional valid `Derived From` trace, permit replacement of every initial Task ID without erasing the snapshot. A change of Feature meaning, scope, Story or acceptance requires Gate 1 before Gate 2. With definition unchanged, repeat Gate 2 for a newly requested part of that definition outside the execution grant or a material change to Human-gated work, ordering, interface, risk, rollback or verification obligations.
 - assume the executor has near-zero codebase context
 - include technical context, source structure decision, code context, interface contracts, data contracts when applicable, files, TDD plan, commands, expected outputs, risks
 - include `Branch Context Evidence` when an adopted strategy or versioned delivery applies: cite the complete `notes.md` Current Branch Context and repeat only Branch Strategy status/profile, Target Release Context, Target Branch, sealed/customer-isolation results, and `Git actions authorized by this plan: none`
@@ -1356,6 +1358,8 @@ Before dispatch, the owning Agent:
 After return, the owning Agent inspects the actual output and diff, validates findings, reconciles unexpected overlap, runs or validates required verification, and retains responsibility for evidence, status, memory, routing, and Human-facing claims. Post-return reconciliation handles unexpected overlap only; it never makes known concurrent same-file writes safe. Unexpected overlap, unclear independence, stale inputs, or a request beyond current authorization stops integration and returns to the owning stage or Human Gate.
 
 ## Execute Task / Story
+
+Within a valid Feature Auto-Loop grant, follow `autonomous-delivery.md` for the optional checkpointed host. A newly discovered missing acceptance mapping returns to in-scope breakdown and plan assessment before implementation. A restored assignment must still have current authority and plan coverage. A previously implemented task needing verification returns to Verify after any needed plan rotation. Recheck the actual failed case after bounded repair. Never treat a stored result as a fresh check on changed inputs.
 
 Entry: selected execution unit is accepted, Plan Gate has passed, and Analyze Consistency has a clean recorded result.
 
@@ -1452,20 +1456,20 @@ Rules:
 - rerun Feature Context facts before verification relies on Snapshot acceptance references; unresolved `CHANGED` or physical `BLOCKED` stops verification claims, while fact-determined repair must rerun to `CURRENT`
 - after mandatory helper resolution, use the loaded verification adapter; use fallback only for recorded `unavailable` or `load-failed`, while completion remains controlled by agent-loop
 - identify proof command/action
-- default to focused and affected evidence; before a newly proposed repository-wide full run, present Full Test Run Confirmation with exact command/target/branch/full HEAD/input/environment/cost/claim and wait for its one-execution Human decision unless the same unchanged run was already explicitly accepted
+- default to focused checks, then run any required safe local suites for the authorized goal. Use Full Test Run Confirmation for effects outside that boundary. Respect read-only, test-only, declined and one-run limits
 - run fresh verification
 - read output
 - record evidence
 - after a Repair-First write, run failure-matched fresh targeted verification and affected existing checks; proof collected before the write is stale for the repaired behavior
 - distinguish proof required for the current claim from an Additional Regression Test that would add future protection; missing current proof or an Existing Test Obligation blocks completion, while the additional recommendation is advisory
-- during verification, recheck the recorded Feature Verification Profile escalation triggers: a repeated failure, weak Test Oracle discovery, or an unknown regression failure escalates the tier directly to `high-assurance`; record the trigger, old and new tier, and time in `notes.md` under `## Profile Escalation Log`, and re-bind the package to the new tier before work continues
+- during verification, recheck the recorded Feature Verification Profile escalation triggers. A repeated same failure raises the tier one step. A weak Test Oracle or unknown regression failure escalates directly to `high-assurance`. Apply the highest resulting tier for simultaneous triggers, redo affected Test Design for weak oracles, record every trigger with old and new tier and time in `notes.md` under `## Profile Escalation Log`, then re-bind the package before continuing. Stop automatic retries and diagnose first.
 - when the Feature resolves Bugs, execute the Bug Verification Matrix against the original reproduction or accepted substitute and regression/safety paths
 - after Feature evidence exists, move a related repair Bug from `in-progress` to `verifying`; do not set `closed`
 - failed Bug-specific verification returns the Bug to `in-progress` when the repair remains valid or `triaging` when Expected Behavior/diagnosis was invalidated; append the failure evidence
 - a temporary checker result may substitute for one named Gate only after fresh defect proof, RED/GREEN, negative controls, exact target run, expiry/rollback disclosure, and explicit Human acceptance
 - retain the dual result exactly: `Canonical validation: failed`, `Temporary checker recovery: passed | failed`, and `Human substitute decision: accepted-for-this-gate | declined`
 - do not claim Agent Loop itself fixed until the formal source checker and required focused/full validation pass
-- after any repair changes the relevant input to a previously confirmed full run, do not silently rerun it; present a fresh confirmation because the old signature expired
+- after repair, refresh affected evidence on the latest inputs. Repeat required safe local verification within scope. Check for new effects or a narrower instruction before rerunning
 
 Write:
 
@@ -1550,7 +1554,7 @@ Write after confirmation:
 - compatibility-review updates only after Human Review; create a superseding ADR when accepted decision meaning or technical conclusions no longer hold instead of rewriting the accepted record
 - `notes.md` drift record
 - `contracts.md` and matching `contracts/*` details for interface drift; ask before accepting breaking changes
-- `AGENTS.md` / `CLAUDE.md` only for long-term guidance changes
+- `AGENTS.md` only for stable guidance. Preserve other clients' files unless changes are approved
 - Bug README/Index links and evidence when facts changed; Expected Behavior conflicts route to Requirements Discussion / Requirement Reconciliation / Decision & Design instead of silently redefining the Bug or Requirement
 
 Exit:
@@ -1592,9 +1596,10 @@ Do not write:
 
 Requirement Reconciliation:
 
-- If a feature references requirement sets, apply the Delivery Phase Status Roll-up from `requirement-management.md`; check whether lifecycle status should become `in-progress`, `partially-implemented`, `implemented`, `superseded`, `rejected`, or remain unchanged.
-- If the requirement set uses `Delivery Phases`, check whether the referenced phase status and `Feature Mapping` should become `in-progress`, `implemented`, `superseded`, `rejected`, `deferred`, or remain unchanged.
+- For a requirement set with `Delivery Phases`, assess the affected phase against its full agreed scope. Propose `partially-implemented` for the phase when a slice has fresh verification and review evidence of delivery and agreed scope remains. This includes a phase shared by multiple Features.
+- Check `Feature Mapping` separately for the implementing Feature spec paths. Preserve mappings to other Features in the same phase.
 - If the feature implements a Delivery Phase but `Feature Mapping` is still `none`, propose a requirement README backfill even when no `project.md` facts changed.
+- Apply the Delivery Phase Status Roll-up from `requirement-management.md` across all phases to propose the requirement-set status. Use the ordinary requirement lifecycle table for a set without phases.
 - Do not edit `requirement.md` or other source files for lifecycle/status updates.
 - Write requirement lifecycle/status, Delivery Phase status, and Feature Mapping changes to requirement set `README.md` and optional `requirements/INDEX.md` after human confirmation.
 - Write implemented capabilities to `project.md` only when they are durable project facts.
@@ -1630,12 +1635,13 @@ Rules:
 - if using an external finishing skill, use it only for completion options and branch hygiene; agent-loop still owns the submit gate
 - never commit, create final PR text, merge, release, publish, seal, or claim submission readiness without human confirmation
 - an explicit commit or commit-and-push request directly enters Full-Worktree Git Fast Path; present one lightweight Commit Confirmation of the entire-worktree summary and proposed message, without tests or code/quality Review merely for Git
-- Commit never implies tests. “Commit after tests pass” selects the smallest applicable checks unless an exact full run is separately named or accepted; declining an optional full run does not cancel an independent Commit grant but limits verification/completion/readiness claims.
-- default to prepare-only if the human has not explicitly requested commit/PR/merge
+- Commit never implies tests. “Commit after tests pass” selects the smallest applicable checks unless broader verification is required or requested; declining an optional full run does not cancel an independent Commit grant but limits verification/completion/readiness claims.
+- Default to `prepare only` when no submit action is specified. A request for preparation alone authorizes no mutation. Push alone and Release alone are normal submit actions. Neither implies a Commit, PR, Merge, Tag or another action.
+- Check each requested action, destination, ref and prerequisite against the explicit decision. Do not ask again for a covered action. Ask only for the missing or changed decision. Hold dependent actions until their prerequisites are satisfied.
 - when an adopted Branch Strategy or versioned/customer delivery applies, run Branch Strategy Check and verify Source Branch, Branch Class, Target Release Context, Target Branch, sealed state, customer isolation, and requested Git action before asking for the final submit decision
 - for a confirmed simple `not-needed` path, record branch-specific fields as `not-applicable` and do not block Submit / Integrate because Target Release Context or Target Branch is absent
 - accepted strategy, an accepted plan, and a submit request never imply authorization for create, switch, merge, delete, push, tag, release, publish, or seal
-- Tag, Push, Release, Publish, and Seal keep separate Human Gate decisions. A batch review may present multiple exact Git/release actions together, but each action keeps an independent decision and precondition. Push review discloses predictable automatic full CI; exact Push approval covers that automatic run and must not cause a duplicate local full run. A manual CI rerun needs fresh Full Test Run Confirmation. If required full validation is declined, Release and release-readiness remain blocked. A failed prerequisite stops dependent later actions.
+- Tag, Push, Release, Publish, and Seal keep separate Human Gate decisions. A batch review may present multiple exact Git/release actions together, but each action keeps an independent decision and precondition. Push review discloses predictable automatic full CI; exact Push approval covers that automatic run and must not cause a duplicate local full run. One explicit decision can accept the specified independent rows. Manual CI reruns need fresh authority unless a matching bounded retry was already explicitly granted. If required full validation is declined, Release and release-readiness remain blocked. A failed prerequisite stops dependent later actions.
 - temporary development-branch deletion requires merge evidence and a separate human cleanup decision; retained standard/customer aggregation branches are not cleanup candidates
 - when the Feature resolves Bugs, show Bug IDs, current Status, Bug-specific verification evidence, unresolved Bug Close Decisions, Target Release Context, and branch isolation
 - Submit/commit/push approval never closes a Bug, and Bug Close approval never authorizes Submit / Integrate
@@ -1652,7 +1658,7 @@ Rules:
 - state `not run for this Git action; no completion or release-readiness claim` unless the Human explicitly conditioned the Git action on fresh checks
 - do not automatically run tests, Verify, code/quality Review, Drift Check, Project Memory Update, or Feature Completion Check merely for Git packaging; ask no second confirmation; approved automatic Push CI is not duplicated locally
 - after confirmation, run `git add -A` and confirm the index represents the entire worktree; do not exclude, restore, clean, stash, split, or discard files
-- plain `commit` authorizes Commit only; `commit and push` authorizes both in order, using the unique upstream after Commit succeeds
+- plain `commit` authorizes Commit only. For `commit and push`, use the confirmed remote/ref after Commit succeeds even when the tracking branch differs or is absent
 - when Push destination is absent/ambiguous, finish Commit and ask only for remote/ref; stop on repository ambiguity, unresolved conflict, applicable sealed/customer policy violation, index mismatch, or command failure
 - Git permission does not prove fixed, verified, done, closed, completed, or release-ready status
 
@@ -1667,7 +1673,7 @@ Exit, in order:
 1. If submission is prepare-only and was not performed, recommend Pause with the pending submit action.
 2. If submission was explicitly skipped, record that decision; recommend Feature Completion Check when done, otherwise the next task/story.
 3. Otherwise, if submit succeeded and the feature appears done, recommend Feature Completion Check, not Close.
-4. Otherwise, if work remains, recommend the next task/story.
+4. Otherwise, if submit succeeded and work remains, recommend the next task/story.
 5. If submit failed or is blocked, recommend exactly one unblock stage.
 
 ## Feature Completion Check
@@ -1767,7 +1773,7 @@ Close keeps the existing Human Close Gate. Final Review is evidence for that Gat
 
 Write:
 
-- `notes.md` close record
+- `notes.md` close record and the current Archive Readiness block. For a reopened Feature, preserve earlier records and use the dated Follow-up Intake and current review described in `references/feature-follow-up.md`.
 - set the feature lifecycle status to `closed` in `spec.md` and the close record
 - remove the feature from `Active Feature` and `Paused Features` in `project.md`
 - set `Active Feature: none`, clear feature-scoped auto-mode grants, and record the next suggested action

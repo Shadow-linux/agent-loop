@@ -1,7 +1,7 @@
 {
   "name": "agent-loop",
-  "version": "1.5.9",
-  "description": "Agent-guided single-human development loop with direct edits, adaptive lightweight changes, full Feature workflows, and explicit human gates.",
+  "version": "2.0.0",
+  "description": "A project delivery controller for Codex that connects requirements, tasks, verification, project memory and handoff within human-approved scope.",
   "author": {
     "name": "Shadow-linux",
     "url": "https://github.com/Shadow-linux"
@@ -20,8 +20,8 @@
   "skills": "./",
   "interface": {
     "displayName": "Agent Loop",
-    "shortDescription": "Agent-guided development loop from goal intake to verified close",
-    "longDescription": "The agent acts as controller: inspects project state, classifies the entry scenario, loads stage-specific references, produces or updates agent-loop artifacts when the selected route owns them, and stops at human gates. Truly trivial deterministic work may use a zero-artifact Direct Edit; persistent Lightweight work repairs first; initial Feature and explicit Bug execution use TDD. Full test runs, Git, and release actions keep exact independent Human authority.",
+    "shortDescription": "Autonomous Delivery for Codex",
+    "longDescription": "Give Codex a local goal. It identifies testable outcomes, implements them, repairs failures, reviews the result and returns the deliverables. A small edit can finish inline. Resumable work keeps evidence and scoped memory for later sessions. Existing managed Features retain their original decisions. Consequential operations keep independent human approval.",
     "developerName": "Shadow-linux",
     "category": "Coding",
     "capabilities": [
@@ -30,8 +30,8 @@
       "Write"
     ],
     "defaultPrompt": [
-      "I want to initialize agent-loop for this project.",
-      "Let's continue the current feature."
+      "Continue my current goal through verification and local handoff within the existing scope.",
+      "Check progress, evidence and decisions without making any changes."
     ],
     "websiteURL": "https://github.com/Shadow-linux/agent-loop"
   }

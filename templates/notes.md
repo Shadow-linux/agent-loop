@@ -230,6 +230,7 @@ Feature verification does not close a Bug automatically. Bug Close and Feature C
 - Date:
 - Result: recommend-close | continue | pause-before-new-feature | update-scope | blocked
 - Evidence:
+- Scope Removal: none | notes.md#<decision-id> for a blocked unmapped acceptance removed at scope review
 - Final Review:
 - Finding Dispositions:
 - Post-Repair Freshness:

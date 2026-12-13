@@ -6,7 +6,7 @@ Use these templates when creating or refreshing `agent-loop` artifacts. Keep fil
 
 ```text
 AGENTS.md
-CLAUDE.md -> AGENTS.md
+CLAUDE.md -> AGENTS.md (optional compatibility pointer only)
 .agent-loop/
   remote.md optional when local directory is a remote-project entry point
   project.md
@@ -485,7 +485,7 @@ Activation Gate:
 
 ## Root `AGENTS.md`
 
-Use `templates/root-AGENTS.md`.
+Use `templates/managed-root-AGENTS.md`.
 
 Purpose:
 
@@ -501,15 +501,15 @@ Do not put task logs, feature progress, or raw requirements in `AGENTS.md`.
 
 ## Root `CLAUDE.md`
 
-Use `templates/root-CLAUDE.md`.
+Only use `templates/root-CLAUDE.md` when the project requires a pointer or a user requests it. An absent file never blocks Codex entry.
 
 Purpose:
 
-- make Claude Code load the maintained `AGENTS.md`
+- direct an interested reader to the maintained `AGENTS.md`
 - avoid maintaining duplicated root guidance
-- preserve `AGENTS.md` as the single source of startup guidance for all agent CLIs
+- preserve existing user-owned instructions until an explicit migration decision
 
-`CLAUDE.md` should be a pointer, include, or symlink to `AGENTS.md`. If an existing `CLAUDE.md` contains independent rules, read it, summarize conflicts, and ask the human before replacing or converting it.
+If an existing `CLAUDE.md` contains independent rules, read it, summarize conflicts, and ask the human before replacing or converting it.
 
 ## Directory `AGENTS.md`
 
@@ -718,8 +718,8 @@ Sync Model:
 
 Root Guidance:
 - `AGENTS.md`: present | created | stale | missing | human-deferred
-- `CLAUDE.md`: points-to-AGENTS | created-pointer | stale | missing | human-deferred
-- Sync Rule: `AGENTS.md` is maintained primary guidance; `CLAUDE.md` loads or points to `AGENTS.md`.
+- `CLAUDE.md` (optional): not-applicable | points-to-AGENTS | created-pointer | stale | missing | human-deferred
+- Sync Rule: `AGENTS.md` guides Codex. Preserve unrelated client files by default.
 
 Directory-Level Guidance:
 - `<path>/AGENTS.md`: present | proposed | not needed

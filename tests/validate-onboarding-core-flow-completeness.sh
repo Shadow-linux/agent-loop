@@ -39,13 +39,13 @@ assert_file_exists "templates/onboarding-db/coverage-matrix.md"
 assert_file_exists "templates/onboarding-db/batch-review.md"
 
 # Controller and published design/runtime contract.
-assert_contains "SKILL.md" "Core Flow Inventory"
-assert_contains "SKILL.md" "Flow Slice Coverage"
-assert_not_contains "SKILL.md" "wireframe architecture flow diagrams as the preferred flow expression"
-assert_contains "references/design.md" "Core Flow Completeness Invariant"
-assert_contains "references/design.md" "A missing critical slice cannot be averaged away"
-assert_contains "references/runtime.md" "Core Flow Inventory selection"
-assert_contains "references/runtime.md" "exactly two onboarding Human Gates"
+assert_contains "references/managed-controller.md" "Core Flow Inventory"
+assert_contains "references/managed-controller.md" "Flow Slice Coverage"
+assert_not_contains "references/managed-controller.md" "wireframe architecture flow diagrams as the preferred flow expression"
+assert_contains "references/managed-design.md" "Core Flow Completeness Invariant"
+assert_contains "references/managed-design.md" "A missing critical slice cannot be averaged away"
+assert_contains "references/managed-runtime.md" "Core Flow Inventory selection"
+assert_contains "references/managed-runtime.md" "exactly two onboarding Human Gates"
 
 # Detailed behavior source.
 assert_contains "references/onboarding-knowledge-base.md" "## Core Flow Inventory"

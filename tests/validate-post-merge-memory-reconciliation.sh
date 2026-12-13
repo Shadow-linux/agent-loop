@@ -30,7 +30,7 @@ for file in \
   assert_file "$file"
 done
 
-for file in SKILL.md references/design.md references/runtime.md \
+for file in references/managed-controller.md references/managed-design.md references/managed-runtime.md \
   references/stage-guides.md references/workflow-checklists.md \
   references/submit-and-integrate.md references/branch-management.md; do
   assert_contains "$file" 'Post-Merge Memory Reconciliation'
@@ -48,11 +48,11 @@ for text in \
   assert_contains references/memory-reconciliation.md "$text"
 done
 
-assert_contains SKILL.md 'No conflict is `reconciliation-not-needed`: do not scan the whole memory root, create a report, or add a reconciliation gate.'
-assert_contains references/runtime.md 'When none exists, use `reconciliation-not-needed`: do not scan all memory, create a report, or add a Human Gate.'
+assert_contains references/managed-controller.md 'No conflict is `reconciliation-not-needed`: do not scan the whole memory root, create a report, or add a reconciliation gate.'
+assert_contains references/managed-runtime.md 'When none exists, use `reconciliation-not-needed`: do not scan all memory, create a report, or add a Human Gate.'
 assert_contains references/stage-guides.md 'no observed conflict is `reconciliation-not-needed`; do not scan all memory, create a report, add a Human Gate'
 assert_contains references/workflow-checklists.md 'With no conflict, use `reconciliation-not-needed`; do not scan all memory, create a report, add a Human Gate'
-assert_contains templates/root-AGENTS.md 'No observed memory conflict means `reconciliation-not-needed`: do not scan all memory, create a report, or add a Human Gate.'
+assert_contains templates/managed-root-AGENTS.md 'No observed memory conflict means `reconciliation-not-needed`: do not scan all memory, create a report, or add a Human Gate.'
 assert_contains references/memory-reconciliation.md 'Inspect only:'
 assert_contains references/memory-reconciliation.md 'the observed conflict location or stable ID;'
 assert_contains references/memory-reconciliation.md 'the canonical owner of the conflicting meaning;'
@@ -62,13 +62,13 @@ assert_contains references/memory-reconciliation.md 'A small conflict is reviewe
 assert_contains references/memory-reconciliation.md 'Do not create a report merely because a merge occurred or one Human answer was needed.'
 assert_contains references/lightweight-change-lane.md 'Post-merge entry alone does not start consolidation or a full Change scan.'
 assert_contains references/lightweight-change-lane.md 'read one such card only when the observed conflict directly identifies it as necessary evidence'
-assert_contains references/project-guidance.md 'MM-<short-sha>-<topic>/README.md = optional complex/cross-session conflict record'
-assert_contains references/project-guidance.md 'MM-<short-sha>/README.md = explicitly authorized Full Memory Audit / Recovery'
+assert_contains references/managed-project-guidance.md 'MM-<short-sha>-<topic>/README.md = optional complex/cross-session conflict record'
+assert_contains references/managed-project-guidance.md 'MM-<short-sha>/README.md = explicitly authorized Full Memory Audit / Recovery'
 assert_contains templates/project.md 'Current Memory Merge Status: 待处理 | 待人类决定 | 已解决 | 待确认 | 已完成 | 已恢复 | none'
 assert_contains references/document-templates.md 'Current Memory Merge Status: 待处理 | 待人类决定 | 已解决 | 待确认 | 已完成 | 已恢复 | none'
 assert_not_contains references/lightweight-change-lane.md 'post-merge reviews'
 
-assert_contains references/runtime.md 'Code Merge Gate -> Post-Merge Memory Reconciliation -> Memory Commit Gate'
+assert_contains references/managed-runtime.md 'Code Merge Gate -> Post-Merge Memory Reconciliation -> Memory Commit Gate'
 assert_contains references/submit-and-integrate.md 'reconciliation-not-needed'
 assert_contains references/submit-and-integrate.md 'Unresolved observed memory conflicts'
 assert_contains references/artifact-rules.md '.agent-loop/memory-merges/MM-<merged-code-short-sha>-<conflict-topic>/README.md'
@@ -85,16 +85,16 @@ for audit_only_field in \
 done
 assert_contains templates/full-memory-audit-report.md '<!-- memory-reconciliation-plan:start -->'
 assert_contains templates/full-memory-audit-report.md '<!-- memory-reconciliation-plan:end -->'
-assert_contains templates/root-AGENTS.md '| Verified code integration has an observed memory conflict | Post-Merge Memory Reconciliation | `references/memory-reconciliation.md` |'
-assert_contains templates/root-AGENTS.md '| Broad memory damage, stale/incomplete memory without a stable verified post-merge conflict boundary, outside-loop work, or unresolved reconciliation recovery | Recovery / Re-Adopt | `references/recovery-and-backfill.md` |'
-assert_not_contains templates/root-AGENTS.md '| Memory conflicts or outside-loop work | Recovery / Re-Adopt |'
-assert_not_contains templates/root-AGENTS.md '| Stale, incomplete, or outside-loop memory; unresolved reconciliation recovery | Recovery / Re-Adopt |'
-assert_contains templates/root-AGENTS.md 'No observed memory conflict means `reconciliation-not-needed`'
-assert_contains templates/root-AGENTS.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
-assert_contains SKILL.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
-assert_contains references/runtime.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
-assert_contains templates/root-AGENTS.md 'Git And Lifecycle Gate'
-assert_contains templates/root-AGENTS.md 'Full Memory Audit / Recovery Apply/Restore'
+assert_contains templates/managed-root-AGENTS.md '| Verified code integration has an observed memory conflict | Post-Merge Memory Reconciliation | `references/memory-reconciliation.md` |'
+assert_contains templates/managed-root-AGENTS.md '| Broad memory damage, stale/incomplete memory without a stable verified post-merge conflict boundary, outside-loop work, or unresolved reconciliation recovery | Recovery / Re-Adopt | `references/recovery-and-backfill.md` |'
+assert_not_contains templates/managed-root-AGENTS.md '| Memory conflicts or outside-loop work | Recovery / Re-Adopt |'
+assert_not_contains templates/managed-root-AGENTS.md '| Stale, incomplete, or outside-loop memory; unresolved reconciliation recovery | Recovery / Re-Adopt |'
+assert_contains templates/managed-root-AGENTS.md 'No observed memory conflict means `reconciliation-not-needed`'
+assert_contains templates/managed-root-AGENTS.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
+assert_contains references/managed-controller.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
+assert_contains references/managed-runtime.md 'outside a reversible fact-determined Post-Merge Memory Reconciliation rewrite'
+assert_contains templates/managed-root-AGENTS.md 'Git And Lifecycle Gate'
+assert_contains templates/managed-root-AGENTS.md 'Full Memory Audit / Recovery Apply/Restore'
 assert_contains scripts/apply-memory-reconciliation.py '--mode'
 assert_contains scripts/scan-memory-reconciliation.py '--full-audit-authorized'
 assert_contains scripts/scan-memory-reconciliation.py 'Full Memory Audit / Recovery requires explicit authorization'
@@ -105,7 +105,7 @@ assert_contains references/memory-reconciliation.md 'compute the exact intended 
 assert_contains references/memory-reconciliation.md 'write through a same-directory temporary file and atomically replace the owner file'
 assert_contains references/memory-reconciliation.md 'keep a bounded backup of only the changed preimages until targeted verification passes'
 assert_contains references/memory-reconciliation.md 'verify the changed files match the intended postimages byte-for-byte'
-assert_contains references/runtime.md 'exact preimages and intended postimages'
+assert_contains references/managed-runtime.md 'exact preimages and intended postimages'
 assert_contains templates/memory-merge-report.md 'Exact preimage'
 assert_contains templates/memory-merge-report.md 'Intended postimage'
 assert_contains templates/memory-merge-report.md 'Rollback scope / backup evidence'
@@ -160,13 +160,13 @@ for forbidden in \
   assert_not_contains references/memory-reconciliation.md "$forbidden"
 done
 
-for file in SKILL.md references/design.md references/runtime.md \
-  references/submit-and-integrate.md templates/root-AGENTS.md README.md Usage.md; do
+for file in references/managed-controller.md references/managed-design.md references/managed-runtime.md \
+  references/submit-and-integrate.md templates/managed-root-AGENTS.md README.md Usage.md; do
   assert_not_contains "$file" 'all-path Path Accounting Ledger'
   assert_not_contains "$file" 'derive one Desired Target Memory Snapshot'
 done
 
-python3 - "$root/references/runtime.md" <<'PY'
+python3 - "$root/references/managed-runtime.md" <<'PY'
 from pathlib import Path
 import sys
 text = Path(sys.argv[1]).read_text(encoding='utf-8')

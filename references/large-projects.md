@@ -4,7 +4,7 @@ Use this file for old, unfamiliar, multi-package, multi-service, or large reposi
 
 For long-term project memory structure, pair this file with `project-memory-mode.md`. Large-project operating mode is about how to work; Project Memory Mode is about how to store durable knowledge.
 
-This file extends the published `design.md` and `runtime.md` model. It must not change the core design or executable stage order:
+This file extends the published `managed-design.md` and `managed-runtime.md` model. It must not change the core design or executable stage order:
 
 ```text
 Feature -> Stories -> Tasks -> Steps

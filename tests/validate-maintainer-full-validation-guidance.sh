@@ -21,6 +21,13 @@ fi
 # AGENTS.md is the development-agent entrypoint; runtime references stay user-facing.
 assert_contains "AGENTS.md" '`docs/maintenance/full-validation-method.md`'
 assert_contains "AGENTS.md" "canonical stage order"
+assert_contains "AGENTS.md" "necessary safe local validation, including the full suite and six-domain audit"
+assert_contains "AGENTS.md" "revalidate the latest inputs without asking again"
+assert_contains "AGENTS.md" "independent decisions in one explicit instruction"
+assert_contains "AGENTS.md" "Do not create or push git tags unless the human explicitly asks for a tag."
+assert_contains "$guide" "自主复验最新输入"
+assert_contains "$guide" "仅验收不授权修改"
+assert_contains "$guide" "不得把本地验收授权当成发布授权"
 assert_contains "AGENTS.md" "full validation"
 assert_contains "AGENTS.md" 'Do not put repository-maintenance validation rules in `references/`'
 assert_contains "AGENTS.md" "## Repository Perspective"

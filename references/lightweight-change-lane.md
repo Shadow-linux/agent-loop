@@ -171,7 +171,7 @@ Eligibility and every Feature hard trigger remain unchanged. The Card must exist
 
 Required Verification and every Existing Test Obligation remain hard. A Regression Test Advisory is only future protection after current proof exists; it cannot replace an accepted test, Gate 2/acceptance/ADR/Contract/Bug obligation, or Human instruction. If no reliable proof exists without adding a new test, keep the Card non-terminal, describe the exact test needed, and ask at the existing Human Review. A failed required check is diagnosis evidence, never an advisory.
 
-Targeted and affected checks are the default. Do not widen a card to a repository-wide full run merely for reassurance. When a full run is genuinely needed for the intended claim, use `runtime.md` Full Test Run Confirmation: disclose the exact command/target/branch/full HEAD/input/environment/cost/claim and wait for its one-execution Human decision unless that exact run is already explicitly authorized.
+Start with targeted and affected checks. Avoid expanding coverage merely for reassurance. If the claim requires broader evidence, inspect effects and run the necessary safe local suite. Recheck current inputs after authorized repairs. Use Full Test Run Confirmation in `managed-runtime.md` for uncovered effects or cost only.
 
 Scope expansion stops before broader edits. Promotion to initial Feature execution or explicit Bug repair restores normal TDD and mandatory helper routing. Repair-First neither authorizes a wider write nor permits a partial edit to cross a Feature hard trigger.
 

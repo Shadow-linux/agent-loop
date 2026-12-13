@@ -21,10 +21,10 @@ assert_not_contains() {
   fi
 }
 
-assert_contains "SKILL.md" "Mandatory Stage Helper Protocol"
-assert_contains "SKILL.md" "A mandatory helper-backed stage cannot start stage actions"
-assert_contains "SKILL.md" "A mandatory helper-backed stage cannot complete without its applicable persisted resolution evidence"
-assert_contains "SKILL.md" "response-local Reviewer Helper Resolution as its first internal action"
+assert_contains "references/managed-controller.md" "Mandatory Stage Helper Protocol"
+assert_contains "references/managed-controller.md" "A mandatory helper-backed stage cannot start stage actions"
+assert_contains "references/managed-controller.md" "A mandatory helper-backed stage cannot complete without its applicable persisted resolution evidence"
+assert_contains "references/managed-controller.md" "response-local Reviewer Helper Resolution as its first internal action"
 
 for helper in \
   brainstorming \

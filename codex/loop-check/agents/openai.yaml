@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loop Check · 检查进展"
+  short_description: "只读检查项目进展和阻塞原因，说明下一步需要谁做什么"
+  default_prompt: "用 $loop-check 查看当前项目进展、阻塞原因和下一步。"

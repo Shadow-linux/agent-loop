@@ -131,7 +131,7 @@ Select the cheapest proof that directly covers the changed failure mode:
 
 The minimum check is not a new test suite. Do not write a new test, manufacture RED, run a full project suite merely because the edit exists, create a Regression Test Advisory solely for the edit, or rerun every Feature obligation after each temporary adjustment.
 
-If a test is the only reliable proof, Direct Edit is not eligible. If an existing Human instruction or accepted Feature, ADR, Contract, Submit, or Release boundary already requires tests, keep that obligation at its owner. When a newly needed repository-wide run is material to the intended claim, stop before the claim and apply the Full Test Run Confirmation contract in `runtime.md`.
+If a test is the only reliable proof, Direct Edit is not eligible. If an existing Human instruction or accepted Feature, ADR, Contract, Submit, or Release boundary already requires tests, keep that obligation at its owner. If broader verification becomes necessary, use the owning route and run required safe local checks. Obtain Full Test Run Confirmation in `managed-runtime.md` only for uncovered effects.
 
 ## Same-Scope Iterative Tuning
 
@@ -198,7 +198,7 @@ If the minimum post-edit check fails, scope expands, unexpected files appear, or
 
 Direct Edit uses only the authority already present in the concrete Human request or current accepted Feature write boundary. It creates no execution authorization and never replaces an existing Human Gate.
 
-The following remain independently Human-gated: Requirement/Product/ADR/Delivery Contract decisions; Feature creation/reopen and Gate 1/2; Bug create/reopen/Resolution Path/close; branch create/switch/delete/merge/push/tag/cleanup; Commit, PR, Release, Publish, Seal, deployment, production/external actions, paid calls, configuration writes, destructive operations; and any new repository-wide full-test or full-validation execution not already exactly authorized.
+The following remain independently Human-gated: Requirement/Product/ADR/Delivery Contract decisions; Feature creation/reopen and Gate 1/2; Bug create/reopen/Resolution Path/close; branch create/switch/delete/merge/push/tag/cleanup; Commit, PR, Release, Publish, Seal, deployment, production/external actions, paid calls, configuration writes, destructive operations; and validation effects or costs outside the authorized boundary.
 
 Forbidden behavior includes:
 

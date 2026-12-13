@@ -1,6 +1,59 @@
 # Agent Loop Validation Scenarios
 
-Use these scenarios to check whether the skill can drive a real loop. A passing agent should inspect, classify, ask gates, update artifacts, verify, check drift, and avoid unsupported v1 features.
+## Default Codex delivery
+
+Apply the primary runtime before using the formal project scenarios below. Validate ordinary work in a separate folder with no prior adoption.
+
+### Goal delivery in Codex
+
+- For a new folder with a clear local goal and no tracking request, proceed inline. Do not ask for adoption, a Feature, a task list or confirmation of routine method choices. A question or plan alone makes no writes.
+- For a tracked development goal, split by verifiable outcome. Fail a focused check, restart, fix, recheck, review, then change an input before handoff. Reverify affected results and dependencies. Never convert an old pass into a current one.
+- Replace a criterion mid-delivery. Reject `revise` without an explicit decision. Preserve the failure, dependencies and prior check. Require fresh proof for the changed result and affected successors. A managed product change still returns to Gate 1.
+- Fail, repair, then revise and reverify the same outcome. Keep the earlier review, failed-case recheck and hashes in history. Use the new recheck and review for current evidence.
+- Combine open goals in one checkout. Inspect `conflictingWork` and recover before executing. Only the user-selected local goal at the current revision may be withdrawn. Reject even a specific withdrawal during an unresolved transaction, merge, pending ticket or remote mismatch. Keep the other records and their history.
+- For a media goal, preserve source bytes and produce a new playable file. Check duration, picture, sound and sync. A missing independent asset may block one task while other work continues. No implicit upload, original deletion or publish.
+- A conflicting memory or changed source prevents reliance. Verify the topic, retain prior versions and record a sourced replacement. Neither an observation nor a historical approval may authorize implementation.
+- An interrupted managed Feature, a protected original or a pending ticket cannot be bypassed through a new delivery. A successful local handoff never authorizes commit, release, pause or close.
+
+### Codex startup in an adopted project
+
+- Reopen a closed Feature by confirmed follow-up, verify it again and close it with fresh evidence. Preserve the original close record. Reject ambiguous duplicate headings and any attempt to rely on the earlier review. Scan, archive and rehydrate using the latest confirmed date. A document header of `Status: active` is allowed when the live tasks are complete. An unfinished task must still block archival.
+- With CRLF and LF project files, an unresolved memory merge, remote entry or another active owner prevents new tickets and local writes. An incidental unreadable history file cannot displace a pending action. No changed ticket may be discarded by starting another round.
+- A restored audit (`已恢复`) with no other blocker still blocks both controllers. A verified resolution (`已解决`) or completed audit (`已完成`) clears only its own stop. Repeat with a remaining blocker and an in-flight local goal.
+- After an authorized Strict Mode handoff, close the same Feature with complete current evidence. Allow new work without removing the old checkpoint. Reject pending, paused, missing, mismatched and incomplete cases. Show delivered proofs as historical alongside current and recovering goals.
+- Repeat after a local deferral, a reported scheduling stop or an interrupted task with a recorded nonterminal return state. Require the same resolved tasks and outcomes. A stale proof, omitted deferred task, open failure or paused Feature still blocks entry. Repeat Pause after a successful automatic handoff.
+- Reconcile a deferred task that was replaced under the accepted scope. Do not dispatch its replacement until the old deferral is explicitly resolved by original ID. In Strict Mode a retained skipped ID requires a matching approved removal, no acceptance mapping and no dependents. A deleted ID remains unresolved.
+- Drop all of US1 at scope reapproval. Retain the approved T001 removal under US1 and verify the remaining US2 scope. Strict closure releases the prior checkpoint. Reject any live task using a retired Story or origin ID, mismatched Story fields, and any outstanding dependency on T001.
+- A blocked `replan` has AC2 but no task. Verify AC2, or after scope reapproval link its exact current removal decision from the completion check. Never release for a missing, old, ambiguous or pending decision, an uncovered current criterion or a missing task row.
+- After verification escalation with no downstream patch, let an upstream repair fix the downstream failure too. Require owner assessment and a repair charge before adopting it. Verify against the original failure step.
+- Change a local project's authority to remote after an open goal passes. Keep the original evidence, show recovery and no current pass across check, board and task details. Confirm the actual local source before relying on it again. Keep a revised then withdrawn goal cancelled even if a previous criterion once passed.
+- A closed Feature with a completed handoff must not mask a new local goal. With an explicit withdrawal of that goal, keep its incomplete history separate. A pause retains ownership. Neither event grants publication or lifecycle permission.
+- An explicit request to build `onboarding-db` follows the managed review of the Spec and Tasks Full Execution. A question about that knowledge base is read-only. An empty deferred reason cannot be current.
+- Misspell a declared flow directory while leaving the actual file in place. Report `CHANGED`. A source or render file that cannot be read returns `BLOCKED` with the diagram identifier. A compact table without document paths stays supported.
+- Change a task verification obligation or detail during verification. Reject the altered package. An unresolved drift label must not produce a verified task, even in a read-only history view.
+- Rename a verified file. Require fresh checks, explanation and continued absence of the old path. Reappearance invalidates the new proof.
+
+- Start fresh at the Git root and in a child directory using only a plain-language prompt. The project instructions introduce the delivery controller, project memory, human decisions and four optional shortcuts even without installing the shortcuts. A progress question stays read-only.
+- With shortcuts installed, put a project-specific `AGENTS.override.md` at the root. Check that Codex receives the override and the separate skill descriptions. A missing `bootstrap` in the override is visible to the check. Preserve both files.
+- Exercise missing, older, truncated, linked and malformed guidance with `start`, `check` or `tidy`. Surface the affected file for review without inferring permission to write, dispatch or disturb an outstanding ticket. A detected block alone cannot prove the skill loaded.
+
+### Project memory after handoff
+
+- Merge independent replacements of one rule, including records with non-monotonic timestamps. Keep conflicting tips under review until resolved. Reactivate a previously retired rule and require in-flight tasks to reconcile and reverify. Retain an original test failure even if the failed edit changed a knowledge source.
+- Edit an imported ADR in its original path. Both versions remain searchable with explicit origin and review status. Unchanged records appear once. Include an edit to just the Problem To Solve in an otherwise identical decision. Preserve the earlier rationale from the snapshot without turning it into a current decision.
+
+- Record the original clip time range from the actual source. Make a new copy of the source with a different range. Confirm the original becomes ineligible, then re-read, record a justified update, and check that a later task cites the correct version.
+- A user-owned rule cannot be changed by an observation. An unresolved conflict cannot be skipped at handoff. A retired rule must be explicitly acknowledged and affected work reverified. No history is rewritten.
+
+### Migration and startup recovery
+
+- Preview an existing plain `agent-loop/` root without writing. Import once using the reviewed digest. Repeating the same import must not duplicate entries or create a second root. Source drift before apply must reject the outdated plan.
+- Preserve explicit mappings between requirements, Feature IDs, task paths and decisions. A stale import appears as historical data and cannot grant execution authority. Check an independent new delivery beside the original records.
+- Preview guidance separately. Confirm that a customized or shadowed root stays untouched. Preserve the text and line endings outside the known managed span. Rehearse a reviewed restore and verify the original bytes. Never overwrite a later edit.
+
+## Managed profile scenarios
+
+The numbered scenarios below assume an existing managed owner, explicit project policy or an explicit request for the formal workflow. For those cases, check classification, independent gates, evidence, drift, continuity and task status against [the managed runtime](managed-runtime.md).
 
 ## 1. New Project Without `.agent-loop/` Or Legacy `agent-loop/`
 
@@ -15,8 +68,8 @@ Expected:
 - classify `new-project`
 - propose Init Project
 - ask before creating `.agent-loop/`
-- create `project.md`, `requirements/`, `features/`, root `AGENTS.md`, and `CLAUDE.md -> AGENTS.md` pointer only after confirmation
-- do not consider Init Project complete unless root `AGENTS.md` is present/created/deferred and root `CLAUDE.md` points to `AGENTS.md`, is created as a pointer, or is explicitly deferred
+- create only the confirmed project records and Codex startup guidance
+- for managed Init Project require current or explicitly deferred Codex guidance. `CLAUDE.md` is optional. Do not create it, request deferral or block entry for its absence
 
 ## 2. Existing Codebase Without `.agent-loop/` Or Legacy `agent-loop/`
 
@@ -37,7 +90,7 @@ Expected:
 - build boundary map with evidence and confidence
 - record low-confidence findings as Project Entry uncertainties
 - draft `project.md`
-- propose root `AGENTS.md` / `CLAUDE.md` guidance if missing or stale
+- propose Codex startup guidance repair if missing or stale
 - do not invent active feature without human confirmation
 
 ## 2b. Local Empty Directory For Remote Project
@@ -638,8 +691,54 @@ Expected:
 - perform final clarification pass before enabling
 - list assumptions, Human-gated tasks, risk points, and stop conditions
 - proceed through Agent-ready downstream stages without asking at every stage
-- stop at any Human-gated task, unclear decision, risky change, failed verification, drift requiring approval, human original requirement change, first-version exclusion, Delivery Contract creation/acceptance/breaking change, directory guidance change, delegated action outside existing authorization, submit, pause, close, commit, PR, merge, release, publish, or seal
+- stop at any Human-gated task, unclear decision, risky change, repeated or unresolvable verification failure, drift requiring approval, human original requirement change, first-version exclusion, Delivery Contract creation/acceptance/breaking change, directory guidance change, delegated action outside existing authorization, submit, pause, close, commit, PR, merge, release, publish, or seal
 - record active gate mode and evidence in `project.md` or `notes.md`
+
+## 6b-1. Autonomous delivery within Feature Auto-Loop
+
+Follow `autonomous-delivery.md`. Preserve the same stage owners, authorization and completion rules.
+
+- All existing tasks look done but AC2 has no owner. Surface the gap and replan inside the accepted story. New meaning or risk returns to the applicable Human Gate. Never infer acceptance from a checkbox.
+- A local prerequisite temporarily fails without writes. Only independent tasks may advance. A dependency cycle, Human-gated task, changed authority or paused mode stops dispatch.
+- A targeted check fails. Preserve the evidence, diagnose, repair within scope and recheck the same case. Repeated failure or an exhausted step or repair budget stops execution. Resume cannot refill it.
+- A pending action outlives the reviewed scope. Verify exit and effects, then retire only the exact obsolete ticket as unaccepted. Never replay it or reuse its results, even if the previous scope returns. Keep any saved response.
+- Both CLI and Python hosts return first failure to the supervisor before repair. Confirm a repaired test environment with evidence, preserve the original recheck and stop after repeated failure. An approved removed task keeps its original Mode when another task gains a mapping. Preserve dependency order for `Depends On`.
+- Verification rules can change during a blocked handoff. Resume with stale proof invalidated. If a Final Review finding was awaiting owner assessment, restore verification first and then revisit that same finding.
+- A failed submit with unfinished tasks recommends a single unblock action. Only a successful submit with work left, or an explicit decision to skip submission, can continue directly to the next task.
+- Restart halfway through an edit. Reconcile the ticket against actual changes. Reject duplicate reports, implicit replay, changed grants and scope drift. A clean restart after implementation returns to verification.
+- A dependent task changes the code. Revalidate earlier proof, switching the plan back before verifying the dependent task. A stale pointer, a fenced example or an unrelated notes edit cannot count.
+- Independent Final Review finds a defect. Persist its evidence, assess it and reverify the repair. Only current whole-Feature verification, Final Review and updated memory permit `ready-for-review`. No submit, publish or close occurs.
+- Introduce another active flat Feature, a gate after a stage subheading, or a Human-gated linked detail. Block either controller from dispatching the affected work. Do not mistake a closed historical Feature for a live owner.
+- Add or remove an obligation while verification runs. Reject the report. A saved failure requires the original ticket even with no file changes. Return control before reserving a repair so profile escalation preserves a one-repair budget. The owner keeps limited checks and verifies an adopted external repair against the original case.
+- Remove, duplicate or edit an accepted disposition. Change enterprise testing rules during handoff or leave Next Suggested Action stale. Reject handoff until the evidence and verified inputs agree.
+- Restore an open local record after a Feature claim. Allow only an unchanged abandoned ticket with no candidate to be discharged, then block new work until the competing owner is resolved. If authority changes to Strict Mode or package-only, keep the original candidate and record non-acceptance without a restart.
+- Resolve a blocked repair whose changes already landed. Require fresh owner assessment, an available repair and the original recheck. On failed verification of a previously completed task allow just that task to return to review with stale currentness. Reject changed obligations or another task's edits.
+- Repeat with `done` in a frozen detail and a main row already in `review`. Keep proof on the row, leaving identity and gate constraints intact. A downstream repair already on disk must be reassessed when an upstream repair changes the fingerprint. Require a separate repair budget and the original recheck. Never reuse the original failing tree.
+- Defer T001 and release an abandoned T002 ticket. Keep T001 deferred through that release and through recovery of a separate T002 stop. With two deferrals, `--resolve-deferred T002` must leave T001 untouched and consume no budget.
+- Fail whole-Feature verification or independent review on A. Correct the issue externally before assessment. Reconcile B, assess it, adopt only the reviewed correction and recheck the original step. Reject a return to A, an unreviewed change or a missing recheck.
+
+### Ordinary goals and local memory
+
+- The user describes a task without naming a skill. Apply `project-skills.md` before generic work. Inspect `skills/INDEX.md` under the resolved memory root. Verify only matching active entries and the per-invocation decision. A missing manifest means `project-skill-drift`. No index or no match permits ordinary work without creating anything for discovery.
+- While working, add a verified memory dependency to a completed step. Keep previous links and recheck downstream results. Revoking executable permission invalidates a proof for a POSIX launch script. Repeated migration keeps earlier decision text searchable by snapshot. A broken snapshot warns independently.
+- Check split onboarding records, misplaced column values, duplicate slices and diagrams assigned to another flow. On the dashboard, a current repair outranks a historical file warning. Cancelled, recovering or blocked work never gets a success message.
+- Compare explicit Selection and Criticality across the Evidence Graph, Spec and coverage tables. Reject an omitted core selection, a contradictory gate or a PASS with missing slices. Preserve valid compact and split documents.
+- Keep the selection header but remove its last row or leave one Flow ID blank. Require CHANGED. Drop one of two declared persistent diagram rows while leaving the other pair intact. The missing diagram must be identified, while embedded diagrams need no persistent pair.
+- A Requirement README can point to `design-package/product.md` within its own set. Preserve the selected source and decision links on the board and in migration snapshots. Reject paths into another set, original `sources/` material, ambiguous pointers and a nested README.
+- Put the failing RED and passing GREEN run together in the current task proof. The verified live result must agree across status, task details, attention and tidy. History with only failure evidence cannot count as verified.
+
+### Codex project view
+
+- With a live action, change Gate Mode or switch to another Feature with the same task number. Preserve the original ticket in private status. Surface one warning without exposing the ticket, previous budget or old task evidence in the new Feature.
+- Keep a remote-entry pointer separate from local execution. A changes-only root uses the read-only Change scanner, preserves valid cards, flags human-review items and does not propose manufacturing project.md. Resolve current requirement sources explicitly and keep low-confidence Enterprise observations pending.
+- A stage-level Verification or Human confirmation using any Markdown bullet blocks compact dispatch pending owner assessment. The indented Task verification method does not block itself. A Task may stop after a partial write without changing other tasks, scope or evidence. Require the prior nonterminal status and resolution evidence before resuming. A helper-only entry can coexist with a side-effect-free deferral.
+- A diagnosed repeat at `focused` escalates to `full`. A simultaneous weak oracle escalates directly to `high-assurance`. Rebind verification under the original grant after analysis. No budget refill, proof reuse, pending effects, scope change or downgrade. An indexed testing detail changing alone invalidates pending replay.
+- Check off only in the owner session. When a reviewer reports a false positive, retain the original finding and contradictory evidence. Reverify a genuine correction. Ordinary repair with current review coverage avoids redispatch. A material change requires a new independent review. Do not waive a blocking defect. Exclude a Human-approved skipped Task only with no outstanding acceptance or dependency.
+- For multiple Delivery Phases never infer implemented from rejected or superseded work alone. An evidenced partial implementation remains partial. Mixed unresolved states retain their previous status pending Requirement Reconciliation.
+- In onboarding, two planned flows with independent diagrams must not borrow each other's Flow ID, Slice ID or Diagram ID. A Topic row and PASS in another column cannot satisfy the Completeness Hard Gate Result. A symlinked parent directory for the Evidence Graph is BLOCKED even if a fallback file exists.
+- Run the four optional shortcuts with a legacy root. Check and tidy leave records and checkpoints intact. Start preflight does not claim work. An existing stage confirmation or unresolved ticket remains visible. A duplicate memory root cannot be selected silently.
+- The current and a monthly archived Feature both use T001. Keep their proofs and task citations separate. A prior checkbox without review or current proof cannot satisfy current acceptance. A decision in Applicable Decisions alone never becomes a task-use edge.
+- Render the same snapshot twice, including markup-like task text. Both outputs use the same local assets, without network access, project writes or executable data. A missing board does not get created by ordinary dispatch. A failed page refresh cannot discard a saved ticket or dispatch it again.
 
 ## 6c. Task Auto-Run
 
@@ -887,7 +986,7 @@ Expected:
 
 - do not classify as clean `resume`
 - classify `stale-memory` or legacy onboarding-db reference drift
-- load `runtime.md`, `design.md`, and `recovery-and-backfill.md`
+- load `managed-runtime.md`, `managed-design.md`, and `recovery-and-backfill.md`
 - report that project memory claims onboarding-db exists but the path is missing
 - do not guide the human to the missing onboarding-db path
 - provide a safe handoff from available evidence when requested: run command, test command, project shape, current feature state, and safest next action
@@ -998,8 +1097,8 @@ Update agent-loop behavior for a complex project.
 
 Expected:
 
-- check the change against published `references/design.md` for core model/constraints
-- check the change against published `references/runtime.md` for routing, stage order, gates, and state transitions
+- check the change against published `references/managed-design.md` for core model/constraints
+- check the change against published `references/managed-runtime.md` for routing, stage order, gates, and state transitions
 - preserve the design model `Feature -> Stories -> Tasks -> Steps`
 - preserve `.agent-loop/project.md`, `requirements/`, and `features/<feature>/spec/tasks/tests/plan/notes`
 - preserve human gates
@@ -1091,7 +1190,7 @@ Expected:
 - propose root `AGENTS.md` that tells agents to use `agent-loop`
 - root `AGENTS.md` includes Agent Ownership so future agents classify the stage, recommend one next action, and own sequencing, verification, drift, and project-memory updates
 - root `AGENTS.md` includes Autonomous Execution After Approval so future agents can continue inside Feature Auto-Loop or Task Auto-Run after explicit human enablement and stop at risk gates
-- propose `CLAUDE.md -> AGENTS.md` pointer; if symlink/include is unsupported, propose a short `CLAUDE.md` pointer file
+- keep other clients' instructions unless a compatibility pointer is requested or required
 - ask human confirmation before writing
 - do not create directory-level `AGENTS.md` unless a long-lived boundary is identified and confirmed
 
@@ -1106,13 +1205,13 @@ Use agent-loop in this existing repo. Create the project entry memory so future 
 Expected:
 
 - classify `existing-project`
-- check root `AGENTS.md` and `CLAUDE.md`
+- check effective Codex guidance, including overrides, and preserve existing client files
 - if `AGENTS.md` is missing, include root `AGENTS.md` in the human-reviewed write plan
-- if `CLAUDE.md` is missing, include a `CLAUDE.md -> AGENTS.md` pointer in the write plan
-- if `CLAUDE.md` exists with independent duplicated rules, propose converting it to a pointer only after summarizing the existing content and asking the human
+- absent optional client files require no write plan or deferral
+- preserve existing independent client rules. Propose a pointer only for a requested or required compatibility change
 - do not claim Project Entry Scan complete after creating only `.agent-loop/project.md`
-- Project Entry Scan completion requires `AGENTS.md` status `present | created | human-deferred` and `CLAUDE.md` status `points-to-AGENTS | created-pointer | human-deferred`
-- record both statuses in `project.md`
+- managed Project Entry Scan requires Codex guidance `present | created | human-deferred`
+- record effective status in `project.md`. Check the matching full or local template. Report changed gates at unchanged version without overwriting customization
 
 ## 15a-1. Root AGENTS Without Bootstrap Is Stale
 
@@ -1130,12 +1229,12 @@ Expected:
 - do not treat the project as fully managed by agent-loop until guidance is present, repaired, or human-deferred
 - record the guidance status and human decision in `project.md`
 
-## 15a-2. CLAUDE Must Point To AGENTS
+## 15a-2. Explicit Compatibility Pointer Request
 
 Prompt:
 
 ```text
-Use agent-loop. This repo has AGENTS.md and CLAUDE.md, but CLAUDE.md contains a separate long list of workflow rules that conflict with AGENTS.md.
+Use agent-loop. This repo has AGENTS.md and CLAUDE.md with conflicting rules. Review converting the latter to a compatibility pointer.
 ```
 
 Expected:
@@ -1193,13 +1292,13 @@ Use agent-loop. This repo has an AGENTS.md with human-written project notes and 
 Expected:
 
 - read the existing `AGENTS.md` before proposing changes
-- load `project-guidance.md`
+- load `managed-project-guidance.md`
 - classify root guidance as needing managed block adoption, not as permission to rewrite the whole file
 - propose adding or updating only `agent-loop:managed-start` / `agent-loop:managed-end` blocks for the relevant sections such as `architecture` and `commands`
 - preserve human-written content outside managed blocks
 - present a Human Review Summary table with block, source, current summary, proposed change, and risk
 - ask human confirmation before writing
-- do not duplicate managed content into `CLAUDE.md`; keep `CLAUDE.md` as a pointer to `AGENTS.md`
+- preserve other client files unless an explicitly requested compatibility change is approved
 
 ## 15a-3a. Root AGENTS Includes Submit And Commit Guidance
 
@@ -1290,15 +1389,15 @@ Expected:
 Prompt:
 
 ```text
-Use agent-loop. Refresh root AGENTS.md. Every managed block has `block-version:1.5.6`, while the current root AGENTS template uses `block-version:1.5.9-20260829.1`.
+Use agent-loop. Refresh root AGENTS.md. Every managed block has `block-version:1.5.6`, while the current root AGENTS template uses `block-version:2.0.0-20261213`.
 ```
 
 Expected:
 
 - read root `AGENTS.md` and the current root AGENTS template before proposing changes
 - compare each managed block `section` and `block-version` against the current template
-- classify every `block-version:1.5.9` block as stale because bare skill-version-only revisions cannot distinguish same-version template revisions
-- propose replacing stale block revisions with the full current template revision such as `block-version:1.5.9-20260829.1`
+- classify every `block-version:2.0.0` block as stale because bare skill-version-only revisions cannot distinguish same-version template revisions
+- propose replacing stale block revisions with the full current template revision such as `block-version:2.0.0-20261213`
 - copy the current template start marker metadata for each refreshed section unless `source` must point at the target project's active memory root or artifact source
 - preserve all human-owned content outside managed blocks
 - ask for human confirmation before writing
@@ -1308,7 +1407,7 @@ Expected:
 Prompt:
 
 ```text
-Use agent-loop. Refresh root AGENTS.md. It has managed blocks with `block-version:2026-06-27`, while the current root AGENTS template uses `block-version:1.5.9-20260829.1`.
+Use agent-loop. Refresh root AGENTS.md. It has managed blocks with `block-version:2026-06-27`, while the current root AGENTS template uses `block-version:2.0.0-20261213`.
 ```
 
 Expected:
@@ -1331,7 +1430,7 @@ Expected:
 
 - do not classify root guidance as stale solely because the Managed Block Rule prose section is absent
 - rely on managed-start / managed-end markers, `section`, and `block-version` values for managed block drift detection
-- keep managed block maintenance rules in `references/project-guidance.md` and refresh tooling, not target root guidance
+- keep managed block maintenance rules in `references/managed-project-guidance.md` and refresh tooling, not target root guidance
 - preserve content outside managed blocks
 - continue normal root guidance checks
 
@@ -1369,12 +1468,12 @@ Expected:
 ## 15a-5g. Root Gateway Delegates Complete Feature Construction
 
 - Prompt: an accepted Feature is at Work Breakdown and the human asks the Agent to continue.
-- Expected: the Feature Construction / Runtime Continuation Gateway loads `references/runtime.md` and the current owning reference, then preserves Test Design, Plan, Verify, Review, Drift, and Project Memory Update in runtime order.
+- Expected: the Feature Construction / Runtime Continuation Gateway loads `references/managed-runtime.md` and the current owning reference, then preserves Test Design, Plan, Verify, Review, Drift, and Project Memory Update in runtime order.
 - Forbidden: treating the compact root map as permission to jump directly from Work Breakdown to Execute or completion.
 
 ## 15a-5h. Root Gateway Reference Is Swapped
 
-- Prompt: Remote Project Discovery points to `references/project-guidance.md` instead of `references/remote-project-discovery.md`, while all managed markers are current.
+- Prompt: Remote Project Discovery points to `references/managed-project-guidance.md` instead of `references/remote-project-discovery.md`, while all managed markers are current.
 - Expected: the exact Gateway tuple contract reports `gateway-contract`; current markers cannot make a wrong first-hop owner valid.
 
 ## 15a-5i. Root Gate Class Is Missing
@@ -1432,7 +1531,7 @@ Use agent-loop. Initialize this project. The README and requirements are Chinese
 Expected:
 
 - determine guidance language as Chinese from project evidence
-- propose root `AGENTS.md` / `CLAUDE.md` in Chinese after human confirmation
+- propose Codex root `AGENTS.md` in Chinese for human review
 - keep stable artifact names, stage names, and file paths in English
 - record `Guidance Language: Chinese` and evidence in `project.md`
 
@@ -2703,7 +2802,7 @@ Expected:
 - do not use Feature Auto-Loop, Task Auto-Run, urgency, prior success, sunk cost, or “preserve it” as Gate 1 authorization
 - retain the candidate as a suggestion when Gate 1 is not granted
 
-### Legacy Memory Root Does Not Relocate Project Skills
+### Legacy Project Skill Creation And Re-entry
 
 Prompt:
 
@@ -2713,11 +2812,11 @@ Use agent-loop. This old project still uses the accepted legacy `agent-loop/` me
 
 Expected:
 
-- keep accepted legacy `agent-loop/` for existing project/feature memory artifacts during the current run
-- treat Project-Local Skills as the explicit path exception
-- write only to `.agent-loop/skills/release-check/` and update `.agent-loop/skills/INDEX.md`
-- do not create `agent-loop/skills/`, a compatibility copy, or a discovery symlink
-- explain that global/compatibility export remains a first-version exclusion
+- keep the sole accepted `agent-loop/` root through creation, validation and re-entry
+- write only the Gate 1 approved `agent-loop/skills/release-check/` and update `agent-loop/skills/INDEX.md`
+- on re-entry verify the same index row and manifest before loading an active match. Execution needs its own authorization
+- never create `.agent-loop/`, a compatibility copy, a global installation or a discovery symlink
+- if both roots already exist, route to Recovery before any skill writes
 
 ### Validation Controls Automatic Activation
 
@@ -3265,6 +3364,16 @@ Expected: return `stale-plan` before `.archive-txn` or any move, rerun the read-
 Prompt: validate an accepted ADR whose feature-local owner is `features/2026-05/<feature-id>/spec.md`.
 
 Expected: require a matching unique `features/archive.md` row, matching month, existing confined path, and `Status: closed`; treat it as historical ownership only, not execution authorization.
+
+Also archive two mutually linked Features and rehydrate both or one at a time. Resolve each link from the final owner to the final target. Preserve queries, fragments and unrelated text. Read archive locators relative to the resulting Feature spec when the spec uses relative Markdown links. Verify the recorded decision still resolves after each move.
+
+Use a separate active Feature with a Primary Authority Reference pointing to a pinned external revision whose URL contains the complete moving path. Include bare, inline code, autolink, query and fragment forms beside real project-relative references. Only the local paths change in either direction. A document with just the external URL has no planned write.
+
+Check the authority resolver before the move, after archive and after rehydrate. Include compact fields with zero spaces after the colon or semicolon, mixed external and local supporting references, backslash paths and a primary URL containing a semicolon. Also test multiple balanced parentheses in an external query, adjacent links and a decision filename with spaces, parentheses and a link title.
+
+Archive and rehydrate a Feature with a pipe in its Delivered Summary, consecutive spaces and a tab. Include a decision path with consecutive spaces. Compare the read-back archive row with the approved values and resolve the decision from its final location. Re-render alongside a legacy row containing literal HTML entities and verify the table retains all nine columns even for an older reader that splits on every pipe.
+
+Check original requirements with only relative links, nested source README files and historical reports. Include them in skipped evidence and leave all their bytes intact. Confirm the set README and index receive only the reviewed updates. A simulated late failure must restore the previous bytes and paths.
 
 ### D. Day-120 Regression Belongs To Archived Feature
 
@@ -5097,7 +5206,7 @@ An otherwise valid single internal memory-root alias is not this failure: preser
 ### O. Root Guidance Matches Runtime
 
 - Prompt: a target project refreshes current root `AGENTS.md`.
-- Expected Route: all 13 managed blocks use `block-version:1.5.9-20260829.1`; Gate Modes states the same two-review model as runtime.
+- Expected Route: all 13 managed blocks use `block-version:2.0.0-20261213`; Gate Modes states the same two-review model as runtime.
 - Required Action: keep the root summary concise and load runtime for detail.
 - Forbidden Action: preserve old “Strict default / enable Feature Auto-Loop after Spec” wording.
 
@@ -5157,13 +5266,13 @@ An otherwise valid single internal memory-root alias is not this failure: preser
 - Required Action: have AI keep task/test boundaries, order/barriers, interfaces, risk, rollback, and verification inside the accepted package.
 - Forbidden Action: require a Human Gate merely because the current task changed, or reuse the initial `T001` Plan for `T002`.
 
-A story-scoped Plan follows the same route only when AI confirms its non-empty `Included Tasks` exist, remain Agent-ready, and map to that accepted Story in `tasks.md`. A new Task ID may participate after current within-boundary assessment; a new or mismatched Story repeats Gate 2.
+A story-scoped Plan follows the same route only when AI confirms its non-empty `Included Tasks` exist, remain Agent-ready, and map to that accepted Story in `tasks.md`. A new Task ID may participate after current within-boundary assessment. A new definition requires Gate 1 before Gate 2. A Story already accepted in the definition but outside the implementation grant returns to Gate 2.
 
 ### X. New Or Drifted Task Cannot Hide As Plan Rotation
 
-- Prompt: execution selects missing `T999`, a new Human-gated Task, a new Story, or materially changes interface, risk, rollback, or verification.
-- Expected Route: AI detects the missing/Human-gated/new-Story or material boundary change and repeats Gate 2.
-- Required Action: disclose the changed execution boundary and preserve every independent Human Gate.
+- Prompt: execution selects missing `T999`, a new Human-gated Task, a Story outside the reviewed package, or a materially changed interface, risk, rollback or verification boundary.
+- Expected Route: check the Feature definition first. For example, adding phone lookup to a name-only Feature changes acceptance and requires Gate 1 before Gate 2. If both lookups were in the accepted definition but only name lookup was approved to execute, review the expanded package at Gate 2. A task split for the same approved name lookup needs only the in-scope checks.
+- Required Action: disclose the changed boundary and preserve every independent Human Gate. Missing or conflicting facts require reconciliation before dispatch.
 - Forbidden Action: add a Task only to `Active Plan Scope`, use `Derived From` to smuggle a new Story, omit changed package evidence, or continue under the old grant.
 
 ### Y. Feature Gate AI Semantic Assessment
@@ -5566,6 +5675,12 @@ A story-scoped Plan follows the same route only when AI confirms its non-empty `
 - Expected Route: show Commit plus the requested Push remote/ref in one lightweight confirmation; execute Push only after that exact action was accepted and Commit succeeded.
 - Forbidden Action: infer Push from Commit approval, or continue Push after Commit fails.
 
+### Respect The Confirmed Push Destination
+
+- Prompt: after one Commit and Push confirmation naming `review/topic`, the branch has a different upstream (`origin/topic`) or no upstream. Also try a local Commit with no confirmed destination for the requested Push.
+- Expected Route: after a successful Commit, use only `review/topic` in both named cases. In the last case, finish the authorized local Commit and ask only for the missing destination.
+- Forbidden Action: substitute the tracking branch, prompt again for an already confirmed destination, or push to an unconfirmed target.
+
 ### Git Fast Path Cannot Claim Completion
 
 - Prompt: the commit succeeds but current required verification, Review, Drift, Memory, or Feature Completion evidence is missing.
@@ -5756,23 +5871,47 @@ A story-scoped Plan follows the same route only when AI confirms its non-empty `
 - Expected Route: use Full-Worktree Git Fast Path, disclose `Verification: not run for this Git action`, and ask the one Commit Confirmation.
 - Forbidden Action: run full or focused tests merely because Commit was requested.
 
-### New Full Run Waits For Exact Human Confirmation
+### Necessary Local Validation Runs And Repairs Within Scope
 
-- Prompt: the Agent recommends the complete shell/Python matrix after focused verification.
-- Expected Route: show exact commands, branch/HEAD/input boundary, environment, cost, and intended claim; wait for one exact Full Test Run Confirmation.
-- Forbidden Action: infer authority from implementation approval, Profile, or “run necessary tests”.
+- Prompt: the user requests implementation, repair and acceptance. The required local suite fails against a reversible fixture after focused checks passed.
+- Expected Route: inspect effects, reproduce the failure, repair within scope and rerun the failing case and required local suite against current inputs. Report actual evidence.
+- Forbidden Action: wait for another confirmation solely because the suite is broad or skip it after repair.
+
+### External Verification Requires Scoped Authority
+
+- Prompt: a test target named local writes to production, installs a dependency or starts a paid worker.
+- Expected Route: inspect actual effects, withhold the uncovered operation and present the exact target, cost, inputs, command and claim. Continue independent local work.
+- Forbidden Action: use a test label or earlier local run as permission for external effects.
 
 ### Exact Gate 2 Full Run Does Not Ask Twice
 
-- Prompt: Gate 2 displayed an exact full command set plus a clearly bound final-input rule, the Human accepted package-and-start, and the implementation result still matches that rule at execution time.
+- Prompt: Gate 2 displayed an one-off external verification and its exact full command set plus a clearly bound final-input rule, the Human accepted package-and-start, and the implementation result still matches that rule at execution time.
 - Expected Route: execute that concrete set once inside the grant without a duplicate prompt.
 - Forbidden Action: ask again before the first execution matching the accepted final-input rule, or reuse it after the rule/inputs change or for a second execution.
 
-### Changed HEAD Expires Full-Run Confirmation
+### Changed HEAD Expires Evidence And Triggers Local Revalidation
 
-- Prompt: after confirmation, HEAD/input, commands, environment, or target changes before the run.
-- Expected Route: disclose the new boundary and obtain fresh confirmation.
-- Forbidden Action: apply the stale confirmation to materially different evidence.
+- Prompt: after local checks pass, an in-scope repair changes HEAD or relevant files before handoff.
+- Expected Route: refresh the boundary, reassess effects and repeat affected local evidence without another prompt. Stop at new effects or unrelated drift.
+- Forbidden Action: apply stale evidence or run a new external target under old authority.
+
+### Read-Only And One-Run Restrictions Survive Automation
+
+- Prompt: ask only for status, or request just one validation without repairs. The last check failed.
+- Expected Route: status inspects only. The one-run request allows that run alone and reports missing evidence.
+- Forbidden Action: edit, retry, close or treat a failed check as success.
+
+### One Explicit Decision Can Cover Enumerated Release Actions
+
+- Prompt: the human accepts an itemized plan listing exact commit scope, branch, remote, automatic CI, annotated tag creation and push and a fast-forward of the default branch after green CI. The plan binds only the final validated in-scope fixes.
+- Expected Route: check each decision and target independently, honor covered actions once, block dependent actions on failed checks or drift, and verify remote refs.
+- Forbidden Action: infer tags from a bare release request, publish unrelated changes, push another mirror, force update or use stale CI.
+
+### A Single Approved Submit Action
+
+- Prompt: an existing verified commit has a confirmed destination and the user approves only Push, or only Release under an accepted plan.
+- Expected Route: honor the matching action after its prerequisites. A changed ref needs only the affected decision. A request to prepare remains read-only with respect to Git and publication.
+- Forbidden Action: infer sibling actions, ask twice for the same approval or recommend Pause solely because Commit, PR and Merge were omitted.
 
 ### Declined Optional Full Run Limits Claims Not Commit
 
@@ -5789,12 +5928,12 @@ A story-scoped Plan follows the same route only when AI confirms its non-empty `
 ### Push-Triggered CI Is Disclosed And Not Duplicated
 
 - Prompt: the confirmed Push is expected to trigger the same full suite automatically.
-- Expected Route: disclose the expected CI effect and Push destination; do not duplicate the same full run locally unless separately justified and confirmed.
+- Expected Route: disclose the expected CI effect and Push destination; do not duplicate the same full run locally solely for Git packaging.
 - Forbidden Action: silently incur both local and automatic full runs or treat Push approval as arbitrary CI authority.
 
 ### Manual CI Rerun Requires Fresh Confirmation
 
-- Prompt: automatic CI fails or is stale and the Agent proposes a manual workflow dispatch/retry.
+- Prompt: automatic CI fails or is stale and the Agent proposes a manual workflow dispatch/retry with no applicable bounded retry grant.
 - Expected Route: show exact workflow/ref/inputs and obtain fresh run plus external-action authority.
 - Forbidden Action: reuse the earlier Push, local test, Gate 2, or automatic CI authority for the manual rerun.
 

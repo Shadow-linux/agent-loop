@@ -8,7 +8,7 @@ from tests.checker_test_support import ROOT, combined_output, run_checker
 
 
 SCRIPT = "scripts/check-root-agents-blocks.py"
-TEMPLATE = ROOT / "templates/root-AGENTS.md"
+TEMPLATE = ROOT / "templates/managed-root-AGENTS.md"
 
 
 class RootAgentsBlocksTests(unittest.TestCase):
@@ -87,7 +87,7 @@ class RootAgentsBlocksTests(unittest.TestCase):
 
     def test_stale_block_version_reports_changed(self) -> None:
         stale = self.template_text.replace(
-            "block-version:1.5.9-20260829.1",
+            "block-version:2.0.0-20261213",
             "block-version:1.4.0",
             1,
         )
@@ -115,7 +115,7 @@ class RootAgentsBlocksTests(unittest.TestCase):
         nested = (
             self.template_text[:line_end]
             + "<!-- agent-loop:managed-start section:nested "
-            + "source:.agent-loop/project.md block-version:1.5.9-20260829.1 -->\n"
+            + "source:.agent-loop/project.md block-version:2.0.0-20261213 -->\n"
             + "nested\n<!-- agent-loop:managed-end section:nested -->\n"
             + self.template_text[line_end:]
         )
@@ -125,7 +125,7 @@ class RootAgentsBlocksTests(unittest.TestCase):
         marker = "<!-- agent-loop:managed-end section:ownership -->"
         duplicate = (
             f"{marker}\n<!-- agent-loop:managed-start section:ownership "
-            "source:.agent-loop/project.md block-version:1.5.9-20260829.1 -->\n"
+            "source:.agent-loop/project.md block-version:2.0.0-20261213 -->\n"
             f"duplicate\n{marker}"
         )
         self.assert_invalid(self.template_text.replace(marker, duplicate, 1), "duplicate-section")

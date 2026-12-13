@@ -18,7 +18,7 @@ Updated: YYYY-MM-DD
 - `superpowers:writing-skills` / `writing-skills`: `loaded | unavailable | load-failed`
 - `skill-creator`: `loaded | unavailable | load-failed`
 - Fallback:
-- Path override: `.agent-loop/skills/<skill-name>/`
+- Path override: `<memory-root>/skills/<skill-name>/`
 
 ## RED Baseline
 
@@ -55,7 +55,7 @@ Record SHA-256 after all GREEN/REFACTOR edits and before changing status to `act
 
 | Relative Path | SHA-256 | Purpose |
 |---|---|---|
-| `.agent-loop/skills/INDEX.md::<exact-skill-row>` | `<sha256-of-exact-UTF-8-row>` | lifecycle, load policy, triggers, scope, and evidence binding |
+| `<memory-root>/skills/INDEX.md::<exact-skill-row>` | `<sha256-of-exact-UTF-8-row>` | lifecycle, load policy, triggers, scope, and evidence binding |
 | `SKILL.md` | `<sha256>` | primary instructions |
 | `<scripts-or-instruction-resource>` | `<sha256>` | `<purpose>` |
 

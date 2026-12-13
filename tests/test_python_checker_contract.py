@@ -5,6 +5,7 @@ import hashlib
 import io
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -52,6 +53,8 @@ COMPATIBILITY_ENTRIES = {
 
 CURRENT_AUTHORITY = (
     "SKILL.md",
+    "references/managed-controller.md",
+    "references/managed-project-guidance.md",
     "Usage.md",
     "references/project-guidance.md",
     "references/workflow-checklists.md",
@@ -69,6 +72,44 @@ class PythonCheckerContractTests(unittest.TestCase):
 
     def test_python_runtime_is_supported(self) -> None:
         self.assertGreaterEqual(sys.version_info[:2], (3, 10))
+
+    def test_delivery_entrypoints_check_python_before_showing_help(self) -> None:
+        # macOS may still ship Python 3.9 even when the suite runs under 3.10+.
+        interpreters = {sys.executable}
+        if sys.platform == "darwin" and Path("/usr/bin/python3").is_file():
+            interpreters.add("/usr/bin/python3")
+        for python in sorted(interpreters):
+            version = subprocess.check_output(
+                [python, "-B", "-c", "import sys; print(*sys.version_info[:2])"], text=True
+            )
+            supported = tuple(map(int, version.split())) >= (3, 10)
+            for entry in ("loop.py", "deliver.py", "install_codex_skills.py"):
+                with self.subTest(python=python, entry=entry):
+                    result = subprocess.run(
+                        [python, "-B", str(ROOT / "scripts" / entry), "--help"],
+                        capture_output=True, text=True, encoding="utf-8",
+                    )
+                    self.assertEqual(result.returncode, 0 if supported else 2, combined_output(result))
+                    self.assertNotIn("Traceback", result.stderr)
+                    if not supported:
+                        self.assertIn("Python 3.10+ is required", result.stderr)
+
+    def test_resolved_memory_directory_cannot_escape_via_non_symlink_alias(self) -> None:
+        from unittest.mock import patch
+        from scripts.checker_support import CheckFailure, discover_memory_root_authority
+        # On Windows a directory junction can resolve elsewhere without is_symlink().
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            project = base / "project"
+            memory = project / ".agent-loop"
+            memory.mkdir(parents=True)
+            resolve = Path.resolve
+            for destination in (base, project):
+                def redirected(path, *args, **kwargs):
+                    return destination if path == memory else resolve(path, *args, **kwargs)
+                with patch.object(Path, "resolve", redirected), self.assertRaises(CheckFailure):
+                    discover_memory_root_authority(project)
+            self.assertEqual(discover_memory_root_authority(project).resolved, memory)
 
     def test_run_checker_forces_utf8_child_output(self) -> None:
         previous = os.environ.get("PYTHONIOENCODING")
@@ -116,9 +157,10 @@ class PythonCheckerContractTests(unittest.TestCase):
             "feature_archive_support",
             "feature_authority_support",
             "requirement_product_support",
+            "root_agents_support",
             "visual_artifact_support",
         }
-        for relative in CHECKERS:
+        for relative in (*CHECKERS, "scripts/root_agents_support.py"):
             path = ROOT / relative
             tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
             imported: set[str] = set()
@@ -214,7 +256,7 @@ class PythonCheckerContractTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("Python 3.10+ is required", stderr.getvalue())
 
-        for relative in CHECKERS:
+        for relative in (*CHECKERS, "scripts/loop.py", "scripts/deliver.py", "scripts/install_codex_skills.py"):
             with self.subTest(relative=relative):
                 path = ROOT / relative
                 tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -287,6 +329,24 @@ class PythonCheckerContractTests(unittest.TestCase):
             "tests.test_memory_reconciliation_apply",
             "tests.test_memory_reconciliation_restore",
             "tests.test_lightweight_change_scan",
+            "tests.test_delivery_cli",
+            "tests.test_delivery_console",
+            "tests.test_delivery_guidance",
+            "tests.test_delivery_loop",
+            "tests.test_delivery_planner",
+            "tests.test_delivery_project",
+            "tests.test_delivery_store",
+            "tests.test_autonomous_delivery",
+            "tests.test_board_inventory",
+            "tests.test_board_memory",
+            "tests.test_codex_entry",
+            "tests.test_work",
+            "tests.test_work_memory",
+            "tests.test_goal_guidance",
+            "tests.test_migration",
+            "tests.test_codex_shortcuts",
+            "tests.test_loop_board",
+            "tests.test_manual_handoff",
             *LIGHTWEIGHT_CHANGE_COMMANDS,
             *ARCHIVE_COMMANDS,
             *MEMORY_RECONCILIATION_COMMANDS,

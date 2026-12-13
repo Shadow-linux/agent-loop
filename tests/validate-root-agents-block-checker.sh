@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 checker="$root/scripts/check-root-agents-blocks.py"
-template="$root/templates/root-AGENTS.md"
+template="$root/templates/managed-root-AGENTS.md"
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
 
@@ -63,11 +63,11 @@ python3 "$checker" --template "$template" --target "$tmpdir/missing-stage-map.md
 assert_contains "$tmpdir/missing-stage-map.out" "STRUCTURAL_CHANGED"
 assert_contains "$tmpdir/missing-stage-map.out" "workflow-stage-map | missing"
 
-sed 's/block-version:1\.5\.9-20260829\.1/block-version:1.5.8-20260826.1/' "$template" > "$tmpdir/stale.md"
+sed 's/block-version:2\.0\.0-20261213/block-version:1.5.8-20260826.1/' "$template" > "$tmpdir/stale.md"
 python3 "$checker" --template "$template" --target "$tmpdir/stale.md" > "$tmpdir/stale.out"
 assert_contains "$tmpdir/stale.out" "STRUCTURAL_CHANGED"
 assert_contains "$tmpdir/stale.out" "message-intent | stale-block-version"
-assert_contains "$tmpdir/stale.out" "expected 1.5.9-20260829.1"
+assert_contains "$tmpdir/stale.out" "expected 2.0.0-20261213"
 
 awk '
   /<!-- agent-loop:managed-end section:ownership -->/ { next }

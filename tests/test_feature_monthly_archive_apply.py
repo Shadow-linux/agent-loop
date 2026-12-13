@@ -494,6 +494,313 @@ class FeatureMonthlyArchiveCheckTests(unittest.TestCase):
                 (workspace.features_root / "2026-05" / feature_id / "spec.md").is_file()
             )
 
+    def test_original_sources_and_reports_keep_every_byte_across_both_moves(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            workspace.feature(key)
+            base = ".agent-loop/requirements/2026-05-login"
+            source = f"features/{key}/spec.md"
+            saved = {}
+            for name, link in (
+                (base + "/requirement.md", f"../../{source}"),
+                (base + "/sources/feedback.md", f"../../../{source}"),
+                (base + "/sources/README.md", f".agent-loop/{source}"),
+                (base + "/sources/sub/README.md", f"../../../../{source}"),
+                ("docs/reports/review.md", f"../../.agent-loop/{source}"),
+                ("docs/proposal/old.md", f"../../%2Eagent-loop/{source}"),
+            ):
+                text = f"\ufeff[旧功能]({link})\r\n"
+                if name == base + "/sources/README.md":
+                    text += f"原始定位 `.agent-loop/{source}`\r\n"
+                path = workspace.write(name, text)
+                saved[name] = path.read_bytes()
+            readme = workspace.write(base + "/README.md", f"[Feature](../../{source})\n")
+            req_index = workspace.write(".agent-loop/requirements/INDEX.md", f"[Feature](../{source})\n")
+            for args, prefix in (({}, "2026-05/"),
+                                 (dict(operation="rehydrate", months=(), feature_ids=(key,)), "")):
+                plan = self.scanned_plan(workspace, **args)
+                edits = {row["path"] for row in plan["reference_edits"]}
+                classes = {row["path"]: row["classification"] for row in plan["skipped_references"]}
+                with self.subTest(operation=args.get("operation", "archive"), check="plan"):
+                    self.assertFalse(edits.intersection(saved), edits)
+                    if not args:
+                        for name in saved:
+                            expected = "historical-evidence" if name.startswith("docs/") else "immutable-requirement-source"
+                            self.assertEqual(classes.get(name), expected, name)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name, original in saved.items():
+                    with self.subTest(path=name, operation=args.get("operation", "archive")):
+                        self.assertEqual((workspace.project_root / name).read_bytes(), original)
+                for path in (readme, req_index):
+                    self.assertIn(f"features/{prefix}{key}/spec.md", path.read_text(encoding="utf-8"))
+
+    def test_batch_links_use_final_locations_for_both_endpoints(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            a, b = "2026-05-08-login", "2026-05-09-pay"
+            for key, peer in ((a, b), (b, a)):
+                folder = workspace.feature(key)
+                (folder / "links.md").write_text(
+                    f"[互引](../{peer}/spec.md#proof)\n[本功能](spec.md)\n"
+                    f"[另一页]: ../{peer}/notes.md\n", encoding="utf-8")
+            for args, prefix in (({}, "2026-05"),
+                                 (dict(operation="rehydrate", months=(), feature_ids=(a, b)), "")):
+                plan = self.scanned_plan(workspace, **args)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for key, peer in ((a, b), (b, a)):
+                    folder = workspace.features_root / prefix / key
+                    with self.subTest(key=key, operation=args.get("operation", "archive")):
+                        self.assertEqual((folder / "links.md").read_text(encoding="utf-8"),
+                                         f"[互引](../{peer}/spec.md#proof)\n[本功能](spec.md)\n"
+                                         f"[另一页]: ../{peer}/notes.md\n")
+                        self.assertTrue((folder / ".." / peer / "spec.md").is_file())
+
+    def test_mixed_month_links_survive_partial_rehydrate_and_exact_rollback(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            a, b = "2026-05-08-login", "2026-06-09-pay"
+            for key, peer in ((a, b), (b, a)):
+                folder = workspace.feature(key)
+                (folder / "links.md").write_bytes((
+                    f"\ufeff[peer](../{peer}/spec.md?mode=read#proof)\r\n"
+                    "[memory](../../project.md)\r\n"
+                ).encode("utf-8"))
+            workspace.write(".agent-loop/project.md", "# Project\n")
+            originals = tree_snapshot(workspace.project_root)
+            for args, left, right in (
+                (dict(months=("2026-05", "2026-06")), "2026-05/", "2026-06/"),
+                (dict(operation="rehydrate", months=(), feature_ids=(b,)), "2026-05/", ""),
+                (dict(operation="rehydrate", months=(), feature_ids=(a,)), "", ""),
+            ):
+                plan = self.scanned_plan(workspace, **args)
+                before = tree_snapshot(workspace.project_root)
+                # Fail after the final reference write, then use the original reviewed plan.
+                limit = len(plan["moves"]) + 1 + len(plan["reference_edits"])
+                failure = self.apply(workspace, plan, **args, env={
+                    "AGENT_LOOP_ARCHIVE_TEST_MODE": "1", "AGENT_LOOP_ARCHIVE_FAIL_AFTER": str(limit)})
+                self.assertEqual(failure.returncode, 1, failure.stdout + failure.stderr)
+                self.assertIn("restore=complete", failure.stdout + failure.stderr)
+                self.assertEqual(tree_snapshot(workspace.project_root), before)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                for owner, peer, month in ((left + a, right + b, left), (right + b, left + a, right)):
+                    source = workspace.features_root / owner / "links.md"
+                    up = "../../" if month else "../"
+                    expected = (f"\ufeff[peer]({up}{peer}/spec.md?mode=read#proof)\r\n"
+                                f"[memory]({up}../project.md)\r\n")
+                    self.assertEqual(source.read_bytes(), expected.encode("utf-8"))
+            restored = tree_snapshot(workspace.project_root)
+            restored.pop(".agent-loop/features/archive.md")
+            self.assertEqual(restored, originals)
+
+    def test_archive_row_uses_the_moved_spec_decision_locator(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            spec = workspace.feature(key) / "spec.md"
+            decision = workspace.write(".agent-loop/decisions/0001-login.md", "# 登录\n")
+            with spec.open("a", encoding="utf-8") as file:
+                file.write("\n## Applicable Decisions\n- [登录](../../decisions/0001-login.md)\n")
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                plan = self.scanned_plan(workspace, **args)
+                entry, = plan["archive_entries"]
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with self.subTest(operation=args.get("operation", "archive")):
+                    folder = workspace.project_root / entry["current_path"]
+                    locator = entry["applicable_decisions"]
+                    self.assertEqual((folder / locator).resolve(), decision.resolve())
+                    self.assertIn(f"[登录]({locator})", (folder / "spec.md").read_text(encoding="utf-8"))
+                    self.assertIn(f"`{locator}`", (workspace.features_root / "archive.md").read_text(encoding="utf-8"))
+
+    def test_archive_summary_and_decision_spacing_survive_the_exact_plan(self) -> None:
+        scripts_dir = str(Path(__file__).resolve().parents[1] / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from feature_archive_support import parse_archive_index
+
+        examples = (
+            ("导出命令支持 gzip | base64 管道", "0001-login.md"),
+            ("保留  两个空格和\t制表符", "0001-login.md"),
+            ("保留原定位", "0001  (v2).md"),
+            ("区分 |、&#124;、&amp; 和 &#38; 字面量", "0001  (v2).md"),
+        )
+        for summary, filename in examples:
+            with self.subTest(summary=summary), tempfile.TemporaryDirectory() as temp:
+                workspace = ArchiveWorkspace(Path(temp))
+                key = "2026-05-08-login"
+                folder = workspace.feature(key)
+                notes = folder / "notes.md"
+                notes.write_text(notes.read_text(encoding="utf-8").replace(
+                    f"completed {key}", summary), encoding="utf-8")
+                original = notes.read_bytes()
+                decision = workspace.write(".agent-loop/decisions/" + filename, "# 登录\n")
+                with (folder / "spec.md").open("a", encoding="utf-8") as file:
+                    file.write(f"\n## Applicable Decisions\n- [登录](<../../decisions/{filename}>)\n")
+                for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                    plan = self.scanned_plan(workspace, **args)
+                    expected, = plan["archive_entries"]
+                    self.assertEqual(expected["delivered_summary"], summary)
+                    result = self.apply(workspace, plan, **args)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    entry, = parse_archive_index(workspace.memory_root)
+                    self.assertEqual(entry.delivered_summary, summary)
+                    self.assertEqual(entry.applicable_decisions, expected["applicable_decisions"])
+                    moved = workspace.project_root / entry.current_path
+                    self.assertEqual((moved / entry.applicable_decisions).resolve(), decision.resolve())
+                    self.assertEqual((moved / "notes.md").read_bytes(), original)
+
+    def test_archive_indexes_the_complete_parenthesized_decision_link(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            spec = workspace.feature(key) / "spec.md"
+            decision = workspace.write(".agent-loop/decisions/0001 (v2).md", "# 登录\n")
+            with spec.open("a", encoding="utf-8") as file:
+                file.write('\n## Applicable Decisions\n- [登录](<../../decisions/0001 (v2).md> "兼容")\n')
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                plan = self.scanned_plan(workspace, **args)
+                entry, = plan["archive_entries"]
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with self.subTest(operation=args.get("operation", "archive")):
+                    folder = workspace.project_root / entry["current_path"]
+                    locator = entry["applicable_decisions"]
+                    self.assertEqual((folder / locator).resolve(), decision.resolve())
+                    moved = (folder / "spec.md").read_text(encoding="utf-8")
+                    self.assertIn(f'[登录](<{locator}> "兼容")', moved)
+
+    def test_overlapping_relative_urls_do_not_rewrite_prose_other_links_or_fragments(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            folder = workspace.feature(key)
+            workspace.write(".agent-loop/name.md", "inside memory\n")
+            workspace.write("name.md", "outside memory\n")
+            links = folder / "links.md"
+            original = ("[内](../../name.md) [外](../../../name.md) [定位](../../name.md#part)\n"
+                        "literal ../../name.md and https://example.org/../../name.md\n")
+            links.write_text(original, encoding="utf-8")
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                plan = self.scanned_plan(workspace, **args)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                moved = workspace.project_root / plan["moves"][0]["target"] / "links.md"
+                expected = original if args else original.replace("](../", "](../../")
+                with self.subTest(operation=args.get("operation", "archive")):
+                    self.assertEqual(moved.read_text(encoding="utf-8"), expected)
+
+    def test_external_authority_locators_do_not_follow_local_feature_moves(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            workspace.feature(key)
+            other = workspace.feature("2026-06-18-other", status="active")
+            spec = other / "spec.md"
+            flat = f".agent-loop/features/{key}/spec.md"
+            archived = f".agent-loop/features/2026-05/{key}/spec.md"
+            remote = f"https://example.org/repo/blob/abc123/{flat}"
+            fixed = (f"# Feature Spec\n\nStatus: active\n\n## Feature Authority\n"
+                     f"Primary Authority Reference: {remote}\n"
+                     f"Supporting Authority References: `{remote}`; <{remote}>; [web]({remote})\n"
+                     f"Original: {remote}?view=({flat})#{flat} <https://example.org/{archived}>\n"
+                     f"Other: ticket:{flat} //example.org/{flat} /tmp/{flat} copy/{flat}\n")
+
+            def body(path: str) -> str:
+                return fixed + f"Local: `{path}`, ./{path} and {path}\n"
+
+            spec.write_text(body(flat), encoding="utf-8")
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                plan = self.scanned_plan(workspace, **args)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                edits = [e for e in plan["reference_edits"] if e["path"].endswith("other/spec.md")]
+                with self.subTest(operation=args.get("operation", "archive")):
+                    self.assertEqual(spec.read_text(encoding="utf-8"), body(flat if args else archived))
+                    self.assertEqual([(e["kind"], e["occurrences"]) for e in edits], [("literal-path", 3)])
+
+    def test_external_only_locator_is_excluded_from_the_write_plan(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            workspace.feature(key)
+            path = f".agent-loop/features/{key}/spec.md"
+            source = workspace.write("evidence.md", f"See https://example.org/{path}\n")
+            before = source.read_bytes()
+            plan = self.scanned_plan(workspace)
+            self.assertNotIn("evidence.md", {e["path"] for e in plan["reference_edits"]})
+            self.assertEqual(self.apply(workspace, plan).returncode, 0)
+            self.assertEqual(source.read_bytes(), before)
+
+    def test_authority_fields_keep_compact_project_locators_resolvable(self) -> None:
+        scripts_dir = str(Path(__file__).resolve().parents[1] / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        from feature_authority_support import resolve_feature_authority
+
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            workspace.feature(key)
+            spec = workspace.feature("2026-06-18-other", status="active") / "spec.md"
+            flat = f".agent-loop/features/{key}"
+            archived = f".agent-loop/features/2026-05/{key}"
+
+            def body(base: str) -> str:
+                win = base.replace("/", "\\")
+                return ("# Feature Spec\nStatus: active\n## Feature Authority\n"
+                        "Authority Type: Feature Authority\n"
+                        f"- Primary Authority Reference:{base}/spec.md\n"
+                        f"supporting authority references :ticket:BUG-431;{base}/tasks.md;"
+                        f"`.\\{win}\\notes.md`;https://example.org/{flat}/spec.md\n"
+                        "Authority Summary: verify historical evidence\n"
+                        "Agent Authority Assessment: current\n")
+
+            def check_sources(base: str) -> None:
+                content = spec.read_text(encoding="utf-8")
+                authority = resolve_feature_authority(workspace.project_root, spec, content)
+                self.assertEqual(authority.status, "current", authority.reasons)
+                self.assertEqual(content, body(base))
+
+            spec.write_text(body(flat), encoding="utf-8")
+            check_sources(flat)
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                before = spec.read_bytes()
+                plan = self.scanned_plan(workspace, **args)
+                self.assertEqual(spec.read_bytes(), before)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with self.subTest(operation=args.get("operation", "archive")):
+                    check_sources(flat if args else archived)
+                    counts = [e["occurrences"] for e in plan["reference_edits"]
+                              if e["path"].endswith("other/spec.md")]
+                    self.assertEqual(sum(counts), 3)
+
+    def test_balanced_link_destinations_do_not_expose_external_url_suffixes(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            key = "2026-05-08-login"
+            workspace.feature(key)
+            flat = f".agent-loop/features/{key}/spec.md"
+            archived = f".agent-loop/features/2026-05/{key}/spec.md"
+            external = (f"[对比](https://example.org/diff?left=(base)&right=({flat}))"
+                        f"[旧版](https://example.org/t((a))?x=({archived}))\n"
+                        f"Primary Authority Reference:https://example.org/a;{flat}\n")
+            only = workspace.write("evidence.md", external)
+            mixed = workspace.write("local.md", external + f"Local: {flat}\n")
+            for args in ({}, dict(operation="rehydrate", months=(), feature_ids=(key,))):
+                plan = self.scanned_plan(workspace, **args)
+                result = self.apply(workspace, plan, **args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                with self.subTest(operation=args.get("operation", "archive")):
+                    self.assertNotIn("evidence.md", {e["path"] for e in plan["reference_edits"]})
+                    self.assertEqual(only.read_text(encoding="utf-8"), external)
+                    expected = flat if args else archived
+                    self.assertEqual(mixed.read_text(encoding="utf-8"), external + f"Local: {expected}\n")
+
     def test_apply_updates_only_precomputed_reference_edits(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             workspace = ArchiveWorkspace(Path(temp))

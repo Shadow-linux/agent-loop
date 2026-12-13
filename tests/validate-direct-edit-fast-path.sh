@@ -26,8 +26,8 @@ assert_not_contains() {
 
 for file in \
   references/direct-edit-fast-path.md \
-  references/runtime.md \
-  references/design.md \
+  references/managed-runtime.md \
+  references/managed-design.md \
   references/concepts.md \
   references/lightweight-change-lane.md \
   references/stage-guides.md \
@@ -38,21 +38,21 @@ for file in \
   references/feature-follow-up.md \
   references/artifact-rules.md \
   references/project-memory-mode.md \
-  references/project-guidance.md \
+  references/managed-project-guidance.md \
   references/human-review-summary.md \
   references/submit-and-integrate.md \
   references/checker-recovery.md \
   references/validation-scenarios.md \
   docs/maintenance/full-validation-method.md \
-  templates/root-AGENTS.md \
-  SKILL.md plugin.json README.md Usage.md CHANGELOG.md; do
+  templates/managed-root-AGENTS.md \
+  references/managed-controller.md plugin.json README.md Usage.md CHANGELOG.md; do
   assert_file "$file"
 done
 
 # Direct Edit owns a narrow zero-artifact route before persistent Lightweight Change.
-assert_contains SKILL.md 'Direct Edit Fast Path'
-assert_contains references/runtime.md 'Direct Edit Fast Path'
-assert_contains references/design.md '**Direct Edit Fast Path**'
+assert_contains references/managed-controller.md 'Direct Edit Fast Path'
+assert_contains references/managed-runtime.md 'Direct Edit Fast Path'
+assert_contains references/managed-design.md '**Direct Edit Fast Path**'
 assert_contains references/concepts.md '`Direct Edit Fast Path`'
 assert_contains references/direct-edit-fast-path.md 'one final diff inspection plus the minimum matched check'
 assert_contains references/direct-edit-fast-path.md 'creates no persistent Agent Loop artifact'
@@ -72,30 +72,33 @@ assert_contains references/direct-edit-fast-path.md 'no per-iteration test, card
 assert_contains references/direct-edit-fast-path.md 'Human identifies the final acceptable value'
 assert_contains references/stage-guides.md 'intermediate values receive no per-iteration test or formal check'
 assert_contains references/stage-guides.md 'do not ask for a second route confirmation'
-assert_contains templates/root-AGENTS.md 'ownership by a closed or recent Feature'
-assert_not_contains templates/root-AGENTS.md 'regression evidence, or clear Feature ownership enters Bug / Feature Follow-up'
+assert_contains templates/managed-root-AGENTS.md 'ownership by a closed or recent Feature'
+assert_not_contains templates/managed-root-AGENTS.md 'regression evidence, or clear Feature ownership enters Bug / Feature Follow-up'
 
-# Newly proposed full runs have an exact one-execution Human authority boundary.
-assert_contains references/runtime.md 'One confirmation authorizes one execution of that concrete full run.'
-assert_contains references/runtime.md 'Commit never triggers tests merely because the files will be packaged in Git.'
-assert_contains references/runtime.md 'A Verification Profile label or broad phrase is not by itself execution permission.'
-assert_contains references/runtime.md 'relevant input or HEAD change'
+# Local acceptance belongs to the authorized goal. External effects and narrower instructions stay gated.
+assert_contains references/managed-runtime.md 'Run required safe local suites without another approval'
+assert_contains references/managed-runtime.md 'Respect read-only, test-only, declined or one-run limits'
+assert_contains references/managed-runtime.md 'Outside the authorized local boundary'
+assert_not_contains references/managed-runtime.md 'Before every newly proposed repository-wide suite'
+assert_contains references/managed-runtime.md 'Commit never triggers tests merely because the files will be packaged in Git.'
+assert_contains references/managed-runtime.md 'A Verification Profile label or broad phrase is not by itself execution permission.'
+assert_contains references/managed-runtime.md 'relevant input or HEAD change'
 assert_contains references/human-review-summary.md 'Full Test Run Confirmation'
 assert_contains references/submit-and-integrate.md 'manual CI rerun'
 assert_contains references/submit-and-integrate.md 'must not cause a duplicate local full run'
 assert_contains references/submit-and-integrate.md 'required full validation is declined'
 assert_contains references/checker-recovery.md 'Full Test Run Confirmation'
-assert_contains docs/maintenance/full-validation-method.md '具体全量执行确认'
+assert_contains docs/maintenance/full-validation-method.md '自主复验最新输入'
 assert_contains references/human-review-summary.md 'explicitly bounded retry count and condition'
 assert_contains references/submit-and-integrate.md 'explicitly bounded retry count and condition'
-assert_contains templates/root-AGENTS.md 'explicitly bounded retry count and condition'
+assert_contains templates/managed-root-AGENTS.md 'explicitly bounded retry count and condition'
 assert_contains README.md 'explicitly bounded retry count and condition'
 assert_contains Usage.md 'explicitly bounded retry count and condition'
 assert_contains CHANGELOG.md 'explicitly bounded retry count and condition'
-assert_contains docs/maintenance/full-validation-method.md 'does not reuse the runtime bounded-retry exception'
+assert_contains docs/maintenance/full-validation-method.md '外部影响'
 
 # Direct Edit remains a method, never a new persistent workflow surface or bypass.
-for file in SKILL.md references/runtime.md references/design.md references/direct-edit-fast-path.md templates/root-AGENTS.md; do
+for file in references/managed-controller.md references/managed-runtime.md references/managed-design.md references/direct-edit-fast-path.md templates/managed-root-AGENTS.md; do
   assert_not_contains "$file" 'Direct Edit Mode'
   assert_not_contains "$file" 'Direct Edit Status'
   assert_not_contains "$file" 'Direct Edit Lifecycle'
@@ -122,9 +125,12 @@ for scenario in \
   'Same-Property Tuning Checks Only Final Value' \
   'Business Multiplier Is Not Cosmetic' \
   'Commit-Only Request Runs No Tests' \
-  'New Full Run Waits For Exact Human Confirmation' \
+  'Necessary Local Validation Runs And Repairs Within Scope' \
+  'External Verification Requires Scoped Authority' \
   'Exact Gate 2 Full Run Does Not Ask Twice' \
-  'Changed HEAD Expires Full-Run Confirmation' \
+  'Changed HEAD Expires Evidence And Triggers Local Revalidation' \
+  'Read-Only And One-Run Restrictions Survive Automation' \
+  'One Explicit Decision Can Cover Enumerated Release Actions' \
   'Declined Optional Full Run Limits Claims Not Commit' \
   'Declined Required Release Validation Blocks Release' \
   'Push-Triggered CI Is Disclosed And Not Duplicated' \
@@ -135,13 +141,13 @@ assert_contains references/validation-scenarios.md 'a clearly bound final-input 
 assert_contains references/validation-scenarios.md 'planned multi-session or handoff remains a Feature hard trigger'
 
 # The release version and every root projection revision move together.
-assert_contains SKILL.md 'Version: 1.5.9'
-assert_contains plugin.json '"version": "1.5.9"'
-assert_contains README.md '**Current version:** 1.5.9'
-assert_contains Usage.md '**版本：** 1.5.9'
-assert_contains CHANGELOG.md '## 1.5.9 — 2026-08-29'
+assert_contains references/managed-controller.md 'Version: 2.0.0'
+assert_contains plugin.json '"version": "2.0.0"'
+assert_contains README.md '**Current version:** 2.0.0'
+assert_contains Usage.md '**版本：** 2.0.0'
+assert_contains CHANGELOG.md '## 2.0.0 — 2026-12-13'
 
-ruby - "$root/references/direct-edit-fast-path.md" "$root/references/runtime.md" "$root/references/submit-and-integrate.md" <<'RUBY'
+ruby - "$root/references/direct-edit-fast-path.md" "$root/references/managed-runtime.md" "$root/references/submit-and-integrate.md" <<'RUBY'
 direct = File.read(ARGV.fetch(0))
 runtime = File.read(ARGV.fetch(1))
 submit = File.read(ARGV.fetch(2))
@@ -173,10 +179,11 @@ end
 
 def full_run_contract?(content)
   tokens = [
-    'One confirmation authorizes one execution of that concrete full run.',
-    'relevant input or HEAD change',
-    'different environment or target',
-    'manual rerun requires fresh confirmation',
+    'Run required safe local suites without another approval',
+    'Respect read-only, test-only, declined or one-run limits',
+    'A relevant input or HEAD change invalidates affected evidence',
+    'Outside the authorized local boundary',
+    'One confirmation authorizes one execution of that concrete external run.',
     'A Verification Profile label or broad phrase is not by itself execution permission.',
     'Commit never triggers tests merely because the files will be packaged in Git.'
   ]
@@ -213,7 +220,10 @@ end
 full_mutations = {
   'Profile label becomes permission' => runtime.gsub('A Verification Profile label or broad phrase is not by itself execution permission.', 'A Verification Profile label is reusable execution permission.'),
   'Commit auto-runs full tests' => runtime.gsub('Commit never triggers tests merely because the files will be packaged in Git.', 'Commit automatically runs full tests before packaging.'),
-  'confirmation survives HEAD change' => runtime.gsub('relevant input or HEAD change', 'all later input and HEAD changes preserve confirmation')
+  'old evidence survives HEAD change' => runtime.gsub('A relevant input or HEAD change invalidates affected evidence', 'Old evidence remains current'),
+  'local checks demand another approval' => runtime.gsub('Run required safe local suites without another approval', 'Stop for local test approval'),
+  'external runs implicitly allowed' => runtime.gsub('One confirmation authorizes one execution of that concrete external run.', 'External retries are automatic.'),
+  'read-only becomes delivery' => runtime.gsub('Respect read-only, test-only, declined or one-run limits', 'Ignore limits')
 }
 full_mutations.each do |name, mutated|
   abort "FAIL: mutation survived: #{name}" if full_run_contract?(mutated)
@@ -228,12 +238,12 @@ submit_mutations.each do |name, mutated|
 end
 RUBY
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort "FAIL: expected 13 root managed blocks, found #{blocks.length}" unless blocks.length == 13
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 abort 'FAIL: root AGENTS exceeds 190 lines' if content.lines.length > 190
@@ -241,4 +251,4 @@ RUBY
 
 [ ! -d "$root/.agent-loop" ] || fail 'source repository must not contain target-project .agent-loop artifacts'
 
-printf 'PASS: Direct Edit and Human-confirmed full-test contracts are complete\n'
+printf 'PASS: Direct Edit, autonomous local validation and external test limits are complete\n'

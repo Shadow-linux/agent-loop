@@ -59,7 +59,7 @@ These are relatively stable across stacks:
 
 ```text
 AGENTS.md
-CLAUDE.md
+CLAUDE.md optional compatibility pointer
 .agent-loop/
 docs/ optional
 scripts/ optional

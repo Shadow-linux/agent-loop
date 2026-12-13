@@ -34,8 +34,8 @@ for file in \
   scripts/check-feature-context.py \
   templates/spec.md \
   templates/feature-context.md \
-  references/runtime.md \
-  references/design.md \
+  references/managed-runtime.md \
+  references/managed-design.md \
   references/checker-recovery.md \
   references/human-review-summary.md \
   references/validation-scenarios.md
@@ -62,8 +62,8 @@ assert_contains templates/feature-context.md 'Authority Type:'
 assert_contains templates/feature-context.md 'Primary Authority Reference:'
 assert_contains templates/feature-context.md 'Authority Applicability:'
 assert_contains templates/spec.md 'resolver-emitted facts in deterministic semicolon-separated order, including Authority Summary'
-assert_contains references/runtime.md 'Equivalent project-relative spelling or a safe internal symlink to that same file is one authority, not a conflict.'
-assert_contains references/design.md '`Authority Facts` is a deterministic semicolon-separated mirror of the resolver output'
+assert_contains references/managed-runtime.md 'Equivalent project-relative spelling or a safe internal symlink to that same file is one authority, not a conflict.'
+assert_contains references/managed-design.md '`Authority Facts` is a deterministic semicolon-separated mirror of the resolver output'
 assert_contains scripts/check-feature-context.py 'Snapshot Authority Facts differ from resolved authority facts'
 if grep -Fq -- 'Authority Adapter: feature | bug | human | custom' \
   "$root/templates/spec.md" "$root/templates/feature-context.md"; then
@@ -71,26 +71,26 @@ if grep -Fq -- 'Authority Adapter: feature | bug | human | custom' \
   failures=$((failures + 1))
 fi
 
-assert_contains references/runtime.md 'Feature Authority'
-assert_contains references/runtime.md 'Bug Authority'
-assert_contains references/runtime.md 'Human Authority'
-assert_contains references/runtime.md 'unknown but inspectable'
-assert_contains references/runtime.md 'NOT_APPLICABLE'
-assert_contains references/runtime.md '## Agent Checker Rescue'
-assert_contains references/runtime.md 'Level 1 — Agent automatic rescue'
-assert_contains references/runtime.md 'Level 2 — Human one-Gate substitute'
-assert_contains references/runtime.md 'Level 3 — non-rescuable'
-assert_contains references/runtime.md 'exact canonical failure and one exact rerun'
-assert_contains references/runtime.md 'continue-within-existing-authorization'
-assert_contains references/runtime.md 'accepted-for-this-gate'
-assert_contains references/runtime.md 'does not change the canonical result to `PASS`'
-assert_contains references/runtime.md 'Checker Self-Repair'
+assert_contains references/managed-runtime.md 'Feature Authority'
+assert_contains references/managed-runtime.md 'Bug Authority'
+assert_contains references/managed-runtime.md 'Human Authority'
+assert_contains references/managed-runtime.md 'unknown but inspectable'
+assert_contains references/managed-runtime.md 'NOT_APPLICABLE'
+assert_contains references/managed-runtime.md '## Agent Checker Rescue'
+assert_contains references/managed-runtime.md 'Level 1 — Agent automatic rescue'
+assert_contains references/managed-runtime.md 'Level 2 — Human one-Gate substitute'
+assert_contains references/managed-runtime.md 'Level 3 — non-rescuable'
+assert_contains references/managed-runtime.md 'exact canonical failure and one exact rerun'
+assert_contains references/managed-runtime.md 'continue-within-existing-authorization'
+assert_contains references/managed-runtime.md 'accepted-for-this-gate'
+assert_contains references/managed-runtime.md 'does not change the canonical result to `PASS`'
+assert_contains references/managed-runtime.md 'Checker Self-Repair'
 
-assert_contains references/design.md 'Authority Type remains descriptive metadata'
-assert_contains references/design.md 'Requirement Product Definition'
-assert_contains references/design.md 'NOT_APPLICABLE'
-assert_contains references/design.md '**Feature Context Snapshot**: an authority-neutral'
-assert_contains references/design.md 'Agent Checker Rescue'
+assert_contains references/managed-design.md 'Authority Type remains descriptive metadata'
+assert_contains references/managed-design.md 'Requirement Product Definition'
+assert_contains references/managed-design.md 'NOT_APPLICABLE'
+assert_contains references/managed-design.md '**Feature Context Snapshot**: an authority-neutral'
+assert_contains references/managed-design.md 'Agent Checker Rescue'
 assert_contains references/checker-recovery.md 'Agent Checker Rescue'
 assert_contains references/checker-recovery.md 'corrected executable Checker'
 assert_contains references/checker-recovery.md 'Canonical validation: failed'
@@ -114,9 +114,9 @@ assert_contains references/validation-scenarios.md 'Applicable Specialized Check
 assert_contains scripts/check-feature-context.py 'NOT_APPLICABLE'
 assert_contains scripts/check-requirement-product-definition.py 'NOT_APPLICABLE'
 assert_contains scripts/check-concept-foundation-trace.py 'NOT_APPLICABLE'
-assert_contains SKILL.md 'open Feature authority'
-assert_contains templates/root-AGENTS.md 'Agent Checker Rescue'
-assert_contains templates/root-AGENTS.md 'Checker Self-Repair'
+assert_contains references/managed-controller.md 'open Feature authority'
+assert_contains templates/managed-root-AGENTS.md 'Agent Checker Rescue'
+assert_contains templates/managed-root-AGENTS.md 'Checker Self-Repair'
 assert_contains docs/proposal/v1.5.x/open-feature-authority-and-agent-owned-checker-light-gates.md \
   '**Status:** implemented, validated, and released as `stable-v1.5.4`'
 assert_contains docs/proposal/v1.5.x/open-feature-authority-and-agent-owned-checker-light-gates-implementation-plan.md \

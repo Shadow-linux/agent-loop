@@ -6,9 +6,9 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-TEMPLATE = ROOT / "templates/root-AGENTS.md"
-RUNTIME = ROOT / "references/runtime.md"
-EXPECTED_REVISION = "1.5.9-20260829.1"
+TEMPLATE = ROOT / "templates/managed-root-AGENTS.md"
+RUNTIME = ROOT / "references/managed-runtime.md"
+EXPECTED_REVISION = "2.0.0-20261213"
 
 EXPECTED_SECTIONS = (
     ("bootstrap", ".agent-loop/project.md"),
@@ -28,7 +28,7 @@ EXPECTED_SECTIONS = (
 
 EXPECTED_GATEWAYS = (
     ("No reliable memory", "Project Entry / Init", (
-        "references/project-entry-scan.md", "references/project-guidance.md",
+        "references/project-entry-scan.md", "references/managed-project-guidance.md",
         "references/stage-guides.md",
     )),
     ("Remote source of truth", "Remote Project Discovery", (
@@ -64,11 +64,16 @@ EXPECTED_GATEWAYS = (
      "Decision & Design If Needed", ("references/project-decisions.md",)),
     ("Accepted upstream meaning is ready for implementation or current Feature work continues",
      "Feature Construction / Runtime Continuation", (
-        "references/runtime.md", "references/stage-guides.md",
+        "references/managed-runtime.md", "references/stage-guides.md",
+    )),
+    ("A Story, scope or acceptance changes",
+     "Definition change requires Gate 1 before Gate 2. Execution-only drift repeats Gate 2. "
+     "Within-scope decomposition keeps the approvals", (
+        "references/managed-runtime.md", "references/stage-guides.md",
     )),
     ("Use, test, run, deploy, or diagnose current behavior without implementation approval",
      "Code-Guided Operational Support", (
-        "references/stage-guides.md", "references/runtime.md",
+        "references/stage-guides.md", "references/managed-runtime.md",
     )),
     ("Canonical Agent Loop checker failure after an exact rerun",
      "Diagnose Failure / Checker Recovery", (
@@ -84,8 +89,11 @@ EXPECTED_GATEWAYS = (
      "Lifecycle Boundary", (
         "references/submit-and-integrate.md", "references/stage-guides.md",
     )),
+    ("Submit failed while tasks remain",
+     "Choose one unblock action before recommending more work",
+     ("references/submit-and-integrate.md",)),
     ("Ordinary question or discussion has no artifact or action intent", "Chat", (
-        "references/runtime.md",
+        "references/managed-runtime.md",
     )),
 )
 
@@ -218,7 +226,8 @@ def contract_issues(text: str) -> list[str]:
         return [f"managed-blocks:{error}"]
     if tuple((section, source) for section, source, _version, _body in blocks) != EXPECTED_SECTIONS:
         issues.append("managed-section-shape")
-    if any(version != EXPECTED_REVISION for _section, _source, version, _body in blocks):
+    if any(version != EXPECTED_REVISION
+           for section, _source, version, _body in blocks):
         issues.append("managed-revision")
     rows = gateway_rows(text)
     if rows != EXPECTED_GATEWAYS:
@@ -273,7 +282,7 @@ class RootAgentsLosslessSlimmingTests(unittest.TestCase):
             row for row in EXPECTED_GATEWAYS
             if row[1] == "Feature Construction / Runtime Continuation"
         )
-        self.assertIn("references/runtime.md", runtime_gateway[2])
+        self.assertIn("references/managed-runtime.md", runtime_gateway[2])
 
     def test_removing_gateway_is_rejected(self) -> None:
         line = next(line for line in self.template_text.splitlines(keepends=True)
@@ -283,7 +292,7 @@ class RootAgentsLosslessSlimmingTests(unittest.TestCase):
     def test_swapping_gateway_reference_is_rejected(self) -> None:
         mutated = self.template_text.replace(
             "`references/remote-project-discovery.md`",
-            "`references/project-guidance.md`", 1,
+            "`references/managed-project-guidance.md`", 1,
         )
         self.assertIn("gateway-contract", contract_issues(mutated))
 

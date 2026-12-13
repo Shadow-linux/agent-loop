@@ -25,7 +25,7 @@
 
 如果人类只要求某个独立功能的评分、逻辑测试或专项压测，使用 `docs/maintenance/feature-validation-method.md`。单功能方法使用独立五域权重和 feature-scoped tests，但不替代本节触发条件已经要求的全量验证。
 
-触发条件说明全量证据在相应完成或发布判断前是必需的，但它本身不是运行命令的授权。维护 Agent 可以先完成 focused validation、机械检查、命令清单和风险评估；真正执行全量命令必须遵守下面的“具体全量执行确认”。
+上述变化必须取得全量证据才能声称完成或准备好发布。用户已授权实现、验收或交付时，维护 Agent 自主完成必要且安全的本地检查。先做定向验证，再按下文记录输入、检查范围和风险。
 
 ## 验证原则
 
@@ -82,23 +82,25 @@
 2. 根据改动范围读取相关 `references/`、`templates/`、`examples/` 与 `tests/`。
 3. 检查 `git status --short --branch` 和 `git diff --stat`，记录审计边界。
 4. 列出受影响的不变量与跨文件入口，避免只跟随 diff 阅读。
-5. 准备现有 `tests/*.sh`、Python tests 与基础语法检查的 exact commands；在取得针对当前输入和命令集的具体全量执行确认后再运行并记录失败项，不要先修改后补基线。
+5. 检查现有 `tests/*.sh`、Python tests 与基础语法检查的具体命令及副作用，记录失败项，保留修复前基线。
 
-## 具体全量执行确认
+同一版本包含两种工作流时，先核对主入口与归属。普通交付使用 `references/work.md`、`references/memory.md` 与 `templates/root-AGENTS.md`。已受管的 Feature 使用 `references/managed-controller.md`、`references/managed-runtime.md`、`references/managed-design.md` 和 `templates/managed-root-AGENTS.md`。后文涉及正式阶段、Gate 1/2、任务和 ADR 模板的约束仍在对应受管范围验证。覆盖普通目标直接完成、按需拆解、失败复验、旧记录续接和恢复，避免仅检查其中一个入口。
 
-运行完整 `tests/*.sh`、全部 Python tests、六域 full validation、完整 release validation 或同等范围的广泛测试前，维护 Agent 必须向人类展示：
+## 本地全量验收与自主复验最新输入
 
-- exact commands 或不可歧义的命令集合；
-- 仓库、branch、HEAD，以及当前 tracked/untracked/dirty 输入边界；
-- OS、运行环境和外部 target；
-- 预计时间、资源或外部 CI 影响；
-- 本次结果要支撑的完成、质量或发布判断。
+在授权目标内，自主运行必要的本机回归与六域审查，无须逐轮询问。先核对命令实际作用，确保使用隔离夹具、可恢复的临时文件和正常的本机资源。验证前记录以下内容。
 
-人类对该具体内容的一次确认只授权执行一次。`full` / `high-assurance` Profile、Proposal/Plan 接受、实现授权、Commit 请求或“跑必要测试”一类泛化表达都不是可复用的全量执行授权。相关输入或 HEAD 变化、命令集合变化、环境/target 变化、失败或中断、离开当前 Gate、手动重跑或 CI rerun，均须重新展示当前事实并取得新的确认。
+- 具体命令或无歧义的命令集合及选择理由。
+- 仓库、分支、HEAD、已跟踪和未跟踪文件，以及工作区改动范围。
+- 系统、运行环境、执行目标和隔离措施。
+- 预计耗时、资源与外部影响。
+- 本次证据对应的完成、质量或发布判断。
 
-本源码仓库的维护级全量验证采用更严格边界，does not reuse the runtime bounded-retry exception：即使目标项目运行时允许人类在同一决定中预先限定重试次数和条件，本仓库的 full validation 失败、中断或重跑仍必须刷新当前事实并重新确认。
+修复已在授权范围内时，先复现并记录 RED，再修复、做定向检查并自主复验最新输入。相关输入、HEAD、命令、环境或目标变化时重新评估风险，旧证据不覆盖变化部分。失败或中断不能算通过。改动控制规则后须重新执行完整验证。只有运行必需的步骤，不无因重复。仅验收不授权修改实现，明确的只读、限次、拒绝或停止要求始终优先。
 
-若 Gate 2 已经展示相同命令、输入边界和目标，且人类明确接受 package-and-start，则不要为第一次执行重复询问。若可选全量被拒绝，保留 focused 结果并收窄结论；若该全量是 release/release-readiness 的硬前置，则阻断对应发布判断。Commit 不自动触发全量；Push 预期触发的自动 CI 应先披露，并不得同时重复本地同等全量。
+遇到超出授权的付费或显著资源消耗、凭据、生产或外部写入、安装、数据迁移、破坏性操作或扩大目标等情况，只暂停受影响部分。说明必要性、具体影响和可选方案，合并询问尚缺的决定，继续其余安全工作。拒绝可选覆盖需收窄结论。缺少强制证据则阻断相应完成或发布判断。
+
+不得把本地验收授权当成发布授权。单独的 Commit 请求不触发测试。提交、创建分支、推送、标签、更新默认分支、发布等各项决定可以在同一明确指令中逐项授权，也可以明确接受已列明这些动作的清单。每项须有具体目标、输入边界和前置条件，授权的修复可以绑定到通过验收的最终输入。推送前披露自动 CI，不为 Git 重复本机同等验证。手动重跑 CI 需另有明确授权或同一决定已限定的重试条件和次数。未列明的动作不获授权。
 
 ## RED：记录修复前基线
 
@@ -134,6 +136,8 @@
    - Submit / Integrate 的 blocker 与验证顺序
    - stale-memory、root guidance 和 Project Entry
    - 普通 Chat 不创建工作流产物
+   - Codex 主技能安装、可选入口去重、两种引导、同修订正文偏差和旧项目恢复
+   - 范围内复验、只读和限次、外部操作授权、逐项发布与错误目标阻断
 5. 运行 YAML、JSON、Markdown 围栏、Shell 语法和 `git diff --check`。
 6. 确认没有仍在运行、且属于本轮验证的命令或子 Agent。
 
@@ -153,6 +157,8 @@
 - 同一时刻只允许一个 Active Feature，生命周期变化同步更新项目记忆。
 - 部分 Feature 或 Phase 完成不能错误关闭整个 Requirement。
 - Agent 先调查可获得的事实，再请求人类裁决真正的 blocker。
+- Codex 新会话只应发现已经安装的技能。未启用的模板不得暴露为可选入口。其他客户端文件的缺失不阻断接入。
+- 安全的本地验收和修复后复验由 Agent 推进。不得超出测试或重试限制，也不得用本地验收替代外部操作授权。
 - Feature Completion、Submit、Commit、PR、Merge、Tag、Push、Release、Publish 和 Seal 保持各自的人类 Gate。
 
 ## Commit 压力测试

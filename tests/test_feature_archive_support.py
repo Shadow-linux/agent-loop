@@ -204,6 +204,35 @@ class FeatureArchiveSupportTests(unittest.TestCase):
                 with self.assertRaises(support.ArchiveContractError):
                     support.parse_archive_index(workspace.memory_root)
 
+    def test_archive_table_round_trip_preserves_legacy_entities_and_new_delimiters(self) -> None:
+        support = self.support()
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = ArchiveWorkspace(Path(temp))
+            original = ARCHIVE_HEADER + archive_row(
+                "2026-05-08-login", summary="原文 &#124;、&amp; 和 A&B")
+            index = workspace.write(".agent-loop/features/archive.md", original)
+            legacy, = support.parse_archive_index(workspace.memory_root)
+            self.assertEqual(legacy.delivered_summary, "原文 &#124;、&amp; 和 A&B")
+            for label in ("A | B", "A  B\tC", r"A\|B", r"A\\|B", "A &#124; B", "前|中|后",
+                          "A|B &#38;#124; &amp; &#124; /x?a=1&b=2"):
+                entry = support.ArchiveEntry(
+                    feature_id="2026-05-09-check", month="2026-05",
+                    current_path=".agent-loop/features/2026-05/2026-05-09-check/",
+                    archive_state="archived", closed_at="2026-05-20",
+                    delivered_summary=label, source_requirements=f"refs/{label}.md",
+                    applicable_decisions=f"decisions/{label}.md", last_moved_at="2026-07-14",
+                )
+                with self.subTest(value=label):
+                    rendered = support.render_archive_index((legacy, entry))
+                    # 1.5.9 splits every literal pipe, even inside code spans.
+                    for line in rendered.splitlines():
+                        if line.startswith("|"):
+                            self.assertEqual(len(line[1:-1].split("|")), 9)
+                    index.write_text(rendered, encoding="utf-8")
+                    parsed = support.parse_archive_index(workspace.memory_root)
+                    self.assertEqual(parsed, (legacy, entry))
+                    self.assertEqual(support.render_archive_index(parsed), rendered)
+
     def test_archive_index_accepts_bom_and_crlf(self) -> None:
         support = self.support()
         with tempfile.TemporaryDirectory() as temp:

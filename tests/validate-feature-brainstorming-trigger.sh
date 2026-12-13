@@ -20,8 +20,8 @@ assert_not_contains() {
   fi
 }
 
-assert_contains references/runtime.md 'Feature Spec enters Brainstorm / Clarify only when concrete feature-local scope, acceptance, or implementation-boundary uncertainty remains after loading the resolved Feature Authority, accepted Feature boundary, applicable Product Slice, and applicable ADRs.'
-assert_contains references/design.md 'A clear Feature with resolved Feature Authority, an accepted Feature boundary, applicable Product Slice/accepted ADRs, explicit scope, and measurable acceptance skips Brainstorm / Clarify.'
+assert_contains references/managed-runtime.md 'Feature Spec enters Brainstorm / Clarify only when concrete feature-local scope, acceptance, or implementation-boundary uncertainty remains after loading the resolved Feature Authority, accepted Feature boundary, applicable Product Slice, and applicable ADRs.'
+assert_contains references/managed-design.md 'A clear Feature with resolved Feature Authority, an accepted Feature boundary, applicable Product Slice/accepted ADRs, explicit scope, and measurable acceptance skips Brainstorm / Clarify.'
 assert_contains references/external-skill-adapters.md 'Feature Spec with real feature-local uncertainty'
 assert_contains references/external-skill-adapters.md 'A clear Feature does not enter Brainstorm / Clarify, does not load brainstorming merely because Feature Spec is active, and requires no Brainstorm Stage Helper Resolution.'
 assert_contains references/stage-guides.md 'When the accepted Feature boundary, applicable Product Slice/ADR Design Slices, scope, exclusions, and acceptance are already clear, skip Brainstorm / Clarify and proceed directly with Feature Spec.'

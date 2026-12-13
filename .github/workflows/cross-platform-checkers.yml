@@ -56,6 +56,24 @@ jobs:
           tests.test_memory_reconciliation_apply
           tests.test_memory_reconciliation_restore
           tests.test_lightweight_change_scan
+          tests.test_delivery_cli
+          tests.test_delivery_console
+          tests.test_delivery_guidance
+          tests.test_delivery_loop
+          tests.test_delivery_planner
+          tests.test_delivery_project
+          tests.test_delivery_store
+          tests.test_autonomous_delivery
+          tests.test_board_inventory
+          tests.test_board_memory
+          tests.test_codex_entry
+          tests.test_work
+          tests.test_work_memory
+          tests.test_goal_guidance
+          tests.test_migration
+          tests.test_codex_shortcuts
+          tests.test_loop_board
+          tests.test_manual_handoff
           -v
 
       - name: Check Feature Monthly Archive command entrypoints

@@ -20,6 +20,8 @@ Human original source materials remain byte-stable. Agent-authored `product.md` 
 
 Feature Monthly Archive preserves the stable Feature ID when a completed implementation directory moves between flat and month archive paths. Requirement `Feature Mapping`, `Implemented By`, and lifecycle-owned README/index locators may update to the Human-reviewed current path, but original human requirement source files remain byte-stable. `features/archive.md` is only a locator and never becomes requirement or implementation authority.
 
+Only the set's own `README.md` and `requirements/INDEX.md` can receive these locator edits in the requirements tree. Preserve nested README files, `sources/` and original legacy material, including relative Markdown references. Review their skipped references against the archive index.
+
 Bug relationships are optional `0..N`. Requirement artifacts continue to own product goals and Expected Behavior; Bug Records only link accepted evidence and record `Requirement Impact: none | violates-accepted-behavior | ambiguity-found | change-required`. A Bug link never rewrites a Requirement source or automatically changes Requirement or Delivery Phase lifecycle.
 
 Run Requirement Reconciliation only when current Bug/Feature verification proves the recorded delivery truth is inaccurate. Present the affected Requirement/Phase, current lifecycle evidence, proposed legal state transition, and human decision. Until the human confirms, preserve the current status. Product semantic changes use an append-only follow-up or a new/superseding Requirement Set, never an in-place source rewrite.
@@ -46,7 +48,7 @@ proposed | accepted | deferred | in-progress | partially-implemented | implement
 | `accepted` | Confirmed requirement, not yet in a feature |
 | `deferred` | Deferred future work |
 | `in-progress` | Entered an active feature |
-| `partially-implemented` | At least one Delivery Phase is implemented while another phase remains proposed, accepted, deferred, or in-progress |
+| `partially-implemented` | A verified phase or phase slice has been delivered and some agreed scope remains unimplemented |
 | `implemented` | Implemented by a feature |
 | `superseded` | Replaced by a newer requirement |
 | `rejected` | Explicitly not doing it |
@@ -221,27 +223,31 @@ Phase to feature rules:
 
 ## Delivery Phase Status Roll-up
 
-The requirement-set `Status` is derived from its Delivery Phases after each human-approved phase or Feature Mapping update. Do not set the top-level status from one feature alone.
+After each human-approved phase or Feature Mapping update, assess the requirement-set `Status` across all Delivery Phases. When no Delivery Phases exist, use the ordinary requirement lifecycle table. A single Feature cannot establish delivery of scope owned by other Features.
 
 ```text
 any phase is `implemented` and any other phase is not terminally implemented -> `partially-implemented`
 ```
 
-For roll-up, `implemented`, `superseded`, and `rejected` are terminal for the agreed requirement scope. `proposed`, `accepted`, `deferred`, and `in-progress` still represent unimplemented scope.
+Only verified delivery counts toward implementation. A `partially-implemented` phase requires fresh verification and review evidence for a delivered slice with remaining scope. Human-approved `superseded` and `rejected` phases are terminal for the agreed scope and provide no delivery evidence.
 
-Apply the first matching row:
+Use the first matching row to propose a status. Preserve an explicit whole-requirement decision before considering individual phases.
 
 | Phase State | Requirement Status |
 |---|---|
 | Requirement is superseded/rejected/reference-only as a whole | preserve that explicit terminal status |
+| Phase evidence is insufficient or contradictory | Preserve the current status and route to Requirement Reconciliation |
+| Only `rejected` or `superseded` phases remain | Preserve the current status and route to Requirement Reconciliation |
+| Any phase is `partially-implemented` | `partially-implemented` |
+| At least one phase is `implemented` and every other phase is `implemented`, `superseded`, or `rejected` | `implemented` |
+| At least one phase is `implemented` and another is `proposed`, `accepted`, `deferred`, or `in-progress` | `partially-implemented` |
 | Every phase is `proposed` | `proposed` |
 | Every phase is `deferred` | `deferred` |
-| No phase is implemented; at least one phase is `in-progress` | `in-progress` |
-| No phase is implemented; at least one phase is `accepted` | `accepted` |
-| At least one phase is `implemented`; any other phase is proposed, accepted, deferred, or in-progress | `partially-implemented` |
-| Every phase is implemented, superseded, or rejected | `implemented` |
+| No phase is implemented and at least one phase is `in-progress` | `in-progress` |
+| No phase is implemented and at least one phase is `accepted` | `accepted` |
+| Any other combination, including `proposed` with `deferred` | Preserve the current status and route to Requirement Reconciliation |
 
-When no Delivery Phases exist, use the ordinary requirement lifecycle table. Record the roll-up evidence in the requirement README and optional requirements index.
+For an unresolved roll-up, inspect the phase decisions, Feature mappings and current verification evidence first. Keep the existing status pending resolution and withhold any delivery claim. Apply lifecycle changes only after Human confirmation through Requirement Reconciliation. Record the roll-up evidence in the requirement README and optional requirements index.
 
 ## Design Readiness
 

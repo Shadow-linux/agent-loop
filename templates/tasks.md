@@ -33,6 +33,13 @@ Default Split: vertical-slice
 
 ## Stories to Tasks
 
+<!-- For checkpointed Feature Auto-Loop, keep the current row under a numbered Stage.
+Use the spec IDs in Acceptance, for example "Acceptance: AC1, AC2".
+If there is no dependency use "Depends on: none". Preserve the actual verification method below.
+For a blocked Task retain Prior Status and Blocked By. Use Unblock Route when the next step is known.
+Only for an already approved scope removal, Scope Removal may point to its notes.md#decision-id.
+Never infer an approval from a pointer or an unchecked stage barrier. -->
+
 - US1:
 
 ## Stage 1: Foundation

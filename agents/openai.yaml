@@ -1,8 +1,8 @@
 interface:
   display_name: "Agent Loop"
-  short_description: "Agent-guided single-human development loop from goal intake to verified close"
+  short_description: "Autonomous delivery for Codex with project memory and human gates"
   brand_color: "#2563EB"
-  default_prompt: "Use TDD for initial Feature and explicit Bug execution. During a bounded Review repair or clearly eligible Lightweight Change, repair first, verify fresh, and then recommend specific regression coverage. Never skip required verification or Human Gates."
+  default_prompt: "Use $agent-loop to recover the project goal, decisions, evidence and pending work. Continue within authorized scope through verification, review and handoff. Keep status requests read-only and respect Human Gates."
 
 policy:
   allow_implicit_invocation: true

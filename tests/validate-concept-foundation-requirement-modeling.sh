@@ -44,15 +44,15 @@ assert_changed() {
   fi
 }
 
-assert_contains "SKILL.md" "Concept Foundation"
-assert_contains "SKILL.md" "Requirement Product Model"
-assert_contains "references/design.md" "Concept Foundation is an internal Requirements Discussion / Requirement Product Grill method, not a canonical stage"
-assert_contains "references/runtime.md" "## Human Grill Contract"
-assert_before "references/runtime.md" "inspect available evidence" "extract candidate concepts"
-assert_before "references/runtime.md" "extract candidate concepts" "present one recommended definition"
-assert_before "references/runtime.md" "present one recommended definition" "ask exactly one downstream-blocking question"
-assert_contains "references/runtime.md" 'candidate | accepted | reopened | concept-foundation-not-needed'
-assert_contains "references/runtime.md" 'Standard `Product View Applicability` records `included | not-applicable` with evidence; do not create placeholder IDs.'
+assert_contains "references/managed-controller.md" "Concept Foundation"
+assert_contains "references/managed-controller.md" "Requirement Product Model"
+assert_contains "references/managed-design.md" "Concept Foundation is an internal Requirements Discussion / Requirement Product Grill method, not a canonical stage"
+assert_contains "references/managed-runtime.md" "## Human Grill Contract"
+assert_before "references/managed-runtime.md" "inspect available evidence" "extract candidate concepts"
+assert_before "references/managed-runtime.md" "extract candidate concepts" "present one recommended definition"
+assert_before "references/managed-runtime.md" "present one recommended definition" "ask exactly one downstream-blocking question"
+assert_contains "references/managed-runtime.md" 'candidate | accepted | reopened | concept-foundation-not-needed'
+assert_contains "references/managed-runtime.md" 'Standard `Product View Applicability` records `included | not-applicable` with evidence; do not create placeholder IDs.'
 
 assert_contains "references/requirement-product-grill.md" "## Concept Foundation"
 assert_contains "references/requirement-product-grill.md" "## Human Grill Contract"
@@ -77,9 +77,9 @@ assert_contains "templates/spec.md" "## Product Slice"
 assert_contains "references/project-decisions.md" "Effective Product Definition"
 assert_contains "references/project-decisions.md" "Product Rules use source anchors"
 
-assert_contains "templates/root-AGENTS.md" '| Product need, meaning, scope, or delivery phases are still being shaped | Requirements Discussion | `references/requirement-management.md`, `references/product-definition.md`, `references/requirement-product-grill.md` |'
-assert_contains "templates/root-AGENTS.md" "Semantic Gate"
-assert_not_contains "templates/root-AGENTS.md" "| Concept Foundation |"
+assert_contains "templates/managed-root-AGENTS.md" '| Product need, meaning, scope, or delivery phases are still being shaped | Requirements Discussion | `references/requirement-management.md`, `references/product-definition.md`, `references/requirement-product-grill.md` |'
+assert_contains "templates/managed-root-AGENTS.md" "Semantic Gate"
+assert_not_contains "templates/managed-root-AGENTS.md" "| Concept Foundation |"
 assert_not_contains "references/product-definition.md" "Product Definition Profile: complex"
 assert_not_contains "references/document-templates.md" ".agent-loop/concepts/"
 
@@ -90,7 +90,7 @@ ruby -e '
   if section.lines.any? { |line| line.strip == "Concept Foundation" || line.match?(/(?:^|→)\s*Concept Foundation\s*(?:→|$)/) }
     abort "FAIL: Concept Foundation must not be a canonical stage"
   end
-' "$root/references/runtime.md"
+' "$root/references/managed-runtime.md"
 
 if [ -e "$root/.agent-loop" ]; then
   printf 'FAIL: skill source repository must not contain target-project .agent-loop artifacts\n' >&2

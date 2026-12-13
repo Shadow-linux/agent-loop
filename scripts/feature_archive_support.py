@@ -11,8 +11,8 @@ from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timezone
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
-from typing import Literal, Mapping, Sequence
-from urllib.parse import unquote, urlsplit, urlunsplit
+from typing import Iterator, Literal, Mapping, Sequence
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
 from checker_support import (
     atomic_write_bytes,
@@ -25,6 +25,8 @@ from checker_support import (
     sha256_bytes,
     strip_code_span,
 )
+from lightweight_change_support import _mask_fenced_code
+from stage_barrier import checklist_rows
 
 
 FEATURE_ID_RE = re.compile(
@@ -44,6 +46,7 @@ ARCHIVE_COLUMNS = (
     "Last Moved At",
 )
 ARCHIVE_STATES = frozenset({"archived", "rehydrated"})
+ARCHIVE_CELL_MARKER = "<!-- agent-loop:archive-cells numeric-pipes-v1 -->"
 UTF8_BOM = b"\xef\xbb\xbf"
 MAX_MARKDOWN_BYTES = 2 * 1024 * 1024
 FINAL_REVIEW_CONTRACT_CUTOFF = date(2026, 8, 29)
@@ -337,6 +340,7 @@ def parse_archive_index(memory_root: Path) -> Sequence[ArchiveEntry]:
     if not index.is_file():
         raise ArchiveContractError("archive-index", f"not a file: {index}")
     lines = read_text(index).splitlines()
+    encoded = ARCHIVE_CELL_MARKER in lines
     header_at = None
     for position, line in enumerate(lines):
         if line.strip().startswith("|") and tuple(_split_row(line)) == ARCHIVE_COLUMNS:
@@ -359,6 +363,9 @@ def parse_archive_index(memory_root: Path) -> Sequence[ArchiveEntry]:
         cells = _split_row(line)
         if len(cells) != len(ARCHIVE_COLUMNS):
             raise ArchiveContractError("archive-index", "archive row column mismatch")
+        if encoded:
+            # Decode exactly once. Unmarked legacy tables keep literal entities.
+            cells = [c.replace("&#124;", "|").replace("&#38;#", "&#") for c in cells]
         row = dict(zip(ARCHIVE_COLUMNS, cells, strict=True))
         entry = ArchiveEntry(
             feature_id=strip_code_span(row["Feature ID"]),
@@ -393,7 +400,8 @@ def parse_archive_index(memory_root: Path) -> Sequence[ArchiveEntry]:
 
 
 def _one_line(value: str) -> str:
-    return " ".join(value.replace("|", "&#124;").split())
+    # Keep significant spaces and tabs inside summaries and filenames.
+    return " ".join(value.splitlines())
 
 
 def _locator(value: str) -> str:
@@ -404,28 +412,27 @@ def _locator(value: str) -> str:
 def render_archive_index(entries: Sequence[ArchiveEntry]) -> str:
     rows: list[str] = []
     seen: list[ArchiveEntry] = []
+    # Older readers split on every pipe. Keep their nine-column layout,
+    # including when a field contains a pipe, a backslash or an entity.
+    encoded = any("|" in text for item in entries for text in (
+        item.delivered_summary, item.source_requirements, item.applicable_decisions,
+    ))
     for entry in sorted(entries, key=lambda item: (item.month, item.feature_id)):
         _validate_entry(entry)
         seen.append(entry)
-        rows.append(
-            "| "
-            + " | ".join(
-                (
-                    entry.feature_id,
-                    entry.month,
-                    f"`{_one_line(entry.current_path)}`",
-                    entry.archive_state,
-                    _one_line(entry.closed_at),
-                    _one_line(entry.delivered_summary),
-                    _locator(entry.source_requirements),
-                    _locator(entry.applicable_decisions),
-                    _one_line(entry.last_moved_at),
-                )
-            )
-            + " |"
-        )
+        cells = [
+            entry.feature_id, entry.month, f"`{_one_line(entry.current_path)}`",
+            entry.archive_state, _one_line(entry.closed_at), _one_line(entry.delivered_summary),
+            _locator(entry.source_requirements), _locator(entry.applicable_decisions),
+            _one_line(entry.last_moved_at),
+        ]
+        if encoded:
+            cells = [c.replace("&#", "&#38;#").replace("|", "&#124;") for c in cells]
+        rows.append("| " + " | ".join(cells) + " |")
     if len({item.feature_id for item in seen}) != len(seen):
         raise ArchiveContractError("archive-index", "duplicate Feature ID while rendering")
+    if encoded:
+        rows.extend(("", ARCHIVE_CELL_MARKER))
     return ARCHIVE_TEMPLATE + (("\n".join(rows) + "\n") if rows else "")
 
 
@@ -549,6 +556,76 @@ def _concrete_summary(value: str) -> bool:
     return not re.search(r"<[^>]+>", cleaned)
 
 
+def _visible_records(text: str) -> str:
+    return re.sub(r"<!--.*?(?:-->|\Z)", "", _mask_fenced_code(text), flags=re.S)
+
+
+def _current_close_notes(notes: str) -> str:
+    """Select one close round. An unmarked duplicate never supersedes prior evidence."""
+    def field(body: str, name: str) -> str:
+        values = re.findall(rf"(?mi)^[ \t]*(?:[-*+] )?{name}:[ \t]*(.*)$", body)
+        return strip_code_span(values[0]) if len(values) == 1 else ""
+
+    def day(value: str) -> str:
+        try:
+            return value if date.fromisoformat(value).isoformat() == value else ""
+        except ValueError:
+            return ""
+
+    notes = _visible_records(notes)
+    headings = list(re.finditer(r"(?m)^ {0,3}#{1,2}[ \t]+(.+)$", notes))
+    start = 0
+    closed = reopened = ""
+    seen = set()
+    for i, heading in enumerate(headings):
+        name = heading[1].strip()
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(notes)
+        body = notes[heading.end():end]
+        if name == "Follow-up Intake" and closed and field(body, "Flow-back Decision") == "flow-back":
+            reopened = day(field(body, "Date"))
+            decision = field(body, "Human Decision")
+            if reopened < closed or not _concrete_summary(decision) or decision.casefold() in {
+                "pending", "declined", "rejected", "defer", "no",
+            }:
+                return ""
+            # Earlier evidence stays in the file but cannot close the reopened Feature.
+            start = heading.start()
+            closed = ""
+            seen.clear()
+        elif name in {"Close Record", "Final Review", "Feature Completion Check", "Archive Readiness"}:
+            if name in seen:
+                return ""
+            seen.add(name)
+            if name == "Close Record":
+                closed = day(field(body, "Closed At"))
+                if not closed or closed < reopened:
+                    return ""
+                if reopened and field(body, "Human Decision") not in {"confirmed", "confirmed-by-human"}:
+                    return ""
+    return notes[start:]
+
+
+def _archive_tasks_complete(tasks: str) -> bool:
+    """The ledger's top-level Status describes the document, never a task."""
+    tasks = _visible_records(tasks)
+    rows = checklist_rows(tasks)
+    if not rows:
+        # Older ledgers used a list of statuses without numbered checklist rows.
+        live = re.split(r"(?im)^ {0,3}#{1,2}[ \t]+(?:Task )?History\b", tasks, maxsplit=1)[0]
+        states = re.findall(r"(?im)^[ \t]*[-*+][ \t]+Status:[ \t]*(.*)$", live)
+        return bool(states) and all(strip_code_span(s) in {"done", "skipped"} for s in states)
+    seen = set()
+    for checked, key, _, _, fields in rows:
+        states = re.findall(r"(?im)^[ \t]+(?:[-*+] )?Status:[ \t]*(.*)$", "\n".join(fields))
+        if key in seen or len(states) != 1:
+            return False
+        seen.add(key)
+        state = strip_code_span(states[0])
+        if state != "skipped" and (state != "done" or checked == " "):
+            return False
+    return True
+
+
 def _readiness_values(notes: str) -> dict[str, str]:
     body = optional_section(notes, "Archive Readiness")
     if body is None:
@@ -640,6 +717,59 @@ def _current_final_review_blockers(notes: str) -> list[str]:
     return blockers
 
 
+def _archive_locators(spec: str) -> tuple[str, str]:
+    """Index declared locators only, never examples or stale context snapshots."""
+    visible = _visible_records(spec)
+    header = re.split(r"(?m)^ {0,3}##[ \t]+", visible, maxsplit=1)[0]
+    product = optional_section(visible, "Product Requirement Source") or ""
+    sources, decisions = [], []
+    fields = {
+        "source requirements": sources, "requirement set": sources,
+        "effective product definition": sources, "effective concept foundation": sources,
+        "applicable decisions": decisions,
+    }
+    listing = None
+    for line in (header + "\n## Product Requirement Source\n" + product).splitlines():
+        bullet = re.match(r"^\s*[-*+][ \t]+(.*)$", line)
+        value = (bullet[1] if bullet else line).strip()
+        field = re.fullmatch(r"([A-Za-z][\w -]*):(?:[ \t]+(.*))?", value)
+        if field:
+            name = field[1].strip().casefold()
+            if not (bullet and ((listing is sources and name in {"requirement", "prototype"})
+                                or (listing is decisions and name in {"decision", "adr"}))):
+                listing = fields.get(name)
+            value = field[2] or ""
+        elif not bullet:
+            listing = None
+        value = strip_code_span(value)
+        if listing is not None and value.casefold() not in {"", "none", "n/a", "not-applicable"}:
+            listing.append(value)
+        if field and field[1].strip().casefold() in fields and value:
+            listing = None
+    # The Feature template also lists decisions independently of product
+    # authority. Index explicit document links or ADR IDs, never the prose.
+    section = optional_section(visible, "Applicable Decisions") or ""
+    for line in section.splitlines():
+        if re.match(r"^ {0,3}#{1,6}[ \t]+", line):
+            break
+        item = re.match(r"^ {0,3}[-*+][ \t]+(.+)$", line)
+        if not item:
+            continue
+        value = re.sub(r"^(?:ADR|Decision):[ \t]*", "", item[1].strip(), flags=re.I)
+        # Use the same destination as the move plan, without a link title.
+        if LINK_OPEN_RE.match(value):
+            target = next(_markdown_targets(value), None)
+            if target is None:
+                continue
+            locator = value[target[0]:target[1]].strip("<>")
+        else:
+            code = re.match(r"^`([^`]+)`", value)
+            locator = code[1].strip("<>") if code else re.split(r"[\s:：,，]", value, maxsplit=1)[0]
+        if re.fullmatch(r".+\.md(?:[?#]\S*)?|ADR-[A-Z0-9-]+", locator, re.I):
+            decisions.append(locator)
+    return ", ".join(dict.fromkeys(sources)) or "none", ", ".join(dict.fromkeys(decisions)) or "none"
+
+
 def inspect_feature(
     memory_root: Path, feature_id: str, as_of: date
 ) -> ArchiveCandidate:
@@ -647,6 +777,7 @@ def inspect_feature(
     location = resolve_feature_location(memory_root, feature_id)
     root = memory_root / PurePosixPath(location.relative_path)
     spec = _read_optional(root / "spec.md")
+    sources, decisions = _archive_locators(spec)
     tasks = _read_optional(root / "tasks.md")
     notes = _read_optional(root / "notes.md")
     project = _read_optional(memory_root / "project.md")
@@ -661,12 +792,15 @@ def inspect_feature(
     if month == as_of.strftime("%Y-%m"):
         blockers.append("current-month")
 
+    created_value = (metadata(notes, "Created") or metadata(spec, "Created") or "").strip()
+    current_review_record = (
+        optional_section(notes, "Final Review") is not None
+        or optional_section(notes, "Task Completion Reviews") is not None
+    )
+    notes = _current_close_notes(notes)
     close_record = optional_section(notes, "Close Record")
     close_at = metadata(close_record or "", "Closed At") or ""
-    task_statuses = re.findall(r"(?mi)^\s*-?\s*Status\s*:\s*([^\n]+)", tasks)
-    task_complete = bool(task_statuses) and all(
-        status.strip() in {"done", "skipped"} for status in task_statuses
-    )
+    task_complete = _archive_tasks_complete(tasks)
     readiness = _readiness_values(notes)
     if not readiness:
         blockers.append("missing-archive-readiness")
@@ -687,11 +821,6 @@ def inspect_feature(
 
     final_review = readiness.get("Final Review", "")
     legacy_close_review = readiness.get("Feature Close Review", "")
-    current_review_record = (
-        optional_section(notes, "Final Review") is not None
-        or optional_section(notes, "Task Completion Reviews") is not None
-    )
-    created_value = (metadata(notes, "Created") or metadata(spec, "Created") or "").strip()
     try:
         created_at = date.fromisoformat(created_value)
     except ValueError:
@@ -763,12 +892,8 @@ def inspect_feature(
         close_evidence="complete" if close_complete else "incomplete",
         open_follow_up=open_follow_up,
         delivered_summary=delivered_summary,
-        source_requirements=strip_code_span(
-            metadata(spec, "Source Requirements") or "none"
-        ),
-        applicable_decisions=strip_code_span(
-            metadata(spec, "Applicable Decisions") or "none"
-        ),
+        source_requirements=sources,
+        applicable_decisions=decisions,
         blockers=tuple(sorted(set(blockers))),
     )
 
@@ -952,9 +1077,11 @@ def _preserved_reference_class(relative: str) -> str | None:
     if "requirements" in parts:
         requirement_at = parts.index("requirements")
         tail = parts[requirement_at + 1 :]
-        if tail and not (
-            len(tail) == 1 and tail[0] == "INDEX.md"
-        ) and PurePosixPath(relative).name != "README.md":
+        # Only the lifecycle index and the set's own README may move
+        # locators. A README below sources/ is still a human original.
+        if tail != ("INDEX.md",) and not (
+            len(tail) == 2 and tail[1] == "README.md" and tail[0] not in {"sources", "visuals"}
+        ):
             return "immutable-requirement-source"
     if len(parts) >= 2 and parts[0] == "docs" and parts[1] in {
         "proposal",
@@ -964,83 +1091,95 @@ def _preserved_reference_class(relative: str) -> str | None:
     return None
 
 
-LINK_TARGET_RE = re.compile(
-    r"!?\[[^\]]*\]\(\s*(?P<inline><[^>]+>|[^\s)]+)|"
-    r"^\s*\[[^\]]+\]:\s*(?P<definition><[^>]+>|\S+)",
-    re.MULTILINE,
+LINK_OPEN_RE = re.compile(
+    r"(?P<inline>!?\[(?:\\[^\r\n]|[^\[\]\\\r\n])*\]\(\s*)|"
+    r"^[ \t]*\[[^\]\r\n]+\]:\s*", re.MULTILINE,
 )
+ANGLE_DESTINATION_RE = re.compile(r"<[^>\r\n]+>")
+
+
+def _markdown_targets(content: str) -> Iterator[tuple[int, int]]:
+    """Yield exact destination spans for both planning and applying edits."""
+    cursor = 0
+    while opening := LINK_OPEN_RE.search(content, cursor):
+        start = cursor = opening.end()
+        if content.startswith("<", start):
+            wrapped = ANGLE_DESTINATION_RE.match(content, start)
+            if not wrapped:
+                continue
+            cursor = wrapped.end()
+        else:
+            # A ')' closes the inline link only at depth zero. Keeping the
+            # whole URL together also protects paths in an external query.
+            depth = 0
+            while cursor < len(content) and not content[cursor].isspace():
+                char = content[cursor]
+                if char == "\\" and content[cursor + 1:cursor + 2] in ("(", ")", "\\"):
+                    cursor += 2
+                    continue
+                if opening["inline"]:
+                    if char == "(":
+                        depth += 1
+                    elif char == ")":
+                        if not depth:
+                            break
+                        depth -= 1
+                cursor += 1
+        if cursor > start:
+            yield start, cursor
 
 
 def _relative_link_replacements(
-    project_root: Path, file: Path, move: Move, content: str
+    project_root: Path, memory_root: Path, file: Path, moves: Sequence[Move], content: str
 ) -> tuple[list[tuple[str, str]], list[SkippedReference]]:
-    source_root = project_root / PurePosixPath(move.source)
-    target_root = project_root / PurePosixPath(move.target)
-    try:
-        within = file.relative_to(source_root)
-        file_moves = True
-    except ValueError:
-        within = None
-        file_moves = False
-    target_file = target_root / within if within is not None else file
+    """Resolve both endpoints from the original tree into the same final tree."""
+    if not moves:
+        return [], []
+    relative = file.relative_to(project_root).as_posix()
+    target_file = project_root / PurePosixPath(_mapped_after_moves(relative, moves))
     replacements: list[tuple[str, str]] = []
     skipped: list[SkippedReference] = []
-    for match in LINK_TARGET_RE.finditer(content):
-        raw = match.group("inline") or match.group("definition") or ""
+    for start, end in _markdown_targets(content):
+        raw = content[start:end]
         wrapped = raw.startswith("<") and raw.endswith(">")
         target = raw[1:-1] if wrapped else raw
-        parsed = urlsplit(target)
-        if parsed.scheme in {"http", "https", "mailto"} or parsed.netloc:
-            continue
-        if not parsed.path or (not parsed.path and parsed.fragment):
-            continue
-        decoded = unquote(parsed.path)
-        resolved = (file.parent / decoded).resolve()
         try:
-            resolved.relative_to(project_root.resolve())
-        except ValueError:
-            skipped.append(
-                SkippedReference(
-                    file.relative_to(project_root).as_posix(),
-                    "unsupported",
-                    target,
-                    "relative Markdown link escapes project root",
-                )
-            )
+            parsed = urlsplit(target)
+            if parsed.scheme or parsed.netloc or not parsed.path or parsed.path.startswith("/"):
+                continue
+            decoded = unquote(re.sub(r"\\([()])", r"\1", parsed.path))
+            if "\x00" in decoded:
+                raise ValueError("invalid path")
+            original = Path(os.path.normpath(file.parent / decoded))
+            path = original.relative_to(project_root)
+        except (OSError, ValueError):
+            skipped.append(SkippedReference(
+                relative, "unsupported", target, "invalid relative Markdown link or path escapes project root"
+            ))
             continue
-        try:
-            target_within_source = resolved.relative_to(source_root.resolve())
-            target_is_in_source = True
-        except ValueError:
-            target_within_source = None
-            target_is_in_source = False
-        if not resolved.exists() and (file_moves or target_is_in_source):
-            skipped.append(
-                SkippedReference(
-                    file.relative_to(project_root).as_posix(),
-                    "unsupported",
-                    target,
-                    "broken cross-boundary Markdown link target does not exist",
-                )
-            )
+        final = project_root / PurePosixPath(_mapped_after_moves(path.as_posix(), moves))
+        if target_file == file and final == original:
             continue
-        if not resolved.exists():
+        # The verified memory root can be an internal alias. Keep that logical path.
+        parents = (project_root.joinpath(*path.parts[:i]) for i in range(1, len(path.parts) + 1))
+        if any(p != memory_root and p.is_symlink() for p in parents):
+            skipped.append(SkippedReference(
+                relative, "unsupported", target, "relative Markdown link crosses a symlink"
+            ))
             continue
-        if file_moves and target_is_in_source:
+        if not original.exists():
+            skipped.append(SkippedReference(
+                relative, "unsupported", target, "broken cross-boundary Markdown link target does not exist"
+            ))
             continue
-        if not file_moves and not target_is_in_source:
+        new_path = os.path.relpath(final, target_file.parent).replace(os.sep, "/")
+        if new_path == os.path.normpath(decoded).replace(os.sep, "/"):
             continue
-        destination = (
-            target_root / target_within_source
-            if target_is_in_source and target_within_source is not None
-            else resolved
-        )
-        relative_target = os.path.relpath(destination, target_file.parent).replace(
-            os.sep, "/"
-        )
-        rebuilt = urlunsplit(
-            ("", "", relative_target, parsed.query, parsed.fragment)
-        )
+        if decoded.endswith("/") and not new_path.endswith("/"):
+            new_path += "/"
+        # Keep encoded filename delimiters out of the query and fragment.
+        new_path = quote(new_path, safe="/:@!$&'*+,-.;=~" + (" ()" if wrapped else ""))
+        rebuilt = urlunsplit(("", "", new_path, parsed.query, parsed.fragment))
         if wrapped:
             rebuilt = f"<{rebuilt}>"
         if rebuilt != raw:
@@ -1048,9 +1187,77 @@ def _relative_link_replacements(
     return replacements, skipped
 
 
+AUTHORITY_VALUES_RE = re.compile(
+    r"^[ \t]*(?:-[ \t]*)?(?P<name>Primary Authority Reference|Supporting Authority References)"
+    r"[ \t]*:(?P<values>[^\r\n]*)", re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _local_path_update(text: str, old: str, new: str) -> tuple[str, int]:
+    """Match a standalone project path, never a substring of another locator."""
+    if old not in text.replace("\\", "/"):
+        return text, 0
+    # Consume complete external locators first, including a local-looking
+    # path inside their query or fragment. Allow an explicit ./ at the root.
+    prefix = r"[/\\]".join(re.escape(part) for part in old.split("/"))
+    tokens = re.compile(
+        r"""(?<![A-Za-z0-9+.-])(?:[A-Za-z][A-Za-z0-9+.-]*:|//)[^\s`"<>|]+|"""
+        r"""(?<![^\s`'"|<\[({“‘（【：、，])(?P<root>(?:\.[/\\])*)(?P<path>""" + prefix + ")"
+    )
+    count = 0
+
+    def replace_local(match: re.Match[str]) -> str:
+        nonlocal count
+        if match["root"] is None:
+            return match[0]
+        count += 1
+        updated = new.replace("/", "\\") if "/" not in match["path"] else new
+        return match["root"] + updated
+
+    # Apply the same field boundaries as feature_authority_support. Only
+    # Supporting Authority References treats semicolons as separators.
+    chunks = []
+    offset = 0
+    for field in AUTHORITY_VALUES_RE.finditer(text):
+        chunks.append(tokens.sub(replace_local, text[offset:field.start("values")]))
+        values = field["values"]
+        items = values.split(";") if field["name"].casefold().startswith("supporting") else [values]
+        chunks.append(";".join(tokens.sub(replace_local, item) for item in items))
+        offset = field.end()
+    chunks.append(tokens.sub(replace_local, text[offset:]))
+    return "".join(chunks), count
+
+
+def _reference_update(
+    original: str, current: str, kind: str, old: str, new: str
+) -> tuple[str, int]:
+    """Never replace a URL substring or retarget an already rewritten link."""
+    count = 0
+    chunks = []
+    offset = 0
+    initial = _markdown_targets(original)
+    for (left, right), (start, end) in zip(initial, _markdown_targets(current), strict=True):
+        text = current[offset:start]
+        link = current[start:end]
+        if kind == "literal-path":
+            text, changed = _local_path_update(text, old, new)
+            count += changed
+        elif original[left:right] == old and link == old:
+            count += 1
+            link = new
+        chunks.extend((text, link))
+        offset = end
+    text = current[offset:]
+    if kind == "literal-path":
+        text, changed = _local_path_update(text, old, new)
+        count += changed
+    chunks.append(text)
+    return "".join(chunks), count
+
+
 def _discover_reference_impact(
     project_root: Path, moves: Sequence[Move], memory_root: Path
-) -> tuple[Sequence[ReferenceEdit], Sequence[SkippedReference]]:
+) -> tuple[Sequence[ReferenceEdit], Sequence[SkippedReference], dict[str, tuple[str, str]]]:
     planned: dict[str, list[tuple[str, str, str]]] = {}
     markdown_files, symlink_findings = _markdown_files(project_root, memory_root)
     skipped: list[SkippedReference] = list(symlink_findings)
@@ -1084,60 +1291,44 @@ def _discover_reference_impact(
             )
             continue
         preserved = _preserved_reference_class(relative)
+        links, findings = _relative_link_replacements(project_root, memory_root, path, moves, content)
+        skipped.extend(findings)
+        if preserved:
+            references = [move.source for move in moves if move.source in content]
+            references.extend(old for old, _ in links)
+            for value in references:
+                skipped.append(SkippedReference(
+                    relative, preserved, value, "preserved source or historical evidence retains the original path"
+                ))
+            continue
+        for old, new in links:
+            planned.setdefault(relative, []).append(("relative-link", old, new))
+        normalized = content.replace("\\", "/")
         for move in moves:
+            if move.source not in normalized:
+                continue
             old_prefix = move.source.rstrip("/") + "/"
             new_prefix = move.target.rstrip("/") + "/"
-            if move.source not in content:
-                link_replacements, link_skipped = _relative_link_replacements(
-                    project_root, path, move, content
-                )
-                skipped.extend(link_skipped)
-                for old, new in link_replacements:
-                    planned.setdefault(relative, []).append(
-                        ("relative-link", old, new)
-                    )
-                continue
-            if preserved:
-                skipped.append(
-                    SkippedReference(
-                        relative,
-                        preserved,
-                        move.source,
-                        "preserved source or historical evidence retains the original path",
-                    )
-                )
-                continue
-            if old_prefix in content:
-                planned.setdefault(relative, []).append(
-                    ("literal-path", old_prefix, new_prefix)
-                )
-            remaining = content.replace(old_prefix, "")
-            if move.source in remaining:
-                skipped.append(
-                    SkippedReference(
-                        relative,
-                        "unsupported",
-                        move.source,
-                        "old feature path appears in an unsupported or ambiguous form",
-                    )
-                )
-            link_replacements, link_skipped = _relative_link_replacements(
-                project_root, path, move, content
-            )
-            skipped.extend(link_skipped)
-            for old, new in link_replacements:
-                planned.setdefault(relative, []).append(("relative-link", old, new))
+            if old_prefix in normalized:
+                planned.setdefault(relative, []).append(("literal-path", old_prefix, new_prefix))
+            if move.source in normalized.replace(old_prefix, ""):
+                skipped.append(SkippedReference(
+                    relative, "unsupported", move.source,
+                    "old feature path appears in an unsupported or ambiguous form",
+                ))
 
     edits: list[ReferenceEdit] = []
+    locators = {}
     for relative, replacements in sorted(planned.items()):
         path = project_root / PurePosixPath(relative)
         current, has_bom = _read_utf8_preserving(path)
+        original = current
         for kind, old, new in sorted(set(replacements)):
-            occurrences = current.count(old)
+            updated, occurrences = _reference_update(original, current, kind, old, new)
             if not occurrences:
                 continue
             before = _encode_utf8_preserving(current, has_bom)
-            current = current.replace(old, new)
+            current = updated
             after = _encode_utf8_preserving(current, has_bom)
             edits.append(
                 ReferenceEdit(
@@ -1150,6 +1341,10 @@ def _discover_reference_impact(
                     after_sha256=sha256_bytes(after),
                 )
             )
+        if path.name == "spec.md" and current != original:
+            # Project the exact planned text without writing the source.
+            final = _mapped_after_moves(relative, moves)
+            locators[final] = _archive_locators(current.replace("\r\n", "\n").replace("\r", "\n"))
     unique_skipped = {
         (item.path, item.classification, item.matched_value, item.reason): item
         for item in skipped
@@ -1157,13 +1352,14 @@ def _discover_reference_impact(
     return (
         tuple(sorted(edits, key=lambda item: (item.path, item.kind, item.old, item.new))),
         tuple(unique_skipped[key] for key in sorted(unique_skipped)),
+        locators,
     )
 
 
 def discover_reference_impacts(
     project_root: Path, moves: Sequence[Move]
 ) -> Sequence[ReferenceEdit]:
-    edits, _ = _discover_reference_impact(
+    edits, _, _ = _discover_reference_impact(
         project_root, moves, discover_memory_root(project_root)
     )
     return edits
@@ -1182,7 +1378,7 @@ def _candidate_closed_at(memory_root: Path, candidate: ArchiveCandidate) -> str:
     notes = _read_optional(
         memory_root / PurePosixPath(candidate.current_path) / "notes.md"
     )
-    return _readiness_values(notes).get("Closed At", "")
+    return _readiness_values(_current_close_notes(notes)).get("Closed At", "")
 
 
 def _snapshot_plan_inputs(
@@ -1326,9 +1522,14 @@ def build_archive_plan(
             last_moved_at=as_of.isoformat(),
         )
 
-    reference_edits, skipped_references = _discover_reference_impact(
+    reference_edits, skipped_references, locators = _discover_reference_impact(
         project_root, moves, memory_root
     )
+    for key, entry in entries_by_id.items():
+        spec = f"{memory_prefix}/{_memory_relative_from_current_path(entry.current_path)}/spec.md"
+        if spec in locators:
+            sources, decisions = locators[spec]
+            entries_by_id[key] = replace(entry, source_requirements=sources, applicable_decisions=decisions)
     snapshots = _snapshot_plan_inputs(
         project_root,
         memory_root,
@@ -2000,20 +2201,23 @@ def apply_archive_plan(
         )
         record_mutation("archive-index", path=index_relative)
 
+        original_path = None
         for edit in plan.reference_edits:
             mapped = _mapped_after_moves(edit.path, plan.moves)
             target = _confined_path(project_root, mapped)
             current, has_bom = _read_utf8_preserving(target)
+            if edit.path != original_path:
+                original_path, original = edit.path, current
             current_bytes = _encode_utf8_preserving(current, has_bom)
             if sha256_bytes(current_bytes) != edit.before_sha256:
                 raise ArchiveContractError(
                     "stale-plan", f"reference changed before apply: {edit.path}"
                 )
-            if current.count(edit.old) != edit.occurrences:
+            updated, occurrences = _reference_update(original, current, edit.kind, edit.old, edit.new)
+            if occurrences != edit.occurrences:
                 raise ArchiveContractError(
                     "stale-plan", f"reference occurrence drift: {edit.path}"
                 )
-            updated = current.replace(edit.old, edit.new)
             updated_bytes = _encode_utf8_preserving(updated, has_bom)
             if sha256_bytes(updated_bytes) != edit.after_sha256:
                 raise ArchiveContractError(

@@ -1,10 +1,12 @@
 # Project-Local Skills
 
-Use this reference when a downstream project needs to create, update, discover, load, disable, deprecate, or execute a project-specific skill under `.agent-loop/skills/`.
+Use this reference when a downstream project needs to create, update, discover, load, disable, deprecate, or execute a project-specific skill under `<memory-root>/skills/`.
 
 Project-Local Skills are durable project capabilities. They are not Agent Loop source-package subskills, global personal skills, ordinary root guidance, or feature artifacts.
 
 ## Canonical Layout
+
+Resolve `<memory-root>` before discovery or Gate 1. Use the project's single accepted logical root throughout the Candidate, files, INDEX, validation manifest, re-entry and updates. The default layout below uses `.agent-loop/`. An accepted legacy project uses `agent-loop/skills/INDEX.md` and `agent-loop/skills/<skill-name>/`. Never create a second root, mirror the files or migrate as a side effect. If both roots exist, stop for Recovery.
 
 ```text
 .agent-loop/
@@ -20,7 +22,7 @@ Project-Local Skills are durable project capabilities. They are not Agent Loop s
       templates/          optional
 ```
 
-Do not create an empty `.agent-loop/skills/` during Init Project or Project Entry. Create it only after Gate 1 confirms a concrete Project Skill Candidate.
+Do not create an empty `<memory-root>/skills/` during Init Project or Project Entry. Create it only after Gate 1 confirms a concrete Project Skill Candidate.
 
 The source repository contains templates only. Never create a target-project `.agent-loop/skills/` tree inside the Agent Loop skill source repository.
 
@@ -61,13 +63,13 @@ The Candidate must state:
 | Load Policy | `bootstrap` or `on-demand` with reason |
 | Risks | permissions, destructive actions, secrets, environment assumptions |
 | Verification | RED/GREEN/REFACTOR and forward-test plan |
-| File Tree | exact `.agent-loop/skills/<skill-name>/` output |
+| File Tree | exact `<memory-root>/skills/<skill-name>/` output |
 
 When pressure testing will use subagents, the Candidate must satisfy Agent-Owned Subagent Delegation rather than replace it: list bounded independent scenario lanes, one brief/role per agent, inherited Gate 1 write scope or read-only boundary, allowed writes, forbidden actions, expiry, stop conditions, and main-agent review responsibility. Dispatch adds no Human Gate, but it cannot widen the Candidate or Gate 1 authority and cannot authorize operational use of the finished skill. After Gate 1 creates `validation.md`, persist useful briefs and exact returns/rationalizations there instead of creating a feature or `handoffs/` directory.
 
 ## Gate 1: Create Project Skill
 
-Before creating `.agent-loop/skills/`, `INDEX.md`, or a new `<skill-name>/`, present the Candidate and exact file tree through a Human Review Summary and obtain explicit confirmation.
+Before creating `<memory-root>/skills/`, `INDEX.md`, or a new `<skill-name>/`, present the Candidate and exact file tree through a Human Review Summary and obtain explicit confirmation.
 
 Material updates to an `active` skill reuse Gate 1. Material means a change to triggers, workflow, output contract, dangerous actions, dependencies, permissions, external effects, or verification obligations.
 
@@ -89,10 +91,10 @@ Resolve all available authoring helpers before stage actions:
 
 Agent Loop remains the controller. Helper default paths are overridden.
 
-Always write to:
+Write under the approved logical root at this path.
 
 ```text
-<target-project>/.agent-loop/skills/<skill-name>/
+<target-project>/<memory-root>/skills/<skill-name>/
 ```
 
 Do not default to:
@@ -123,6 +125,8 @@ When `writing-skills` is loaded and subagents are available, use isolated subage
 
 Create the minimum skill content and resources that close observed failures. Keep the `SKILL.md` frontmatter to supported fields and use a trigger-focused description.
 
+Use `templates/project-skills/SKILL.template.md` as the source and write `SKILL.md` only inside the approved project skill. Never install the placeholder as a discoverable skill.
+
 ### REFACTOR
 
 Run the same scenarios with the proposed skill, capture new loopholes, patch the skill, and re-run until the agent follows the intended behavior under pressure.
@@ -146,7 +150,7 @@ proposed | active | disabled | deprecated
 
 ## INDEX.md
 
-`.agent-loop/skills/INDEX.md` is the lifecycle and discovery index. It does not duplicate skill bodies.
+`<memory-root>/skills/INDEX.md` is the lifecycle and discovery index. It does not duplicate skill bodies.
 
 Each entry records:
 
@@ -167,7 +171,7 @@ During Post-Merge Memory Reconciliation, treat each active Project Skill row, in
 
 During Project Entry, Resume, Re-Adopt, context-compaction recovery, long-running-session recovery, and controller re-entry:
 
-1. Check whether `.agent-loop/skills/INDEX.md` exists.
+1. Check whether `<memory-root>/skills/INDEX.md` exists.
 2. Read INDEX metadata only.
 3. Verify referenced `active` skill paths exist and the current exact INDEX row plus instruction-bearing/executable files match the validation manifest before reliance.
 4. Load `bootstrap` skill bodies once for the current invocation context when needed.
@@ -187,7 +191,7 @@ After the Agent Loop controller and reliable memory root are established, run Pr
 
 Use progressive discovery:
 
-1. Inspect `.agent-loop/skills/INDEX.md` metadata when present.
+1. Inspect `<memory-root>/skills/INDEX.md` metadata when present.
 2. Match only `active` rows by the current intent, stage, task context, Triggers, and Scope.
 3. For a matched candidate, verify the exact INDEX row, target path, validation evidence, instruction-bearing/executable files, and SHA-256 Validated Content Manifest.
 4. Load only the matched Skill body and the resources needed for the current invocation summary.

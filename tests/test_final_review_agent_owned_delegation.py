@@ -208,7 +208,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             self.assertIn(required, final_section)
 
     def test_canonical_flow_removes_standalone_review_and_dispatch_stage(self) -> None:
-        runtime = read("references/runtime.md")
+        runtime = read("references/managed-runtime.md")
         order = active_stage_order(runtime)
         self.assertNotIn("\nSubagent Execution If Approved\n", order)
         self.assertNotIn("\nReview\n", order)
@@ -247,7 +247,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             )
 
     def test_task_completion_review_is_inline_and_blocks_done_when_incomplete(self) -> None:
-        runtime = read("references/runtime.md")
+        runtime = read("references/managed-runtime.md")
         checklist = read("references/workflow-checklists.md")
         assert_task_review_contract(self, runtime)
         assert_task_review_contract(self, checklist)
@@ -302,7 +302,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
     def test_final_review_and_completion_require_current_task_review_pointers(self) -> None:
         stage_guides = read("references/stage-guides.md")
         completion = read("references/feature-completion-check.md")
-        runtime = read("references/runtime.md")
+        runtime = read("references/managed-runtime.md")
         combined = "\n".join((stage_guides, completion, runtime))
         assert_task_review_currentness_contract(self, combined)
         completion_gate = h2_section(runtime, "Completion Gate")
@@ -329,7 +329,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             )
 
     def test_task_auto_run_last_task_has_one_deterministic_terminal_route(self) -> None:
-        runtime = read("references/runtime.md")
+        runtime = read("references/managed-runtime.md")
         stage_guides = read("references/stage-guides.md")
         checklist = read("references/workflow-checklists.md")
         combined = "\n".join((runtime, stage_guides, checklist))
@@ -345,7 +345,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
 
     def test_task_auto_run_routes_non_verification_prerequisites_to_their_owner(self) -> None:
         runtime = bounded(
-            read("references/runtime.md"),
+            read("references/managed-runtime.md"),
             "Task Auto-Run means:",
             "## Task Done Gate",
         )
@@ -515,8 +515,8 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             read(path)
             for path in (
                 "Usage.md",
-                "references/runtime.md",
-                "references/design.md",
+                "references/managed-runtime.md",
+                "references/managed-design.md",
                 "references/workflow-checklists.md",
                 "references/validation-scenarios.md",
                 "references/project-entry-scan.md",
@@ -562,8 +562,8 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             read("references/stage-guides.md"), "Task Done Gate And Final Review"
         )
         adapter = h2_section(read("references/external-skill-adapters.md"), "Subagent Adapter")
-        runtime = read("references/runtime.md")
-        design = read("references/design.md")
+        runtime = read("references/managed-runtime.md")
+        design = read("references/managed-design.md")
         combined = "\n".join((stage_guides, adapter, runtime, design))
         for required in (
             "failed runtime dispatch enters Diagnose Failure",
@@ -592,7 +592,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             self.assertIn(required, design)
 
     def test_read_only_reviewer_returns_helper_resolution_before_review(self) -> None:
-        skill = read("SKILL.md")
+        skill = read("references/managed-controller.md")
         routing = read("references/skill-routing.md")
         adapter = read("references/external-skill-adapters.md")
         guide = read("references/stage-guides.md")
@@ -608,7 +608,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
             "persists that returned evidence before validating findings",
         ):
             self.assertIn(required, combined)
-        runtime = read("references/runtime.md")
+        runtime = read("references/managed-runtime.md")
         assert_ordered(
             self,
             runtime,
@@ -654,7 +654,7 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
     def test_one_session_subagent_handoff_is_response_local_by_default(self) -> None:
         active = "\n".join(
             (
-                read("SKILL.md"),
+                read("references/managed-controller.md"),
                 read("references/artifact-rules.md"),
                 read("references/external-skill-adapters.md"),
                 read("references/skill-routing.md"),
@@ -764,8 +764,8 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
         self.assertIn("Phase 2 remains pending", completion_boundary)
 
     def test_root_projection_keeps_human_close_and_removes_duplicate_review(self) -> None:
-        root = read("templates/root-AGENTS.md")
-        runtime = read("references/runtime.md")
+        root = read("templates/managed-root-AGENTS.md")
+        runtime = read("references/managed-runtime.md")
         self.assertIn("Task Completion Review", root)
         self.assertIn("Final Review", root)
         self.assertIn("Human Close Gate", root)
@@ -776,8 +776,8 @@ class FinalReviewAndAgentOwnedDelegationTests(unittest.TestCase):
         self.assertNotIn("Subagent Execution If Approved", root)
 
     def test_no_new_stage_status_checker_or_default_review_directory(self) -> None:
-        runtime = read("references/runtime.md")
-        design = read("references/design.md")
+        runtime = read("references/managed-runtime.md")
+        design = read("references/managed-design.md")
         combined = runtime + "\n" + design
         for required in (
             "does not add a canonical stage",

@@ -45,8 +45,8 @@ for file in \
   assert_contains "$file" 'bugs/YYYY-MM-DD-<bug-slug>/'
   assert_not_contains "$file" 'bugs/<bug-id>/'
 done
-assert_contains SKILL.md 'YYYY-MM-DD-<bug-slug>/'
-assert_not_contains SKILL.md 'bugs/<bug-id>/'
+assert_contains references/managed-controller.md 'YYYY-MM-DD-<bug-slug>/'
+assert_not_contains references/managed-controller.md 'bugs/<bug-id>/'
 assert_contains README.md 'YYYY-MM-DD-<bug-slug>/'
 assert_not_contains README.md '<bug-id>/'
 
@@ -63,7 +63,7 @@ for text in \
   assert_contains references/bug-management.md "$text"
 done
 
-for file in SKILL.md references/runtime.md references/design.md references/feature-follow-up.md references/stage-guides.md references/workflow-checklists.md; do
+for file in references/managed-controller.md references/managed-runtime.md references/managed-design.md references/feature-follow-up.md references/stage-guides.md references/workflow-checklists.md; do
   assert_contains "$file" 'Bug Management'
 done
 
@@ -84,9 +84,9 @@ assert_contains templates/requirement-set-README.md 'Related Bugs:'
 assert_contains references/feature-completion-check.md 'Bug Close Decision'
 assert_contains references/human-review-summary.md '### Bug Triage And Resolution Path Review'
 assert_contains references/human-review-summary.md '### Bug Verification And Close Review'
-assert_contains SKILL.md 'an `in-progress` Bug does not use `flow-back | linked-feature | maintenance-fix` or lacks one Human-confirmed Fix Feature Target'
-assert_contains SKILL.md 'Before creating, updating, or reopening a stable Bug Record, scan all Bug Index metadata for duplicate/reopen identity, then scan the default 90-day Feature metadata window with evidence-ranked deep read and evidence-driven extension beyond 90 days.'
-for file in references/bug-management.md references/design.md references/runtime.md references/stage-guides.md references/workflow-checklists.md templates/bug-README.md; do
+assert_contains references/managed-controller.md 'an `in-progress` Bug does not use `flow-back | linked-feature | maintenance-fix` or lacks one Human-confirmed Fix Feature Target'
+assert_contains references/managed-controller.md 'Before creating, updating, or reopening a stable Bug Record, scan all Bug Index metadata for duplicate/reopen identity, then scan the default 90-day Feature metadata window with evidence-ranked deep read and evidence-driven extension beyond 90 days.'
+for file in references/bug-management.md references/managed-design.md references/managed-runtime.md references/stage-guides.md references/workflow-checklists.md templates/bug-README.md; do
   assert_contains "$file" 'An `in-progress` Bug requires `flow-back | linked-feature | maintenance-fix` plus one Human-confirmed Fix Feature Target.'
 done
 for scenario in \
@@ -129,14 +129,14 @@ assert_not_contains templates/bug-README.md 'Owner:'
 [ ! -e "$root/templates/bug-plan.md" ] || fail 'Bug must not have its own plan template'
 [ ! -d "$root/.agent-loop" ] || fail 'skill source repository must not contain target-project .agent-loop artifacts'
 
-ruby - "$root/references/runtime.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 section = content[/## Stage Order\n(.*?)(?=\n## |\z)/m, 1]
 abort 'FAIL: runtime Stage Order missing' unless section
 abort 'FAIL: Bug Management became a canonical stage' if section.lines.any? { |line| line.strip == 'Bug Management' }
 RUBY
 
-ruby - "$root/references/runtime.md" "$root/references/stage-guides.md" <<'RUBY'
+ruby - "$root/references/managed-runtime.md" "$root/references/stage-guides.md" <<'RUBY'
 files = ARGV
 intake_tokens = [
   'complete Bug Index metadata',
@@ -154,7 +154,7 @@ reopen_tokens = [
 
 files.each do |path|
   content = File.read(path)
-  heading = path.end_with?('runtime.md') ? 'Human-Guided Bug Management' : 'Feature Follow-up And Flow-back'
+  heading = path.end_with?('managed-runtime.md') ? 'Human-Guided Bug Management' : 'Feature Follow-up And Flow-back'
   section = content[/^## #{Regexp.escape(heading)}\n(.*?)(?=^## |\z)/m, 1]
   abort "FAIL: #{path} missing #{heading} section" unless section
   sequence = section.scan(/```text\n(.*?)```/m).flatten.find { |block| intake_tokens.all? { |token| block.include?(token) } }
@@ -169,20 +169,20 @@ files.each do |path|
   abort "FAIL: #{path} still merges create/update/reopen before the Bug Reopen Gate" if sequence.include?('create/update/reopen Bug Record')
 end
 RUBY
-assert_contains references/design.md 'A matched closed Bug remains `closed` until the Bug Reopen Gate is explicitly accepted.'
-assert_contains references/design.md 'Only after that acceptance may the Agent append the Reopen Record, restore `Resolution: unresolved`, and continue to a new Resolution Path recommendation and its separate Gate.'
-assert_contains SKILL.md 'A matched closed Bug remains closed until its separate Bug Reopen Gate is explicitly accepted.'
+assert_contains references/managed-design.md 'A matched closed Bug remains `closed` until the Bug Reopen Gate is explicitly accepted.'
+assert_contains references/managed-design.md 'Only after that acceptance may the Agent append the Reopen Record, restore `Resolution: unresolved`, and continue to a new Resolution Path recommendation and its separate Gate.'
+assert_contains references/managed-controller.md 'A matched closed Bug remains closed until its separate Bug Reopen Gate is explicitly accepted.'
 assert_contains references/bug-management.md 'Before that decision, do not append a Reopen Record, restore `unresolved`, or change the closed Status.'
 assert_contains references/workflow-checklists.md 'Keep a matched closed Bug unchanged while preparing the named Bug Reopen Review.'
 assert_contains references/human-review-summary.md '### Bug Reopen Review'
 assert_contains references/human-review-summary.md '| Requested Authorization | Bug Reopen Gate only |'
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort 'FAIL: root managed blocks missing' if blocks.empty?
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 RUBY

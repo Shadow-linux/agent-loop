@@ -30,11 +30,11 @@ assert_contains "references/project-decisions.md" "## Design Readiness Check"
 assert_contains "references/project-decisions.md" "## Design Slice Coverage"
 assert_contains "references/project-decisions.md" 'No required design slice may remain `unassigned` before Feature Spec.'
 
-assert_contains "templates/root-AGENTS.md" "| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | \`references/project-decisions.md\` |"
-assert_contains "templates/root-AGENTS.md" "Semantic Gate"
+assert_contains "templates/managed-root-AGENTS.md" "| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | \`references/project-decisions.md\` |"
+assert_contains "templates/managed-root-AGENTS.md" "Semantic Gate"
 assert_contains "references/feature-completion-check.md" "Feature close is blocked until all assigned design slices have implementation and verification evidence"
-assert_not_contains "templates/root-AGENTS.md" "| Accepted complex requirement has cross-feature business-flow, architecture, data, security, performance, or long-term tradeoffs | Decision Scan / Placement If Needed |"
-assert_contains "references/runtime.md" "Decision & Design If Needed"
+assert_not_contains "templates/managed-root-AGENTS.md" "| Accepted complex requirement has cross-feature business-flow, architecture, data, security, performance, or long-term tradeoffs | Decision Scan / Placement If Needed |"
+assert_contains "references/managed-runtime.md" "Decision & Design If Needed"
 assert_contains "references/stage-guides.md" "## Decision & Design If Needed"
 assert_contains "references/workflow-checklists.md" "## Design Readiness Check"
 
@@ -62,7 +62,7 @@ assert_contains "references/validation-scenarios.md" "Accepted Design Conformanc
 assert_contains "docs/proposal/v1.2.x/project-decisions-adr-lane.md" "Requirement -> Design Readiness Check -> Decision & Design If Needed -> Feature Mapping -> Product Brief / Feature Spec"
 assert_contains "README.md" "Decision & Design / ADR"
 assert_contains "Usage.md" "这个需求会拆成多个功能，开发前先看看整体设计够不够。"
-assert_contains "references/runtime.md" "Project Entry, then Effective Product Definition, Design Readiness, Decision & Design / Feature Spec / Feature Follow-up routing"
+assert_contains "references/managed-runtime.md" "Project Entry, then Effective Product Definition, Design Readiness, Decision & Design / Feature Spec / Feature Follow-up routing"
 assert_contains "references/stage-guides.md" 'conditionally required `.agent-loop/decisions/000N-<slug>.md`'
 
 printf 'PASS: Decision & Design requirement landing contract is complete\n'

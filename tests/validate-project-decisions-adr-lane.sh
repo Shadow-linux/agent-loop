@@ -32,10 +32,10 @@ assert_file_exists() {
 assert_file_exists "references/project-decisions.md"
 assert_file_exists "templates/decision.md"
 
-assert_contains "SKILL.md" "references/project-decisions.md"
-assert_contains "SKILL.md" "Design Readiness Check"
-assert_contains "SKILL.md" "Decision & Design If Needed"
-assert_contains "SKILL.md" ".agent-loop/decisions/"
+assert_contains "references/managed-controller.md" "references/project-decisions.md"
+assert_contains "references/managed-controller.md" "Design Readiness Check"
+assert_contains "references/managed-controller.md" "Decision & Design If Needed"
+assert_contains "references/managed-controller.md" ".agent-loop/decisions/"
 
 assert_contains "references/project-decisions.md" "Requirement Product Definition -> Design Readiness Check -> Decision & Design If Needed -> Feature Mapping -> Feature Spec Product Slice"
 assert_contains "references/project-decisions.md" "Decision Scan / Placement remains a lightweight method inside Decision & Design."
@@ -53,9 +53,9 @@ assert_contains "references/project-decisions.md" "Triggered Decisions"
 assert_contains "references/project-decisions.md" "Implemented By"
 assert_contains "references/project-decisions.md" 'decision file status cannot become `accepted` without explicit human confirmation'
 assert_contains "templates/project.md" '- Decisions: `.agent-loop/decisions/` | none'
-assert_contains "references/runtime.md" 'If `project.md` declares a Decisions index, list decision files before Decision & Design or Feature Spec.'
-assert_contains "references/runtime.md" "Decision & Design If Needed"
-assert_not_contains "references/runtime.md" "Resume / Start Feature"
+assert_contains "references/managed-runtime.md" 'If `project.md` declares a Decisions index, list decision files before Decision & Design or Feature Spec.'
+assert_contains "references/managed-runtime.md" "Decision & Design If Needed"
+assert_not_contains "references/managed-runtime.md" "Resume / Start Feature"
 assert_not_contains "references/stage-guides.md" "Start Feature"
 assert_not_contains "references/project-entry-scan.md" "Start Feature"
 assert_not_contains "references/workflow-checklists.md" "Start Feature"
@@ -93,9 +93,9 @@ assert_contains "references/product-brief.md" "If an existing Feature Product Br
 assert_contains "references/workflow-checklists.md" "Propose missing Applicable Decision references for human confirmation; do not create a duplicate ADR because a link is missing."
 assert_contains "references/workflow-checklists.md" "Confirm Design Readiness is \`design-not-needed\` or \`completed\`; run Decision & Design before Feature Spec when shared design is required."
 
-assert_contains "templates/root-AGENTS.md" "| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | \`references/project-decisions.md\` |"
-assert_contains "templates/root-AGENTS.md" "Semantic Gate"
-assert_not_contains "templates/root-AGENTS.md" "Decision / ADR |"
+assert_contains "templates/managed-root-AGENTS.md" "| Accepted requirement needs shared technical landing before feature specification | Decision & Design If Needed | \`references/project-decisions.md\` |"
+assert_contains "templates/managed-root-AGENTS.md" "Semantic Gate"
+assert_not_contains "templates/managed-root-AGENTS.md" "Decision / ADR |"
 assert_contains "README.md" "→ Design Readiness / Decision & Design If Needed"
 
 assert_contains "references/validation-scenarios.md" "Decision & Design / ADR Lane"

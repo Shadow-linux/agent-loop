@@ -22,11 +22,11 @@ assert_not_contains() {
 }
 
 # Routing inputs are orthogonal; one precedence ladder selects the stage.
-assert_contains "references/runtime.md" "## Routing Axes And Precedence"
-assert_contains "references/runtime.md" 'Entry Context: `new-project` / `existing-project` / `remote-entry`'
-assert_contains "references/runtime.md" 'Memory Health: `absent` / `current` / `stale` / `outside-loop`'
-assert_contains "references/runtime.md" 'Work State: `idle` / `active` / `blocked` / `completion-candidate` / `paused`'
-assert_contains "references/runtime.md" "Safety Stop -> Remote Discovery -> Memory Recovery -> Feature Archive Maintenance -> Active Feature Guard -> Blocker Resolution -> Intent Routing -> Normal Stage Continuation"
+assert_contains "references/managed-runtime.md" "## Routing Axes And Precedence"
+assert_contains "references/managed-runtime.md" 'Entry Context: `new-project` / `existing-project` / `remote-entry`'
+assert_contains "references/managed-runtime.md" 'Memory Health: `absent` / `current` / `stale` / `outside-loop`'
+assert_contains "references/managed-runtime.md" 'Work State: `idle` / `active` / `blocked` / `completion-candidate` / `paused`'
+assert_contains "references/managed-runtime.md" "Safety Stop -> Remote Discovery -> Memory Recovery -> Feature Archive Maintenance -> Active Feature Guard -> Blocker Resolution -> Intent Routing -> Normal Stage Continuation"
 
 # Single-controller memory permits exactly one active feature.
 assert_contains "references/feature-completion-check.md" "Agent Loop permits at most one Active Feature."
@@ -46,7 +46,17 @@ assert_not_contains "references/feature-completion-check.md" "done, skipped with
 assert_contains "references/requirement-management.md" "proposed | accepted | deferred | in-progress | partially-implemented | implemented | superseded | rejected | reference-only"
 assert_contains "references/requirement-management.md" "## Delivery Phase Status Roll-up"
 assert_contains "references/requirement-management.md" 'any phase is `implemented` and any other phase is not terminally implemented -> `partially-implemented`'
+assert_not_contains "references/requirement-management.md" '| Every phase is implemented, superseded, or rejected | `implemented` |'
+assert_contains "references/requirement-management.md" '| At least one phase is `implemented` and every other phase is `implemented`, `superseded`, or `rejected` | `implemented` |'
+assert_contains "references/requirement-management.md" '| Any phase is `partially-implemented` | `partially-implemented` |'
+assert_contains "references/requirement-management.md" '| Only `rejected` or `superseded` phases remain | Preserve the current status and route to Requirement Reconciliation |'
+assert_contains "references/requirement-management.md" '| Any other combination, including `proposed` with `deferred` | Preserve the current status and route to Requirement Reconciliation |'
+assert_contains "references/requirement-management.md" '| Phase evidence is insufficient or contradictory | Preserve the current status and route to Requirement Reconciliation |'
 assert_contains "templates/requirement-set-README.md" "partially-implemented"
+assert_contains "references/stage-guides.md" 'Propose `partially-implemented` for the phase when a slice has fresh verification and review evidence of delivery and agreed scope remains'
+assert_contains "references/stage-guides.md" 'a phase shared by multiple Features'
+assert_contains "references/stage-guides.md" 'Check `Feature Mapping` separately for the implementing Feature spec paths'
+assert_not_contains "references/stage-guides.md" 'phase status and `Feature Mapping` should become'
 
 # Onboarding formal docs require a separate full execution gate after Tasks exist.
 assert_contains "references/onboarding-knowledge-base.md" "Evidence Graph -> accept Onboarding Spec -> write Onboarding Tasks -> accept Full Execution Gate -> formal docs"

@@ -14,7 +14,7 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-runtime = (root / "references/runtime.md").read_text(encoding="utf-8")
+runtime = (root / "references/managed-runtime.md").read_text(encoding="utf-8")
 stage_order = runtime.split("## Stage Order", 1)[1].split("## Stage Entry And Exit", 1)[0]
 assert "\nSubagent Execution If Approved\n" not in stage_order
 assert "\nReview\n" not in stage_order

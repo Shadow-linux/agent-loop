@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Agent Loop project dashboard -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Loop for Codex · 项目看板</title>
+  <style>@@CSS@@</style>
+
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+<div id="shell">
+<aside aria-label="项目导航">
+<div class="word"><svg viewBox="0 0 38 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"><path d="M14 23.5 7.8 30A6 6 0 0 1 2 24V11A8 8 0 0 1 15.7 5.3l7.6 7.5"/><path d="m24 12.5 6.2-6.4A6 6 0 0 1 36 12v13a8 8 0 0 1-13.7 5.7l-7.6-7.5"/><path d="m11 26 16-16"/></svg><strong>Loop</strong><small>for Codex</small></div>
+<div class="mobileactions"><span class="prototype">离线快照</span><div class="appearance"></div><button type="button" data-do="commands" class="btn"><span data-icon="cmd"></span>命令</button></div>
+<div class="current row"><span class="bubble" data-icon="box"></span><div><b><span data-project></span></b><div class="mono"><span data-root></span></div></div></div>
+<nav aria-label="主要视图" id="nav"></nav>
+<div class="legal small"><div class="row"><span data-icon="shield"></span>本地只读快照</div><p class="tiny">执行 $loop-board 生成新快照，重新载入查看最新记录。</p></div>
+</aside>
+<div>
+<header class="spread"><div class="row crumb"><span data-icon="box"></span><span><span data-project></span></span><span class="sep">/</span><span id="current"></span><span class="prototype">离线快照</span></div>
+<div class="row topActions"><div class="appearance"></div><button id="openCommands" data-do="commands" class="btn"><span data-icon="cmd"></span>快捷命令 <kbd>⌘ K</kbd></button></div></header>
+<main id="main" tabindex="-1"><div id="notice" hidden></div><div id="content"></div></main>
+<div id="announce" class="sr" role="status"></div>
+</div></div>
+<dialog id="detail" aria-labelledby="dialogtitle"><div class="dhead spread"><div class="row"><button class="btn square" data-do="back" aria-label="返回上一级" hidden><span data-icon="left"></span></button><h2 id="dialogtitle"></h2></div><button class="btn square" data-do="close" aria-label="关闭" autofocus><span data-icon="x"></span></button></div><div id="detailbody" class="dmain"></div></dialog>
+<noscript>此看板的交互需要 JavaScript，所有数据保留在本地。</noscript>
+<script id="board-data" type="application/json">@@DATA@@</script>
+<script>@@JS@@</script>
+</body>
+</html>

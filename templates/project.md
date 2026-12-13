@@ -18,7 +18,7 @@ Language Evidence:
 Mode: simple | enterprise
 
 - Decisions: `.agent-loop/decisions/` | none
-- Project Skills: `.agent-loop/skills/INDEX.md` | none
+- Project Skills: `<memory-root>/skills/INDEX.md` | none
 - Bug Inventory: `.agent-loop/bugs/INDEX.md` | none
 
 If simple:
@@ -81,7 +81,7 @@ Confidence: high | medium | low
 
 ## Project Skills
 
-Index: `.agent-loop/skills/INDEX.md` | none
+Index: `<memory-root>/skills/INDEX.md` | none
 Active Bootstrap Skills:
 - `<skill-name>` | none
 Active On-Demand Skills:
@@ -193,8 +193,8 @@ Sync Model:
 
 Root Guidance:
 - `AGENTS.md`: present | created | stale | missing | human-deferred
-- `CLAUDE.md`: points-to-AGENTS | created-pointer | stale | missing | human-deferred
-- Sync Rule: `AGENTS.md` is maintained primary guidance; `CLAUDE.md` loads or points to `AGENTS.md`.
+- `CLAUDE.md` (optional): not-applicable | points-to-AGENTS | created-pointer | stale | missing | human-deferred
+- Sync Rule: `AGENTS.md` guides Codex. Preserve unrelated client files by default.
 
 Directory-Level Guidance:
 - `<path>/AGENTS.md`: present | proposed | not needed

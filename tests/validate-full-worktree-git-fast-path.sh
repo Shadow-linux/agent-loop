@@ -14,26 +14,36 @@ assert_contains() {
 }
 
 for file in \
-  references/runtime.md \
-  references/design.md \
+  references/managed-runtime.md \
+  references/managed-design.md \
   references/submit-and-integrate.md \
   references/stage-guides.md \
   references/workflow-checklists.md \
   references/branch-management.md \
   references/human-review-summary.md \
   references/validation-scenarios.md \
-  references/project-guidance.md \
-  templates/root-AGENTS.md \
+  references/managed-project-guidance.md \
+  templates/managed-root-AGENTS.md \
   templates/notes.md \
   README.md Usage.md CHANGELOG.md; do
   [ -f "$root/$file" ] || fail "missing required file: $file"
 done
 
-assert_contains references/runtime.md 'Full-Worktree Git Fast Path'
-assert_contains references/runtime.md 'does not run Verify, Review, Drift Check, Feature Completion Check, or tests merely because Git was requested'
-assert_contains references/runtime.md 'one lightweight Commit Confirmation'
-assert_contains references/runtime.md 'This is not a code, quality, Feature, verification, Drift, or Completion Review'
-assert_contains references/design.md '**Full-Worktree Git Fast Path**'
+assert_contains references/managed-runtime.md 'Full-Worktree Git Fast Path'
+for file in references/managed-runtime.md references/managed-design.md references/submit-and-integrate.md \
+            references/stage-guides.md references/workflow-checklists.md; do
+  assert_contains "$file" 'confirmed remote/ref'
+  if grep -Eiq 'us(e|ing) the unique upstream|[aA]mbiguous upstream blocks only Push|when no unique upstream exists' "$root/$file"; then
+    fail "$file permits the tracking branch to override an approved Push destination"
+  fi
+done
+assert_contains references/validation-scenarios.md 'different upstream'
+assert_contains references/validation-scenarios.md 'no upstream'
+assert_contains references/validation-scenarios.md 'no confirmed destination'
+assert_contains references/managed-runtime.md 'does not run Verify, Review, Drift Check, Feature Completion Check, or tests merely because Git was requested'
+assert_contains references/managed-runtime.md 'one lightweight Commit Confirmation'
+assert_contains references/managed-runtime.md 'This is not a code, quality, Feature, verification, Drift, or Completion Review'
+assert_contains references/managed-design.md '**Full-Worktree Git Fast Path**'
 assert_contains references/submit-and-integrate.md '## Full-Worktree Git Fast Path'
 assert_contains references/submit-and-integrate.md '`git add -A`'
 assert_contains references/submit-and-integrate.md 'not run for this Git action; no completion or release-readiness claim'
@@ -47,7 +57,7 @@ assert_contains references/human-review-summary.md 'Full-Worktree Git Fast Path 
 assert_contains references/submit-and-integrate.md 'Git Path: full-worktree-fast-path | normal-submit'
 assert_contains references/submit-and-integrate.md 'Push Decision / Remote / Ref:'
 assert_contains templates/notes.md 'Git Path: full-worktree-fast-path | normal-submit'
-assert_contains templates/root-AGENTS.md 'For an explicit commit or commit-and-push request, show one lightweight confirmation of the entire-worktree summary and proposed commit message'
+assert_contains templates/managed-root-AGENTS.md 'For an explicit commit or commit-and-push request, show one lightweight confirmation of the entire-worktree summary and proposed commit message'
 assert_contains README.md 'Full-Worktree Git Fast Path'
 assert_contains Usage.md '整个工作区 Git 快速路径'
 assert_contains CHANGELOG.md '### Full-Worktree Git Fast Path'
@@ -63,7 +73,7 @@ for scenario in \
   assert_contains references/validation-scenarios.md "### $scenario"
 done
 
-ruby - "$root/references/submit-and-integrate.md" "$root/references/runtime.md" "$root/references/workflow-checklists.md" <<'RUBY'
+ruby - "$root/references/submit-and-integrate.md" "$root/references/managed-runtime.md" "$root/references/workflow-checklists.md" <<'RUBY'
 submit = File.read(ARGV.fetch(0))
 runtime = File.read(ARGV.fetch(1))
 checklists = File.read(ARGV.fetch(2))
@@ -140,12 +150,12 @@ review_mutation = fast.sub('do not run tests or perform code/quality Review', 'p
 abort 'FAIL: mutation survived: quality Review restored' if fast_path_contract?(review_mutation)
 RUBY
 
-ruby - "$root/templates/root-AGENTS.md" <<'RUBY'
+ruby - "$root/templates/managed-root-AGENTS.md" <<'RUBY'
 content = File.read(ARGV.fetch(0))
 blocks = content.scan(/<!-- agent-loop:managed-start section:([^ ]+) .*?block-version:([^ ]+) -->/)
 abort "FAIL: expected 13 root managed blocks, found #{blocks.length}" unless blocks.length == 13
 blocks.each do |section, revision|
-  expected = '1.5.9-20260829.1'
+  expected = '2.0.0-20261213'
   abort "FAIL: #{section} expected #{expected}, found #{revision}" unless revision == expected
 end
 abort 'FAIL: root AGENTS exceeds 190 lines' if content.lines.length > 190
