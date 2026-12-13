@@ -229,8 +229,6 @@
 }
 .live { --tone: var(--pine); }
 .finished { --tone: var(--ok); }
-.review, .ready { --tone: light-dark(#7c45c8, #caa2ff); }
-.held, .paused { --tone: var(--doubt); }
 .laneEmpty {
   color: var(--mid);
   padding: 20px;

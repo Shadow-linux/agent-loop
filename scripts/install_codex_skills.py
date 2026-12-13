@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install four Codex shortcuts that use the controller in this checkout."""
+"""Install four Codex shortcuts that use this copy of Agent Loop."""
 
 import argparse
 import hashlib
@@ -49,15 +49,10 @@ def installed(target):
 def install(dest):
     exists(dest, directory=True)
     scripts = ("loop board_inventory board_memory board_project board_render board_text checker_support "
-               "deliver delivery_host delivery_console delivery_loop delivery_planner delivery_project delivery_store "
-               "check-feature-context check-root-agents-blocks feature_authority_support feature_archive_support "
-               "requirement_product_support "
-               "legacy lightweight_change_support root_agents_support stage_barrier work work_board work_memory work_store")
-    references = ("runtime design autonomous-delivery project-guidance project-skills work memory onboarding-knowledge-base managed-controller "
-                  "managed-design managed-runtime managed-project-guidance")
+               "legacy markdown_links stage_barrier")
+    references = "runtime design project-guidance work memory"
     assets = ("index.html", "dashboard.css", "work.css", "dashboard.js", "work.js")
     for path in ("SKILL.md", "templates/root-AGENTS.md", "templates/managed-root-AGENTS.md",
-                 "templates/delivery-console.html",
                  *(f"scripts/{name}.py" for name in scripts.split()),
                  *(f"references/{name}.md" for name in references.split()),
                  *(f"templates/dashboard/{name}" for name in assets)):

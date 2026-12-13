@@ -1,9 +1,7 @@
+"""Small filesystem and console helpers. No project workflow or execution logic."""
 from __future__ import annotations
 
-import hashlib
-import json
 import os
-import re
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -93,76 +91,6 @@ def require_supported_python(version: tuple[int, int] | None = None) -> None:
         raise SystemExit(2)
 
 
-def read_text(path: Path) -> str:
-    """Read deterministic Markdown text, accepting UTF-8 BOM and CRLF input."""
-    with path.open("r", encoding="utf-8-sig", newline=None) as handle:
-        return handle.read()
-
-
-_BLOCKING_CHECKER_FAILURE_MARKERS = (
-    "missing file:",
-    "file is missing:",
-    "does not exist:",
-    "escapes requirement set",
-    "escapes workspace root",
-    "escapes owning root",
-    "outside the accepted",
-    "outside project",
-    "multiple effective product source pointers",
-    "does not resolve to supplied source",
-    "archive-index:",
-    "archive-index does not locate",
-    "month: feature id",
-    "planned feature spec path must be flat",
-    "alias is broken",
-    "alias is cyclic",
-)
-
-
-def is_blocking_checker_failure(error: BaseException) -> bool:
-    """Separate unsafe evaluation failures from safely inspectable drift.
-
-    Specialized Checkers use this only after applicability is established.
-    Readability, containment, source-identity, and physical locator failures are
-    hard. Readable structural or semantic findings remain Agent-owned CHANGED
-    facts instead of becoming execution authorization or a canonical PASS.
-    """
-
-    current: BaseException | None = error
-    seen: set[int] = set()
-    while current is not None and id(current) not in seen:
-        seen.add(id(current))
-        if isinstance(current, (OSError, UnicodeError)):
-            return True
-        current = current.__cause__ or current.__context__
-    if isinstance(error, CheckFailure) and error.category in {
-        "memory-root",
-        "reference escapes workspace root",
-    }:
-        return True
-    message = str(error).casefold()
-    return any(marker in message for marker in _BLOCKING_CHECKER_FAILURE_MARKERS)
-
-
-def strip_code_span(value: str) -> str:
-    cleaned = value.strip()
-    return (
-        cleaned[1:-1].strip()
-        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] == "`"
-        else cleaned
-    )
-
-
-def sha256_bytes(value: bytes) -> str:
-    return hashlib.sha256(value).hexdigest()
-
-
-def canonical_json_bytes(payload: object) -> bytes:
-    return json.dumps(
-        payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    ).encode("utf-8")
-
-
 def atomic_write_bytes(path: Path, content: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
@@ -175,69 +103,3 @@ def atomic_write_bytes(path: Path, content: bytes) -> None:
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
-
-
-def metadata(text: str, name: str) -> str | None:
-    match = re.search(rf"(?mi)^\s*{re.escape(name)}\s*:\s*(.*?)\s*$", text)
-    return match.group(1).strip() if match else None
-
-
-def optional_section(text: str, heading: str, *, level: int = 2) -> str | None:
-    marker = "#" * level
-    pattern = re.compile(
-        rf"^{re.escape(marker)}\s+{re.escape(heading)}\s*$\n"
-        rf"(.*?)(?=^#{{1,{level}}}\s+|\Z)",
-        re.MULTILINE | re.DOTALL,
-    )
-    match = pattern.search(text)
-    return match.group(1) if match else None
-
-
-def section(text: str, heading: str, *, level: int = 2) -> str:
-    value = optional_section(text, heading, level=level)
-    if value is None:
-        raise CheckFailure("missing section", f"{'#' * level} {heading}")
-    return value
-
-
-def split_row(line: str) -> list[str]:
-    value = line.strip()
-    if not value.startswith("|") or not value.endswith("|"):
-        raise CheckFailure("invalid-table-row", line)
-    return [cell.strip() for cell in value[1:-1].split("|")]
-
-
-def table(text: str, heading: str, *, level: int = 2) -> list[dict[str, str]]:
-    raw_lines = [line.strip() for line in section(text, heading, level=level).splitlines()]
-    try:
-        table_start = next(index for index, line in enumerate(raw_lines) if line.startswith("|"))
-    except StopIteration as error:
-        raise CheckFailure("missing table in section", heading) from error
-    lines: list[str] = []
-    for line in raw_lines[table_start:]:
-        if not line.startswith("|"):
-            break
-        lines.append(line)
-    if len(lines) < 3:
-        raise CheckFailure("missing table in section", heading)
-    headers = split_row(lines[0])
-    rows: list[dict[str, str]] = []
-    for line in lines[2:]:
-        cells = split_row(line)
-        if len(cells) != len(headers):
-            raise CheckFailure("column count mismatch in section", heading)
-        rows.append(dict(zip(headers, cells, strict=True)))
-    if not rows:
-        raise CheckFailure("empty table in section", heading)
-    return rows
-
-
-def confined_path(root: Path, value: str) -> Path:
-    candidate = Path(value)
-    resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
-    boundary = root.resolve()
-    try:
-        resolved.relative_to(boundary)
-    except ValueError as error:
-        raise CheckFailure("reference escapes workspace root", value) from error
-    return resolved

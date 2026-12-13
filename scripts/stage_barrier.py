@@ -1,4 +1,4 @@
-"""Shared read-only interpretation of stage and task gates."""
+"""Read-only formatting for legacy checklists shown as historical reference."""
 from __future__ import annotations
 
 import re

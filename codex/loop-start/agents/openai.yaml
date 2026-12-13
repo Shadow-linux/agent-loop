@@ -1,4 +1,4 @@
 interface:
   display_name: "Loop Start · 开始或继续"
-  short_description: "开始新目标或接着做已确认的工作，遇到需要你决定的事项时停下"
-  default_prompt: "用 $loop-start 接手当前项目，在已确认的范围内继续推进。"
+  short_description: "按目标实施、核验、修复并交付，遇到局部阻塞继续其他工作"
+  default_prompt: "用 $loop-start 对照现有成果和我的要求，在已授权范围内继续交付。"

@@ -34,66 +34,11 @@ jobs:
       - name: Compile canonical scripts and tests
         run: python -m compileall -q scripts tests
 
-      - name: Run native checker contract
-        run: >-
-          python -m unittest
-          tests.test_python_checker_contract
-          tests.test_root_agents_blocks
-          tests.test_onboarding_core_flow_coverage
-          tests.test_concept_foundation_trace
-          tests.test_adr_requirement_model_trace
-          tests.test_feature_context
-          tests.test_feature_authority
-          tests.test_requirement_product_definition
-          tests.test_feature_review
-          tests.test_feature_archive_support
-          tests.test_feature_monthly_archive_scan
-          tests.test_feature_monthly_archive_apply
-          tests.test_feature_monthly_archive_restore
-          tests.test_memory_reconciliation_support
-          tests.test_memory_reconciliation_scan
-          tests.test_memory_reconciliation_check
-          tests.test_memory_reconciliation_apply
-          tests.test_memory_reconciliation_restore
-          tests.test_lightweight_change_scan
-          tests.test_delivery_cli
-          tests.test_delivery_console
-          tests.test_delivery_guidance
-          tests.test_delivery_loop
-          tests.test_delivery_planner
-          tests.test_delivery_project
-          tests.test_delivery_store
-          tests.test_autonomous_delivery
-          tests.test_board_inventory
-          tests.test_board_memory
-          tests.test_codex_entry
-          tests.test_work
-          tests.test_work_memory
-          tests.test_goal_guidance
-          tests.test_migration
-          tests.test_codex_shortcuts
-          tests.test_loop_board
-          tests.test_manual_handoff
-          -v
+      - name: Test project views, original preservation and shortcut installation
+        run: python -B -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Check Feature Monthly Archive command entrypoints
+      - name: Exercise the packaged entrypoints
         run: |
-          python scripts/scan-feature-monthly-archive.py --help
-          python scripts/check-feature-monthly-archive.py --help
-          python scripts/apply-feature-monthly-archive.py --help
-          python scripts/restore-feature-monthly-archive.py --help
-
-      - name: Check Post-Merge Memory Reconciliation command entrypoints
-        run: |
-          python scripts/scan-memory-reconciliation.py --help
-          python scripts/check-memory-reconciliation.py --help
-          python scripts/apply-memory-reconciliation.py --help
-          python scripts/restore-memory-reconciliation.py --help
-
-      - name: Check Lightweight Change command entrypoint
-        run: python scripts/scan-lightweight-changes.py --help
-
-      - name: Run Progressive Verification contract (macOS only)
-        if: runner.os == 'macOS'
-        shell: bash
-        run: bash tests/validate-progressive-verification.sh
+          python -B scripts/loop.py check --root examples/notebook
+          python -B scripts/loop.py board --root examples/notebook --view memory
+          python -B scripts/install_codex_skills.py --help

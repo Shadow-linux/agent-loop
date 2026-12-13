@@ -1,4 +1,4 @@
-"""Read-only display records from visible, memory-root-relative Markdown.
+"""Historical display only for 1.x documents. Never applied to 2.0 notes.
 
 These projections cannot authorize work, change lifecycle or prove fresh execution.
 """

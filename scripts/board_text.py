@@ -20,3 +20,36 @@ def summary_line(line):
             or " | " in line or line.casefold() in {"none", "n/a", "unknown", "tbd"} or _SENSITIVE.search(line)):
         return ""
     return line[:360]
+
+
+def note_content(line):
+    return _BULLET.sub("", line.strip())
+
+
+def note_line(line):
+    """Show the prose of a user-authored note, without making Markdown executable."""
+    text = note_content(line)
+    if not text or text.startswith(("#", "|", "<")):
+        return ""
+    text = re.sub(r"!?\[([^\[\]]+)\]\((?:[^()]|\([^()]*\))*\)", r"\1", text).replace("`", "")
+    # Names of test runners are ordinary evidence in these purpose-written notes.
+    if _SENSITIVE.search(re.sub(r"\b(?:pytest|npm|pnpm)\b", "", text)):
+        # Do not let a redacted follow-up make open work look complete.
+        if re.match(r"(?:下一步|Next)\s*[:：]\s*\S", text, re.I):
+            return "下一步：有后续事项，请查看原始笔记。"
+        return ""
+    return text[:480]
+
+
+def visible_markdown(text):
+    """Skip commented text and fenced examples when extracting note summaries."""
+    shown, fence = [], None
+    for line in text.splitlines():
+        if fence:
+            if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*", line):
+                fence = None
+        elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
+            fence = match[1]
+        else:
+            shown.append(line)
+    return re.sub(r"<!--.*?(?:-->|\Z)", "", "\n".join(shown), flags=re.S)

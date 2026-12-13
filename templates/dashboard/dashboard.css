@@ -1031,22 +1031,21 @@ td.nowrap {
   .tableview td {
     font-size: 12px;
   }
-  .tableview td[data-label='状态'] {
+  .tableview td:has(.pill) {
     grid-row: 1;
     grid-column: 2;
     justify-self: end;
   }
-  .tableview td[data-label='来源'],
   .tableview td[data-label='需求'] {
     grid-column: 1/-1;
   }
-  .tableview td:not([data-label='状态']) {
+  .tableview td:not(:has(.pill)) {
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--mid);
   }
-  .tableview td:not([data-label='状态'])::before {
+  .tableview td:not(:has(.pill))::before {
     content: attr(data-label);
     color: var(--mid);
     font-size: 11px;
@@ -1071,7 +1070,7 @@ td.nowrap {
   }
 }
 @container (max-width:425px) {
-  .tableview td:not([data-label='状态']) {
+  .tableview td:not(:has(.pill)) {
     grid-column: 1/-1;
   }
   .tableview .cell {
@@ -1335,32 +1334,68 @@ body:has(dialog[open]) {
   color: var(--pine);
   background: var(--mint);
 }
-.statusstrip {
-  background: var(--frost);
-  border: 1px solid var(--mint);
-  border-radius: 12px;
-  padding: 14px 18px;
+.goalSummary, .nextNotes {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.goalSummary > .spread,
+.nextNotes h2 {
+  min-height: 26px;
+  margin: 0;
+  font-size: 15px;
+}
+.goalSummary .row .ico,
+.nextNotes h2 .ico {
+  color: var(--pine);
+}
+.goalSummary h2 {
+  font-size: clamp(20px, 1.5vw, 26px);
+  text-wrap: balance;
+}
+.goalSummary > p,
+.goalSummary .callout,
+.noteLink > span > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.goalSummary .link {
+  margin-top: auto;
+  padding-top: 8px;
+  width: fit-content;
+}
+.nextNotes h2 {
+  margin-bottom: 10px;
+}
+.noteLink {
+  display: flex;
+  gap: 14px;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  color: var(--pine);
+  justify-content: space-between;
+  padding: 11px 0;
+  overflow-wrap: anywhere;
 }
-.statusstrip b {
-  color: var(--pine);
+.noteLink + .noteLink {
+  border-top: 1px solid var(--rule);
 }
-.statusstrip button {
-  margin-left: auto;
+.noteLink strong {
+  display: block;
+  font-size: 15px;
 }
-.statusstrip.cold {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--doubt);
+.noteLink > span > span {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--mid);
+  -webkit-line-clamp: 2;
 }
-.statusstrip.cold b {
-  color: var(--doubt);
+.noteLink .ico {
+  flex-shrink: 0;
+  width: 15px;
+  color: var(--mid);
 }
+
 .smallnote {
   margin-top: 20px;
   color: var(--mid);
@@ -1579,24 +1614,12 @@ body:has(dialog[open]) {
   .dmain {
     padding: 16px;
   }
-  .statusstrip {
-    padding: 12px 16px;
-  }
-  .statusstrip button {
-    margin-left: 0;
-  }
-  .statusstrip .ico {
-    display: none;
-  }
   .reflist li button {
     align-items: flex-start;
     flex-wrap: wrap;
   }
   .reflist li button > span:first-child {
     flex: 1;
-  }
-  .statusstrip .copy {
-    flex: 1 0 80%;
   }
 }
 @media (max-width: 500px) {
@@ -2724,9 +2747,6 @@ header .crumb {
 }
 .metric:hover {
   border-color: var(--bright);
-}
-.statusstrip .small {
-  color: inherit;
 }
 #notice {
   padding: 14px clamp(24px, 2.2vw, 40px) 0;

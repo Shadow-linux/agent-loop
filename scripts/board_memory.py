@@ -9,13 +9,16 @@ import posixpath
 import re
 from collections import defaultdict
 from datetime import date
+from urllib.parse import unquote, urlsplit
 
 if __package__:
     from .board_inventory import record_id, task_rows
     from .board_text import _BULLET, summary_line as _clean
+    from .markdown_links import LINK_OPEN_RE, destination_end
 else:
     from board_inventory import record_id, task_rows
     from board_text import _BULLET, summary_line as _clean
+    from markdown_links import LINK_OPEN_RE, destination_end
 
 # Keep the source allowlist narrow. Commands, credentials, environments, entry
 # pointers, personal review records and execution logs don't belong in this view.
@@ -53,37 +56,41 @@ def _sections(text):
     return {key: "\n".join(values) for key, values in result.items()}
 
 
-def _values(text, field):
+def _values(text, field, *, citations=False):
     """Read a named field or its following list, stopping before adjacent fields."""
     pattern = re.compile(rf"^\s*(?:[-*+] )?(?:{field})[ \t]*[:：][ \t]*(.*)$", re.I)
     listing = False
     for line in text.splitlines():
         match = pattern.match(line)
         if match:
-            value = match[1].strip(" \t`")
+            value = match[1].strip()
             listing = not value
             if value:
                 yield value
         elif listing and line.strip():
             bullet = _BULLET.match(line.lstrip())
-            listing = bool(bullet) and not re.match(r"^\s*[-*+] [\w -]+[:：]", line)
+            value = _BULLET.sub("", line.strip())
+            listing = bool(bullet)
+            if listing and re.match(r"[\w -]+[:：]", value):
+                listing = citations and _citation_item(value, field)
             if listing:
-                yield _BULLET.sub("", line.strip())
+                yield value
 
 
 def _field(text, field):
     values = list(_values(text, field))
-    return values[0] if len(values) == 1 else ("?" if values else "")
+    return values[0].strip(" \t`") if len(values) == 1 else ("?" if values else "")
 
 
 def _summary(text):
     return " ".join(filter(None, map(_clean, text.splitlines())))[:360]
 
 
-def _table(body):
+def _table(body, *, citations=False):
     for line in body.splitlines():
         if line.strip().startswith("|"):
-            yield [cell.strip(" \t`") for cell in line.strip().strip("|").split("|")]
+            trim = " \t" if citations else " \t`"
+            yield [cell.strip(trim) for cell in line.strip().strip("|").split("|")]
 
 
 def _history(header, review="", snapshot=""):
@@ -187,24 +194,117 @@ def _decision(path, sections):
     return record, issue
 
 
-def _tokens(value):
-    """Use the locator at the start of a citation, never an ID buried in prose."""
-    value = re.sub(r"\[[^\[\]\n]*\]\(([^()\n]+)\)", r"\1", value)
-    for text in re.split(r"[\n,，;；、]+", value):
-        tokens = _BULLET.sub("", text.strip()).split()
-        if tokens:
-            yield tokens[0].strip("`()（）")
+_LABEL = re.compile(r"(?:ADR|Decision)[ \t]*[:：][ \t]*", re.I)
+_DESCRIBED_ID = re.compile(r"(ADR-[0-9]+)[:：]")
+_SEPARATOR = ",，;；、"
+_LINK_END = re.compile(r"""(?:[ \t]+(?:"[^"]*"|'[^']*'|\([^()]*\)))?[ \t]*\)""")
+_PART = re.compile(
+    r"(?P<code>`[^`]+`)|(?P<angle><[^>]+>)|"
+    r"(?P<url>(?:[a-z][a-z0-9+.-]{0,31}://|//|mailto:)\S+)|"
+    r"(?P<word>[^\s,，;；、`<\[]+)|.", re.I,
+)
 
 
-def _links(value, aliases, path):
+def _citation_item(value, field):
+    """A colon may belong to a URL, a citation label or an annotated ID."""
+    if _PART.match(value)["url"] or _DESCRIBED_ID.match(value):
+        return True
+    if not _LABEL.match(value):
+        return False
+    # Decision: can start its own field in a task, unlike ADR:.
+    return value.upper().startswith("ADR") or field in {
+        "Applicable Decisions", "Related Decisions", "Supersedes", "Superseded By",
+    }
+
+
+def _citations(value):
+    """Yield (locator, is_link) only at the start of a list item or field.
+
+    Consume code spans, URLs and complete links even in prose. A comma inside
+    one of them cannot start a second citation.
+    """
+    for line in value.splitlines():
+        line = _BULLET.sub("", line.strip())
+        cursor = 0
+        leading = True
+        while cursor < len(line):
+            if line[cursor].isspace():
+                cursor += 1
+                continue
+            if line[cursor] in _SEPARATOR:
+                cursor += 1
+                leading = True
+                continue
+            if leading and (label := _LABEL.match(line, cursor)):
+                cursor = label.end()
+                continue
+            opening = LINK_OPEN_RE.match(line, cursor)
+            if opening and opening["inline"]:
+                end = destination_end(line, opening)
+                close = _LINK_END.match(line, end)
+                if not close:
+                    break
+                if leading and line[cursor] == "[":
+                    yield line[opening.end():end], True
+                cursor = close.end()
+            else:
+                part = _PART.match(line, cursor)
+                cursor = part.end()
+                if part["url"]:
+                    # A trailing list delimiter before whitespace is outside the URL.
+                    if line[cursor - 1] in _SEPARATOR:
+                        cursor -= 1
+                elif leading and part["code"]:
+                    yield part[0][1:-1].strip("<>"), False
+                elif leading and part["angle"]:
+                    yield part[0][1:-1], True
+                elif leading and part["word"]:
+                    word = part[0].strip("()（）")
+                    described = _DESCRIBED_ID.match(word)
+                    yield (described[1] if described else word), False
+            leading = False
+
+
+def _locator(token, markdown, path, aliases, docs):
+    if markdown:
+        try:
+            url = urlsplit(token.removeprefix("<").removesuffix(">"))
+            if url.scheme or url.netloc or not url.path:
+                return None
+            # Split before decoding. A filename containing %23 keeps its hash.
+            token = unquote(re.sub(r"\\([()])", r"\1", url.path), errors="strict")
+            fragment = unquote(url.fragment, errors="strict")
+        except ValueError:
+            return None
+    else:
+        token, _, fragment = token.partition("#")
+
+    # Project-root spellings take precedence. Other Markdown destinations are
+    # file paths relative to the referring document, including sibling files.
+    rooted = token.startswith((".agent-loop/", "agent-loop/"))
+    if rooted:
+        key = token.partition("/")[2]
+    elif markdown or token.startswith(("../", "./")):
+        key = posixpath.normpath(posixpath.join(posixpath.dirname(path), token))
+        # Older records also use unprefixed memory-root paths. Prefer an
+        # actual sibling or descendant over this compatibility spelling.
+        conventional = token.startswith(("decisions/", "requirements/", "project/")) or token == "project.md"
+        if conventional and key not in docs and key not in aliases:
+            key = token
+    else:
+        key = token
+    # Normalizing a path like ../ADR-0001 must never turn it into an ID.
+    if (markdown or "/" in token) and "/" not in key and key != "project.md":
+        return None
+    if key.startswith("project") and fragment:
+        key += "#" + fragment
+    return key
+
+
+def _links(value, aliases, path, docs):
     """Resolve exact identifiers and local Markdown links, never labels or topical matches."""
-    for token in _tokens(value):
-        key = token.removeprefix(".agent-loop/").removeprefix("agent-loop/")
-        if key.startswith(("../", "./")):
-            key = posixpath.normpath(posixpath.join(posixpath.dirname(path), key))
-        if not key.startswith("project"):
-            key = key.partition("#")[0]
-        matches = aliases.get(key)
+    for token, markdown in _citations(value):
+        matches = aliases.get(_locator(token, markdown, path, aliases, docs))
         if matches and len(matches) == 1:
             yield next(iter(matches))
 
@@ -239,12 +339,12 @@ def _task_references(docs, tasks, aliases, slices):
             # Export the locator, never the field body or a task's test output.
             prefix = f"{origin} · {task['ref']} · "
             for field in ("Memory", "References", "Decision", "Decisions"):
-                for value in _values(body, field):
-                    for key in _links(value, aliases, origin):
+                for value in _values(body, field, citations=True):
+                    for key in _links(value, aliases, origin, docs):
                         used.setdefault(key, prefix + field)
             for field in ("Design Slices", "Design Slice"):
-                for value in _values(body, field):
-                    for design in _tokens(value):
+                for value in _values(body, field, citations=True):
+                    for design, _ in _citations(value):
                         targets = slices.get((folder, design), set())
                         if len(targets) == 1 and "" not in targets:
                             link = f"{field} {design} → {folder}/spec.md · Implements Decisions"
@@ -314,13 +414,13 @@ def project_memory(docs: dict[str, str], needs: list[dict], tasks: list[dict]) -
             suggest(record, "决策编号重复，无法按编号唯一定位。", "核对决策文件和历史引用，按完整路径区分来源。")
         metadata = "\n".join(sections.get(s, "") for s in ("", "effective requirement snapshot", "relationship mapping"))
         source_fields = "Source Requirements?|Requirement(?: README| Set)?|Effective (?:Product|Concept) Source|Triggered By"
-        for value in _values(metadata, source_fields):
-            for origin in _links(value, requirements, path):
+        for value in _values(metadata, source_fields, citations=True):
+            for origin in _links(value, requirements, path, docs):
                 if origin not in record["origin"]:
                     record["origin"].append(origin)
         for field in ("Supersedes", "Superseded By", "Related Decisions"):
-            for value in _values(metadata, field):
-                for target in _links(value, aliases, path):
+            for value in _values(metadata, field, citations=True):
+                for target in _links(value, aliases, path, docs):
                     if target not in decisions or target == key:
                         continue
                     if field == "Related Decisions":
@@ -347,10 +447,10 @@ def project_memory(docs: dict[str, str], needs: list[dict], tasks: list[dict]) -
             suggest(record, "未定位到替代决策。", "核对 Superseded By 或后续决策的 Supersedes 引用。")
 
     def citations(path, source, sections):
-        values = list(_values(docs[path], "Applicable Decisions"))
+        values = list(_values(docs[path], "Applicable Decisions", citations=True))
         values.append(sections.get("applicable decisions", ""))
         for value in values:
-            for target in _links(value, aliases, path):
+            for target in _links(value, aliases, path, docs):
                 if target in decisions:
                     connect(source, target, "引用了", "被引用", f"{path} 的 Applicable Decisions 列出此决策。")
 
@@ -360,8 +460,8 @@ def project_memory(docs: dict[str, str], needs: list[dict], tasks: list[dict]) -
                 continue
             sections = _sections(docs[path])
             citations(path, need["id"], sections)
-            for row in _table(sections.get("triggered decisions", "")):
-                for target in _links(row[0], aliases, path):
+            for row in _table(sections.get("triggered decisions", ""), citations=True):
+                for target in _links(row[0], aliases, path, docs):
                     if target in decisions and need["id"] not in records[target]["origin"]:
                         records[target]["origin"].append(need["id"])
 
@@ -374,11 +474,11 @@ def project_memory(docs: dict[str, str], needs: list[dict], tasks: list[dict]) -
         sections = _sections(docs[path])
         citations(path, source, sections)
         folder = posixpath.dirname(path)
-        for row in _table(sections.get("implements decisions", "")):
+        for row in _table(sections.get("implements decisions", ""), citations=True):
             if len(row) < 2:
                 continue
-            targets = {key for key in _links(row[0], aliases, path) if key in decisions}
-            for design in _tokens(row[1]):
+            targets = {key for key in _links(row[0], aliases, path, docs) if key in decisions}
+            for design, _ in _citations(row[1]):
                 if _SLICE.fullmatch(design):
                     slices[folder, design].update(targets or {""})
             for key in sorted(targets):

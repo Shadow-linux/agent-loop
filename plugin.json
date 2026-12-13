@@ -1,7 +1,7 @@
 {
   "name": "agent-loop",
   "version": "2.0.0",
-  "description": "A project delivery controller for Codex that connects requirements, tasks, verification, project memory and handoff within human-approved scope.",
+  "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex.",
   "author": {
     "name": "Shadow-linux",
     "url": "https://github.com/Shadow-linux"
@@ -11,17 +11,16 @@
   "license": "MIT",
   "keywords": [
     "agent-loop",
-    "workflow",
-    "tdd",
-    "planning",
-    "development",
-    "agent-guided"
+    "codex",
+    "project-memory",
+    "dashboard",
+    "delivery"
   ],
   "skills": "./",
   "interface": {
     "displayName": "Agent Loop",
     "shortDescription": "Autonomous Delivery for Codex",
-    "longDescription": "Give Codex a local goal. It identifies testable outcomes, implements them, repairs failures, reviews the result and returns the deliverables. A small edit can finish inline. Resumable work keeps evidence and scoped memory for later sessions. Existing managed Features retain their original decisions. Consequential operations keep independent human approval.",
+    "longDescription": "Give Codex a goal. It inspects the current work, chooses a plan, implements, verifies, repairs and hands over the result. Save only useful context in Markdown. Resume from actual evidence and reconcile outdated notes. The optional dashboard makes goals, tasks and memory links visible offline.",
     "developerName": "Shadow-linux",
     "category": "Coding",
     "capabilities": [

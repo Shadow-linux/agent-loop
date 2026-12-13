@@ -1,26 +1,15 @@
 'use strict';
-// Offline project views share one set of filtered records and one detail navigator.
-const lanes = {
-  needs: [
-    ['待确认', 'clock', 'idle'],
-    ['已确认', 'check', 'ready'],
-    ['交付中', 'run', 'live'],
-    ['已交付', 'done', 'finished'],
-    ['已暂缓', 'pause', 'paused'],
-  ],
-  tasks: [
-    ['待执行', 'clock', 'idle'],
-    ['执行中', 'run', 'live'],
-    ['受阻', 'block', 'held'],
-    ['待复核', 'proof', 'review'],
-    ['已完成', 'done', 'finished'],
-  ],
-};
+// These are presentation groups only. The board never edits a note or schedules work.
+function lanes(page) {
+  return [
+    ['待推进', 'clock', 'idle'],
+    ['有进展', 'run', 'live'],
+    [page === 'needs' ? '已交付' : '已核验', 'done', 'finished'],
+  ];
+}
 function laneOf(x, page) {
-  const s = stage(x);
-  if (x.archived || ['已归档', '已替代', '仅供参考', '已拒绝', '已跳过'].includes(s)) return '历史';
-  if (page === 'needs' && ['执行中', '部分交付'].includes(s)) return '交付中';
-  return lanes[page].some(([name]) => name === s) ? s : '待核对';
+  if (x.archived) return '历史';
+  return lanes(page).some(([name]) => name === x.state) ? x.state : '其他';
 }
 
 function workIndex() {
@@ -50,7 +39,7 @@ function workTerms(x) {
   return [
     ...linked.flatMap((f) => [f.title, f.ref]),
     ...(work.byTask.get(x.id) || []).flatMap((m) => [m.ref, m.name]),
-    ...(x.stories || []), x.verification, x.review, x.handoff?.summary, ...(x.handoff?.artifacts || []),
+    ...(x.stories || []), x.verification, x.handoff?.summary,
   ];
 }
 function workSelect(id, iconName, label, options, value) {
@@ -65,14 +54,14 @@ function workView() {
       action('layout:' + key, icon(mark) + title, 'pair', 'aria-pressed="' + (key === layout) + '"')
     ).join('') + '</div>';
   const head = heading(task ? '项目任务' : '项目需求',
-    task ? '查看执行进度、任务依赖和验证证据。' : '跟踪需求从确认到交付的进度，查看关联功能和任务。', toggle);
-  const statuses = unique(['进行中', ...data[page].map(stage), '历史', ...(task ? ['已归档'] : [])]);
+    task ? '进展和核验依据来自目标笔记。查看详情可追溯到原文。' : '按笔记查看目标、交付记录和下一步。历史资料单独列出。', toggle);
+  const statuses = unique(data[page].map((item) => laneOf(item, page)));
   const options = features.filter((f) => task || f.req).map((f) => [f.id, featureLabel(f)]);
-  const filters = workSelect('stageFilter', 'task', '按状态筛选',
-    [['全部', '全部状态'], ...statuses.map((s) => [s, s === '进行中' ? '全部进行中' : s])], state.filter) +
+  const filters = workSelect('stageFilter', 'task', '按进度筛选',
+    [['全部', '全部进度'], ...statuses.map((s) => [s, s])], state.filter) +
     (options.length ? workSelect('featureFilter', 'box', '按功能筛选', [['', '全部功能'], ...options], state.feature) : '');
   return head + '<div class="subtools workTools"><div class="row">' + filters +
-    '<span class="small" id="total"></span></div>' + search(task ? '搜索任务、功能或 ADR' : '搜索需求或功能') +
+    '<span class="small" id="total"></span></div>' + search(task ? '搜索任务、需求或证据' : '搜索需求或交付记录') +
     '</div><div id="selectedFeature"></div>' +
     (layout === 'list'
       ? '<section class="panel"><div id="table" class="tableview"></div></section>'
@@ -83,44 +72,27 @@ function featureLink(f) {
   return action('item:' + f.id, icon('box') + '<span>' + featureLabel(f) + '</span>' + icon('right'),
     'featureLink', 'title="查看功能 · ' + featureLabel(f) + '"');
 }
-function proofLabel(t) {
-  if (t.proofState === 'verified') {
-    const owner = t.work && by(needs, t.req);
-    return owner?.state === '已交付' ? '交付时已验证' : '本轮已验证';
-  }
-  return ({
-    historical: '撤销前的验证记录',
-    cancelled: '撤销时没有验证记录',
-    stale: '现有证据需要复验',
-    pending: '本轮尚未验证',
-  })[t.proofState] || '待核对';
-}
-function taskNote(t) {
-  if (t.proofState === 'historical') return proofLabel(t);
-  if (done(t)) return t.proofState === 'verified' ? proofLabel(t) : '';
-  if (t.archived || ['待核对', '已跳过'].includes(stage(t))) return '';
-  if (t.mode === 'Human-gated') return '需人工确认';
-  return t.mode === 'Agent-ready' && stage(t) !== '受阻' ? '可自主执行' : '';
-}
 function taskBits(t) {
-  const adr = (work.byTask.get(t.id) || []).filter(isDecision).length;
+  const linked = work.byTask.get(t.id) || [];
+  if (t.note) return linked.length ? [linked.length + ' 条记忆'] : [];
+  const adr = linked.filter(isDecision).length;
   return [
     t.stories?.join(' · '),
     t.acceptance?.filter((v) => /^AC\d+$/.test(v)).join(' · '),
     t.depends?.length ? '依赖 ' + t.depends.join('、') : '',
     adr ? 'ADR ' + adr : '',
-    taskNote(t),
   ].filter(Boolean);
 }
 function workCard(x, isTask, lane) {
   const fs = rowFeatures(x);
-  const flag = stage(x) !== lane ? badge(stage(x)) : '';
-  const subtitle = isTask ? (x.next || x.goal || x.verification) : x.goal;
-  const owner = isTask && x.work && x.req ? nameOf(x.req) : '';
+  const flag = x.state !== lane ? badge(x.state) : '';
+  const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + x.next : (x.proof || x.handoff?.summary || x.goal || x.verification);
+  const owner = isTask && x.note && x.req ? nameOf(x.req) : '';
   const [completed, total] = !isTask ? reqStats(x.id) : [0, 0];
-  const bits = isTask ? taskBits(x)
-    : [x.work ? ({ code: '软件开发', media: '媒体制作', general: '项目工作' })[x.kind] : fs.length + ' 个功能',
-       total ? `${completed} / ${total} 项完成` : '未拆分'];
+  const bits = isTask ? taskBits(x) : [
+    fs.length && fs.length + ' 个功能',
+    total && `${completed} / ${total} 项${x.archived ? '完成' : '已核验'}`,
+  ].filter(Boolean);
   return `<article class="workCard" data-open="item:${x.id}">
     <div class="cardTop">${meta(x.ref)}${flag || (x.date ? '<span>' + x.date + '</span>' : '')}</div>
     ${action('item:' + x.id, x.title, 'cardTitle', 'aria-label="' + x.ref + ' ' + x.title + '"')}
@@ -130,7 +102,7 @@ function workCard(x, isTask, lane) {
     ${fs.length === 1 ? featureLink(fs[0]) : x.feature ? '<small>' + x.feature + '</small>' : ''}
     ${fs.length > 1 ? action('item:' + x.id, icon('box') + '查看 ' + fs.length + ' 个功能' + icon('right'), 'featureLink') : ''}
     ${bits.length ? '<div class="cardFoot">' + bits.map((bit) => '<span>' + bit + '</span>').join('') + '</div>' : ''}
-    ${total ? `<progress aria-label="${x.title} 已完成任务" value="${completed}" max="${total}"></progress>` : ''}
+    ${total ? `<progress aria-label="${x.title} ${x.archived ? '已完成任务' : '已核验任务'}" value="${completed}" max="${total}"></progress>` : ''}
     ${flag && x.date ? '<small>' + x.date + '</small>' : ''}
   </article>`;
 }
@@ -143,10 +115,10 @@ function workBoard(rows, page) {
   }
   const narrowed = state.query.trim() || state.filter !== '全部' || state.feature;
   const cards = (items, key) => items.map((x) => workCard(x, page === 'tasks', key)).join('');
-  const main = lanes[page].filter(([name]) => !narrowed || groups.has(name));
+  const main = lanes(page).filter(([name]) => !narrowed || groups.has(name));
   const mainCount = main.reduce((n, [name]) => n + (groups.get(name)?.length || 0), 0);
   const navigator = main.length < 2 ? '' :
-    '<div class="jumpLanes" role="group" aria-label="跳到状态列">' + main.map(([name], index) => {
+    '<div class="jumpLanes" role="group" aria-label="跳到看板列">' + main.map(([name], index) => {
       const size = groups.get(name)?.length || 0;
       return action('lane:' + index, name + '<span>' + size + '</span>', 'jumpLane',
         'aria-label="' + name + '，' + size + ' 项"');
@@ -162,11 +134,11 @@ function workBoard(rows, page) {
     const items = groups.get(name);
     if (!items) return '';
     return `<details class="workExtra" data-group="${name}"${expanded ? ' open' : ''}>
-      <summary>${icon(name === '历史' ? 'clock' : 'proof')}${name === '历史' ? '历史记录' : '待核对'}
+      <summary>${icon(name === '历史' ? 'clock' : 'proof')}${name === '历史' ? '历史记录' : '其他记录'}
       <span class="mini">${items.length}</span>${icon('down')}</summary>
       <div>${cards(items, name)}</div></details>`;
   };
-  return extra('待核对', true) +
+  return extra('其他', true) +
     (mainCount ? navigator + '<div class="lanes" role="region" tabindex="0" aria-label="' + pages[page][0] +
       '看板，可横向滚动">' + lanesHTML + '</div>' : '') + extra('历史', narrowed || !mainCount);
 }
@@ -262,7 +234,7 @@ function featureDetail(f) {
 
 function taskReferences(t, refs, label) {
   if (!refs?.length) return '';
-  const group = t.work ? tasks.filter((other) => other.work === t.work) : work.byFeature.get(t.featureId) || [];
+  const group = work.byFeature.get(t.featureId) || [];
   return '<h4>' + label + '</h4>' + refs.map((key) => {
     const match = group.filter((other) => other.ref === key);
     return match.length === 1 && match[0] !== t ? tile(match[0].id) :
@@ -270,6 +242,7 @@ function taskReferences(t, refs, label) {
   }).join('');
 }
 function taskContext(t) {
+  if (t.note) return t.goal ? '<p>' + t.goal + '</p>' : '';
   const f = by(features, t.featureId);
   const describe = (key, rows) => {
     const matches = rows?.filter((r) => r.ref === key);
@@ -287,10 +260,7 @@ function taskContext(t) {
   if (t.acceptance?.length) {
     html += '<h4>关联验收</h4>' + t.acceptance.map((id) => '<p>' + describe(id, f?.criteria) + '</p>').join('');
   }
-  if (t.work) {
-    html += detailLines([['初始检查', t.before], ['修复复验', t.recheck], ['复核结果', t.review],
-      ['核对文件', t.files?.join('、')]]);
-  } else if (t.verification) html += '<h4>验证方法</h4><p>' + t.verification + '</p>';
+  if (t.verification && t.verification !== t.proof) html += '<h4>验证方法</h4><p>' + t.verification + '</p>';
   if (t.relatedTests) html += '<h4>关联测试</h4><p>' + t.relatedTests + '</p>';
   return html;
 }

@@ -139,8 +139,8 @@ const sourceText = (s) =>
 const data = JSON.parse($('#board-data').textContent, (_, value) =>
   typeof value === 'string' ? escaped(value) : value
 );
-const { needs, tasks, features = [], sources, memory, changes, relations, delivery: run, events } = data;
-const firstMemory = memory.find((m) => m.scope && m.state === '生效中' && m.uses.length) || memory[0];
+const { needs, tasks, features = [], sources, memory, changes, relations, events } = data;
+const firstMemory = memory.find((m) => m.note && m.uses.length) || memory.find((m) => m.note) || memory[0];
 const firstNode = firstMemory?.id || needs[0]?.id || tasks[0]?.id || Object.keys(sources)[0];
 const entries = new Map([...needs, ...tasks, ...memory].map((x) => [x.id, x]));
 const ref = (id) => entries.get(id)?.ref || sources[id]?.[0] || id;
@@ -152,22 +152,22 @@ const cmds = [
   [
     'start',
     '开始或继续',
-    '说出交付目标，或让 Codex 先核对上次的进度和中断现场。',
-    '继续上次的工作，先检查有没有尚未回报的动作。',
+    '说出目标和需要保留的内容，或继续上次的工作。',
+    '对照上次的笔记和实际文件，完成剩余工作并检查结果。',
     'overview',
   ],
   [
     'check',
     '检查交付',
-    '核对任务、验收、阻塞和证据时效，列出缺口与下一步。',
+    '对照目标检查现有成果，列出缺口与下一步。',
     '检查当前任务的验收证据，只读列出缺口。',
     'tasks',
   ],
   [
     'tidy',
     '整理项目',
-    '检查模板缺项、重复记录和记忆冲突，先给出可审阅的建议。',
-    '整理现有记录，列出会改哪些文件，保留原文。',
+    '比对项目笔记和实际文件，找出过时、重复或冲突的内容。',
+    '只读预览整理建议，列出需要更新的笔记和依据。',
     'tidy',
   ],
   [
@@ -208,8 +208,6 @@ const state = {
   view: 'network',
   filter: '全部',
   query: '',
-  offline: false,
-  cmd: 0,
   feature: '',
   layouts: {
     needs: preference('needs', ['board', 'list']),
@@ -232,13 +230,7 @@ for (const m of memory)
 
 const badge = (s) =>
   '<span class="pill ' +
-  (/^(生效中|已完成|已交付|已核实|已验证)$/.test(s)
-    ? 'green'
-    : /^(执行中|复验中)$/.test(s)
-      ? 'blue'
-      : /待核|待确认|待核对|中断|受阻|未通过|未覆盖|待映射|需复验/.test(s)
-        ? 'orange'
-        : 'grey') +
+  (s === '已交付' || s === '已核验' ? 'green' : s === '有进展' ? 'blue' : 'grey') +
   '">' +
   s +
   '</span>';
@@ -275,9 +267,8 @@ const heading = (name, sub, extra = '') =>
   '<div class="pagehead"><div><h1 tabindex="-1">' + name + '</h1><p>' + sub + '</p></div>' + extra + '</div>';
 const nameOf = (id) =>
   by(needs, id)?.title || by(tasks, id)?.title || by(memory, id)?.name || sources[id]?.[0] || id;
-const offlineTask = (x) => data.example && state.offline && x.id === run.task;
-const stage = (x) => (offlineTask(x) ? '待核对' : x.state);
-const done = (x) => x.state === '已完成';
+const stage = (x) => x.archived && !by(memory, x.id) ? '历史 · ' + x.state : x.state;
+const done = (x) => x.state === (x.archived ? '已完成' : '已核验');
 const fact = (id) => (by(needs, id) ? '需求' : sources[id]?.[1] || '记录');
 const titleFor = (id) =>
   by(needs, id) ? '需求原文' : by(tasks, id) ? '任务详情' : by(memory, id) ? '记忆详情' : '记录来源';
@@ -286,11 +277,11 @@ function tile(id) {
     m = by(memory, id),
     r = by(needs, id);
   const source = t ? stage(t) : m ? m.state : fact(id);
-  const role = t ? (done(t) ? 'done' : stage(t) === '执行中' ? 'running' : '') : m ? 'done' : '';
+  const role = t ? (done(t) ? 'done' : stage(t) === '有进展' ? 'running' : '') : m ? 'done' : '';
   const mark = t
     ? done(t)
       ? 'done'
-      : t.state === '待执行'
+      : t.state === '待推进'
         ? 'clock'
         : 'pulse'
     : m
@@ -418,10 +409,10 @@ function tableView(arr, type) {
   const mem = type === 'memory',
     task = type === 'tasks';
   const cols = mem
-    ? ['记忆', '分类', '状态', '关联任务', '最近变更']
+    ? ['记忆', '分类', '来源', '关联任务', '最近变更']
     : task
-      ? ['任务', '需求', '状态', '关联记忆', '更新日期']
-      : ['需求', '状态', '任务进度', '关联记忆', '更新日期'];
+      ? ['任务', '需求', '进度', '关联记忆', '更新日期']
+      : ['需求', '进度', '任务核验', '关联记忆', '更新日期'];
   if (!data[type].length) return '<p class="empty muted">暂无' + pages[type][0] + '记录。</p>';
   if (!arr.length)
     return (
@@ -436,7 +427,7 @@ function tableView(arr, type) {
         actionName = mem && state.view === 'map' ? 'choose:' : 'item:';
       const links = memoryCounts.get(x.id) || 0;
       const related = taskGroups.get(x.id) || [],
-        progress = related.length ? related.filter(done).length + ' / ' + related.length : '未拆分';
+        progress = related.length ? related.filter(done).length + ' / ' + related.length : '—';
       const values = mem
         ? [
             x.kind,
@@ -494,12 +485,8 @@ function fillTable() {
   const filtered = all.filter((x) => {
     const s = stage(x);
     if (which !== 'memory' && state.feature && !rowFeatures(x).some((f) => f.id === state.feature)) return false;
-    const allowed =
-      state.filter === '全部' ||
-      state.filter === s ||
-      (state.filter === '历史' && which !== 'memory' && laneOf(x, which) === '历史') ||
-      (state.filter === '已归档' && x.archived) ||
-      (state.filter === '进行中' && !x.archived && ['执行中', '待复核', '待核对', '受阻', '部分交付'].includes(s));
+    const allowed = state.filter === '全部' ||
+      state.filter === (which === 'memory' ? s : laneOf(x, which));
     if (!allowed || !state.query.trim()) return allowed;
     if (which === 'tasks' && /^T\d+$/i.test(state.query.trim())) return x.ref === state.query.trim().toUpperCase();
     const haystack = [
@@ -532,7 +519,7 @@ function fillTable() {
     el.innerHTML = tableView(filtered, which);
     $('#total').textContent = filtered.length;
   } else {
-    filtered.sort((a, b) => b.date.localeCompare(a.date));
+    filtered.sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || (b.date || '').localeCompare(a.date || ''));
     fillWork(filtered, which);
   }
   $('#announce').textContent = '显示 ' + filtered.length + ' 条记录';
@@ -549,6 +536,7 @@ function renderHistory() {
 }
 function timeline(items) {
   if (!items.length) return '<p class="empty muted">暂无可追溯的变更记录。</p>';
+  const subject = (id, label) => entries.get(id)?.note && nameOf(id) !== label ? nameOf(id) : labelOf(id);
   return (
     '<ol class="timeline">' +
     items
@@ -557,7 +545,7 @@ function timeline(items) {
           '<li><time>' +
           (date ? localTime(date) : '未标注日期') +
           '</time><span class="dot"></span><div class="linebody">' +
-          (id ? action('item:' + id, labelOf(id) + ' · ' + label, 'event-title') : '<b>' + label + '</b>') +
+          (id ? action('item:' + id, subject(id, label) + ' · ' + label, 'event-title') : '<b>' + label + '</b>') +
           '<p>' +
           line +
           '</p>' +
@@ -599,7 +587,7 @@ function memView() {
     head +
     (state.view === 'map' ? mapView() : '') +
     '<section class="panel"><div class="toolbar"><div class="pair"><h2>记忆索引</h2><span class="mini" id="total"></span></div>' +
-    filters(['全部', '生效中', '待核实', '已替代', ...(memory.some((m) => m.state === '已停用') ? ['已停用'] : [])]) +
+    filters(unique(['全部', ...memory.map((m) => m.state)])) +
     search('搜索规则、来源或任务') +
     '</div><div class="tableview" id="table"></div></section>'
   );
@@ -608,23 +596,13 @@ const reqStats = (id) => {
   const related = taskGroups.get(id) || [];
   return [related.filter(done).length, related.length];
 };
-function progress(id, plain = false) {
+function progress(id) {
   const [n, total] = reqStats(id);
-  return (
-    '<div class="track"><div class="spread tiny"><span>' +
-    (plain ? '进度' : '已完成任务') +
-    '</span><b>' +
-    n +
-    ' / ' +
-    total +
-    '</b></div><progress aria-label="' +
-    nameOf(id) +
-    '已完成任务" value="' +
-    n +
-    '" max="' +
-    total +
-    '"></progress></div>'
-  );
+  if (!total) return '';
+  const label = by(needs, id)?.archived ? '原记录已完成任务' : '已核验任务';
+  return '<div class="track"><div class="spread tiny"><span>' + label +
+    '</span><b>' + n + ' / ' + total + '</b></div><progress aria-label="' +
+    nameOf(id) + ' ' + label + '" value="' + n + '" max="' + total + '"></progress></div>';
 }
 
 function localTime(value) {
@@ -641,175 +619,49 @@ function localTime(value) {
   });
 }
 function overview() {
-  const current =
-    by(tasks, run.task) ||
-    (run.feature && tasks.find((t) => t.feature === run.feature && !t.archived && t.state === '执行中'));
-  const waiting = needs.find(
-    (r) => r.state === '待确认' && run.feature && r.features?.includes(run.feature) && run.status === 'needs-human'
-  );
-  const risks = unique([
-    ...(run.risks || []),
-    ...tasks.filter((t) => !t.archived && t.state === '受阻').map((t) => t.ref + ' · ' + (t.next || t.title)),
-  ]);
-  const hold = ['blocked', 'needs-human', 'exhausted', 'in-flight'].includes(run.status) ||
-    (!run.next && data.warnings.length);
-  const off = state.offline;
-  const next = off
-    ? '最后一次回报还未收到，请先核对现场。'
-    : run.next || data.warnings[0] ||
-      (data.source ? '在需求与任务中选择工作，核对当前授权。' : '在 Codex 中说出项目目标，先了解当前项目。');
-  const selected = current ? current.id : '';
-  const recent = [...events];
-  if (off)
-    recent.unshift({
-      date: '模拟中断',
-      id: selected,
-      label: '执行信号中断',
-      line: '尚无最终回报，需要核对现场，不能直接重派。',
-    });
-  const stats = Object.entries({
-    needs: ['需求', needs.length],
-    tasks: ['任务', tasks.length],
-    memory: ['项目记忆', memory.length],
-    tidy: ['整理建议', changes.length],
-  })
-    .map(([page, [label, n]]) =>
-      action(
-        'goto:' + page,
-        icon(pages[page][1]) + '<span>' + label + '</span><strong>' + n + '</strong>',
-        'metric'
-      )
-    )
-    .join('');
-  const budget =
-    run.budget && run.revision
-      ? '<p class="small">本轮执行 ' +
-        run.budget.steps +
-        ' / ' +
-        run.budget.max_steps +
-        ' 步 · 已修复 ' +
-        run.budget.repairs +
-        ' / ' +
-        run.budget.max_repairs +
-        ' 次</p>'
-      : '';
-  const status = off
-    ? '执行状态待核对'
-    : !run.label && data.warnings.length
-      ? '记录待核对'
-      : run.label || (data.source ? '暂无可核实的活动交付' : '尚未建立项目记录');
-  const outcomes = run.outcomes || [];
-  const covered = outcomes.filter((x) => x.state === 'verified').length;
-  const acceptance = outcomes.length
-    ? '<section class="panel block"><div class="panelhead spread"><h2>' +
-      (run.status === 'cancelled' ? '已撤销的验收项' : '当前验收') + '</h2><span class="small">' +
-      covered +
-      ' / ' +
-      outcomes.length +
-      ' 项已验证</span></div><ul class="reflist">' +
-      outcomes
-        .map(
-          (x) =>
-            '<li><div class="spread"><strong>' +
-            x.id +
-            ' · ' +
-            x.title +
-            '</strong>' +
-            badge(x.label) +
-            '</div>' +
-            (x.evidence ? '<p>' + x.evidence + '</p>' : '') +
-            x.tasks
-              .map((id) => action('item:' + id, labelOf(id) + ' · ' + nameOf(id) + icon('right'), 'link'))
-              .join('') +
-            '</li>'
-        )
-        .join('') +
-      '</ul></section>'
-    : '';
-  const handoff = by(needs, run.need)?.handoff;
-  const taskPanel = current
-    ? '<div class="spread">' +
-      meta([current.feature, ref(current.id)].filter(Boolean).join(' · ')) +
-      badge(stage(current)) +
-      '</div><h2>' +
-      current.title +
-      '</h2><p>' +
-      (off ? '最后一步的结果未知。' : current.proof || '尚无验证记录。') +
-      '</p>' +
-      (current.req ? progress(current.req) : '') +
-      action('item:' + current.id, '查看执行依据 ' + icon('arrow'), 'link')
-    : '<div class="row">' +
-      icon('task') +
-      '<strong>交付目标</strong></div><h2>' +
-      (run.feature || (run.need ? nameOf(run.need) : hold ? '当前功能待核对' : '当前工作')) +
-      '</h2><p>' +
-      (run.need
-        ? handoff?.summary || (run.status === 'verified' ? '各项结果已验证，等待整体复核。' : run.label)
-        : run.goal || '暂时没有已确认的执行目标。') +
-      '</p>' +
-      (handoff?.artifacts?.length
-        ? '<p class="small" style="overflow-wrap:anywhere">' + handoff.artifacts.join(' · ') + '</p>' : '') +
-      (run.need ? action('item:' + run.need, '查看交付详情 ' + icon('arrow'), 'link')
-                : action('goto:tasks', '查看任务 ' + icon('arrow'), 'link'));
-  const intervention = risks.length
-    ? '<h2>需要核对</h2>' + risks.map((s) => '<p class="callout warn">' + s + '</p>').join('')
-    : waiting
-      ? '<h2>需要你决定</h2><div class="callout warn"><b>' +
-        ref(waiting.id) +
-        ' · ' +
-        waiting.title +
-        '</b><p>' +
-        (waiting.rule || waiting.goal || '等待需求确认。') +
-        '</p></div>' +
-        action('item:' + waiting.id, '查看原始需求 ' + icon('arrow'), 'link')
-      : '<h2>下一步</h2><p>' +
-        next +
-        '</p>' +
-        budget +
-        action('goto:tidy', '查看整理建议 ' + icon('arrow'), 'link');
-  const log = recent.length
-    ? timeline(recent)
-    : '<p class="empty muted">暂无本轮执行回报。已记录的历史工作可在任务页查看。</p>';
+  const counts = { needs: needs.length, tasks: tasks.length, memory: memory.length, tidy: changes.length };
+  const stats = Object.entries(counts).map(([page, n]) =>
+    action('goto:' + page, icon(pages[page][1]) + '<span>' + pages[page][0] + '</span><strong>' + n + '</strong>', 'metric')
+  ).join('');
+
+  // Multiple goals may coexist. A recent note is a reading suggestion, never the assigned job.
+  const newest = (a, b) => (b.date || '').localeCompare(a.date || '');
+  const notes = [...needs, ...tasks].filter((row) => row.note && !row.archived).sort(newest);
+  const latest = notes.find((row) => by(needs, row.id));
+  const next = notes.filter((row) => row.next);
+  const highlights = next.length ? next : notes.filter((row) => row.proof || row.handoff?.summary);
+  const historyOnly = !notes.length && (needs.length || tasks.length);
+  const goal = latest
+    ? '<div class="spread"><strong class="row">' + icon('file') + '最近目标</strong>' + badge(latest.state) +
+      '</div><h2>' + latest.title + '</h2>' +
+      (latest.goal ? '<p>' + latest.goal + '</p>' : '') +
+      (latest.handoff?.summary ? '<div class="callout">交付记录 · ' + latest.handoff.summary + '</div>' : '') +
+      (taskGroups.has(latest.id) ? progress(latest.id) : '') +
+      action('item:' + latest.id, '查看目标与任务 ' + icon('arrow'), 'link')
+    : '<div class="row">' + icon('file') + '<strong>目标笔记</strong></div>' +
+      (historyOnly
+        ? '<h2>已保留历史记录</h2><p>可从需求和任务页查看旧项目资料。继续工作时，让 Codex 对照原件确认还需完成什么。</p>' +
+          action(needs.length ? 'goto:needs' : 'goto:tasks', (needs.length ? '查看历史需求 ' : '查看历史任务 ') + icon('arrow'), 'link')
+        : '<h2>从一个目标开始</h2><p>直接告诉 Codex 希望交付什么。需要续接的目标和任务会随笔记出现在这里。</p>' +
+          action('commands', '查看快捷命令 ' + icon('arrow'), 'link'));
+  const preview = highlights.slice(0, 3).map((row) =>
+    action('item:' + row.id,
+      '<span><strong>' + row.title + '</strong><span>' +
+      (row.next || row.proof || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
+  ).join('');
+  const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
+    (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
+    (preview || '<p>暂无相关记录。用 $loop-check 让 Codex 对照实际成果核对进展。</p>') +
+    (highlights.length > 3 ? '<p class="small">显示最近 3 条，完整记录见需求和任务页。</p>' : '');
   return (
-    heading(
-      '交付概览',
-      data.project + (run.updated ? ' · 最近记录 ' + localTime(run.updated) : ''),
-      action('commands', icon('cmd') + '$loop-start')
-    ) +
-    '<div class="metrics">' +
-    stats +
-    '</div>' +
-    (data.migration?.counts ? '<p class="small">' + icon('clock') + ' 历史索引 · ' +
-      (data.migration.status === 'current' ? '与原始记录一致' : '资料已变化，请核对') + ' · ' +
-      data.migration.counts.tasks + ' 项任务，' + data.migration.counts.memory + ' 条记忆。仅统计原始记录一次。</p>' : '') +
-    '<div class="statusstrip ' +
-    (off || hold ? 'cold' : '') +
-    '">' +
-    icon('pulse') +
-    '<div class="copy"><b>' +
-    status +
-    '</b><p class="small">' +
-    (run.outcomes?.length ? '验收已验证 ' + covered + ' / ' + outcomes.length + ' 项' : '') +
-    (off || hold || risks.length || waiting
-      ? (run.outcomes?.length ? ' · ' : '') + next
-      : run.outcomes?.length
-        ? ''
-        : run.action || '仅展示本地记录，未启动执行。') +
-    '</p></div>' +
-    (data.example ? action('offline', off ? '演示恢复信号' : '模拟执行中断') : '') +
-    '</div>' +
-    '<div class="two"><section class="panel gutter">' +
-    taskPanel +
-    '</section><section class="panel gutter"><div class="row">' +
-    icon('shield') +
-    '<strong>交付检查</strong></div>' +
-    intervention +
-    '</section></div>' +
-    acceptance +
-    '<section class="panel block"><div class="panelhead spread"><h2>最近执行记录</h2>' +
-    action('goto:tasks', '全部任务 ' + icon('arrow'), 'link') +
-    '</div>' +
-    log +
+    heading('交付概览', '按项目笔记汇总。实际进度以交付物和核验依据为准。',
+      action('commands', icon('cmd') + '$loop-start')) +
+    '<div class="metrics">' + stats + '</div>' +
+    '<div class="two"><section class="panel gutter goalSummary">' + goal +
+    '</section><section class="panel gutter nextNotes">' + sidebar + '</section></div>' +
+    '<section class="panel block"><div class="panelhead spread"><h2>近期记录</h2>' +
+    action('goto:tasks', '全部任务 ' + icon('arrow'), 'link') + '</div>' +
+    (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无可展示的目标笔记更新。</p>') +
     '</section>'
   );
 }
@@ -854,25 +706,24 @@ function edge(from, to, tag, back, reason, style = '') {
   adjacency.get(to).push(link);
 }
 for (const m of memory) {
-  const old = ['已替代', '已停用'].includes(m.state),
-    draft = m.state === '待核实';
+  const old = !m.note;
   for (const from of m.origin)
     edge(
       from,
       m.id,
-      by(memory, from)?.successor === m.id ? '更新为' : old ? '历史依据' : draft ? '观察到' : '依据',
-      by(memory, from)?.successor === m.id ? '前一版本' : old ? '历史规则' : draft ? '待核实' : '支持',
+      old ? '历史依据' : '依据',
+      old ? '历史参考' : '支持',
       m.why || m.desc,
-      old ? 'old' : draft ? 'draft' : ''
+      old ? 'old' : ''
     );
   for (const to of m.uses)
     edge(
       m.id,
       to,
-      old ? '曾用于' : entries.get(to).validates ? '用于验证' : '关联任务',
+      old ? '曾用于' : '关联任务',
       old ? '历史依据' : '引用',
       m.useEvidence?.[to] || entries.get(to).path + ' · ' + ref(to),
-      old ? 'old' : draft ? 'draft' : ''
+      old ? 'old' : ''
     );
 }
 for (const t of tasks) if (t.req) edge(t.req, t.id, '拆分为', '所属需求', nameOf(t.req));
@@ -1025,7 +876,7 @@ function kShell() {
     Object.entries(kTypes)
       .map(([k, v]) => kBadge(k, v))
       .join('') +
-    kBadge('old', '历史或待核实') +
+    (memory.some((m) => !m.note) ? kBadge('old', '历史参考') : '') +
     '</div>' +
     '<div class="row" id="kPages" hidden>' +
     action('slice:prev', icon('left'), 'btn square', 'aria-label="图谱上一组"') +
@@ -1047,9 +898,7 @@ function kDetails() {
   const summary =
     kind === 'record'
       ? sources[id][3]
-      : row.desc ||
-        row.goal ||
-        (offlineTask(row) ? '本轮复验中断，等待核对。' : row.proof || row.next || '没有补充记录。');
+      : row.desc || row.proof || row.handoff?.summary || row.next || row.goal || '没有补充记录。';
   const linked = links
     .slice()
     .sort(
@@ -1104,7 +953,6 @@ function kDetails() {
     summary +
     '</p>' +
     (kind === 'memory' && row.why ? '<p class="kWhy"><strong>原因</strong>　' + row.why + '</p>' : '') +
-    (kind === 'memory' && row.scope ? '<p class="small">' + row.kind + ' · ' + scopeOf(row) + '</p>' : '') +
     '<div class="switchLinks">' +
     action('item:' + id, '查看详情 ' + icon('arrow'), 'link') +
     (kind === 'memory' ? action('trace:' + id, '单条脉络 ' + icon('trace'), 'link') : '') +
@@ -1224,21 +1072,13 @@ function drawNetwork(reveal) {
               ? 28
               : 24) * Math.min(1.25, Math.sqrt(zoom))
     );
-    const label =
-      level === 'other' && n.kind !== 'memory'
-        ? w >= 820 || zoom > 1
-          ? n.short
-          : clip(labelOf(key), 8)
-        : n.short;
+    const label = level === 'other' && w < 820 && zoom === 1
+      ? clip(n.name, 8) : n.short;
     const mark =
       n.kind === 'memory'
-        ? ['已替代', '已停用'].includes(status)
-          ? 'clock'
-          : status === '待核实'
-            ? 'search'
-            : 'graph'
+        ? n.row.note ? 'graph' : 'clock'
         : n.kind === 'task'
-          ? status === '执行中'
+          ? status === '有进展'
             ? 'pulse'
             : done(n.row)
               ? 'done'
@@ -1526,7 +1366,7 @@ function tidy() {
   return (
     heading(
       '整理预览',
-      '核对模板缺项、历史记录和记忆冲突。此页只列建议，保留所有原文。',
+      '笔记和历史资料中可核对的线索。请让 Codex 对照实际文件整理。',
       action('commands', icon('cmd') + '$loop-tidy')
     ) +
     '<section class="panel"><div class="panelhead spread wrap"><h2>本次发现 ' +
@@ -1534,7 +1374,7 @@ function tidy() {
     ' 项</h2><span class="small">未修改项目文件</span></div>' +
     (list
       ? '<ul class="reflist">' + list + '</ul>'
-      : '<p class="empty muted">在已读取的记录中没有发现需要整理的项目。</p>') +
+      : '<p class="empty muted">当前快照没有整理建议。可用 $loop-tidy 对照原始资料检查。</p>') +
     '</section>'
   );
 }
@@ -1551,19 +1391,15 @@ function openDetail(title, content) {
 function related(ids, label) {
   return ids.length ? '<h4>' + label + '</h4>' + unique(ids).map(tile).join('') : '';
 }
-const scopeOf = (m) => m.scope === 'project' ? '整个项目' : m.scope;
 function memoryHelp() {
   openDetail('记忆如何更新？',
     '<h3>只留下能改变下次做法的内容</h3>' +
-    '<p>任务保留本次目标、失败、修复和交付物。能在以后重复使用的结论才进入项目记忆。</p>' +
-    '<h4>什么时候可以直接用？</h4>' +
-    detailLines([['项目事实与经验', 'Codex 先验证，再记录适用范围、证据和相关文件。'],
-      ['规则、偏好与决策', '需要明确的用户说明或已确认的决策依据。一次操作不会自动变成长期偏好。'],
-      ['临时观察', '只作待核实的线索。原始对话、密码和临时授权不进记忆。']]) +
-    '<h4>证据变了怎么办？</h4>' +
-    '<p>读取时核对来源。文件变化、缺失或同一范围内的结论冲突时，暂停引用相关记忆，其他任务可继续。</p>' +
-    '<p>复核后追加新版本，保留旧依据和过去的使用记录。正在执行的任务需要更新引用并重新验证。</p>' +
-    '<h4>谁来整理？</h4><p>Codex 在工作中维护记录。这里是离线快照，用 $loop-tidy 预览问题，用 $loop-board 刷新。记忆不授予提交或发布权限。</p>');
+    '<p>目标笔记记录这次做了什么、结果如何。可以在以后复用的规则和经验才写入项目记忆。</p>' +
+    '<h4>怎样判断一条记忆是否适用？</h4>' +
+    '<p>从图谱查看来源和关联任务。Codex 对照最新需求、原始文件和实际结果，确认适用范围。旧资料仅供参考。</p>' +
+    '<h4>记录与实际情况不一致时</h4>' +
+    '<p>Codex 查明原因后修正相关笔记，保留重要的旧依据。复杂冲突或批量迁移可以由子 Agent 协助复核。</p>' +
+    '<h4>怎样查看最新记录？</h4><p>用 $loop-tidy 预览整理建议，用 $loop-board 刷新快照。记忆本身不授予操作权限。</p>');
 }
 function itemDetail(id) {
   const t = by(tasks, id),
@@ -1580,14 +1416,8 @@ function itemDetail(id) {
       '<p>' +
       m.desc +
       '</p>' +
-      (m.why ? '<div class="callout ' + (m.state !== '生效中' ? 'warn' : '') + '">' + m.why + '</div>' : '') +
-      where(m.path);
-    if (m.scope) {
-      html += detailLines([['适用范围', scopeOf(m)], ['类别', m.kind],
-        ['记录来源', m.authority === 'human' ? '用户说明或决策记录' : '项目观察与验证'],
-        ['来源文件', m.files.join('、')], ['记录日期', m.date]]);
-    }
-    html += related(m.origin, '依据') + related(m.successor ? [m.successor] : [], '后续版本');
+      (m.why ? '<div class="callout">' + m.why + '</div>' : '') +
+      where(m.path) + related(m.origin, '依据');
     if (m.uses.length)
       html +=
         '<h4>关联的执行任务</h4>' +
@@ -1602,29 +1432,21 @@ function itemDetail(id) {
     html += action('show:' + id, icon('trace') + '查看记忆脉络', 'btn solid');
   } else if (t) {
     html += taskContext(t);
-    html +=
-      '<h4>执行与验证记录</h4><p>' +
-      (offlineTask(t) ? '本次执行尚未回报，请先核对现场。' : t.proof || '暂无可查证据。') +
-      '</p>';
-    if (t.proofState) html += '<p class="meta">' + proofLabel(t) + '</p>';
+    if (t.proof) html += '<h4>核验依据</h4><p>' + t.proof + '</p>';
     if (t.next && t.next !== t.verification)
-      html += '<div class="callout ' + (t.state === '受阻' ? 'warn' : '') + '">' + t.next + '</div>';
+      html += '<div class="callout">' + (t.archived ? '原记录 · ' : '下一步 · ') + t.next + '</div>';
     const used = work.byTask.get(t.id) || [];
     html +=
       related(t.req ? [t.req] : [], '所属需求') +
       decisionTiles(used.filter(isDecision), '任务引用的 ADR') +
       related(used.filter((m) => !isDecision(m)).map((m) => m.id), '关联记忆');
-    const log = events.filter((e) => e.id === id);
-    if (log.length) html += '<h4>执行回报</h4>' + timeline(log.map((e) => ({ ...e, id: '' })));
     html += where(t.path) + where(t.detail);
     if (t.recordedState)
       html += '<p class="small">原始状态 ' + t.recordedState + (t.archived ? ' · 历史记录' : '') + '</p>';
   } else if (r) {
-    html += '<p>' + (r.goal || '暂无可读取的目标说明。') + '</p>';
-    if (r.handoff?.artifacts) {
-      html += '<h4>本次交付</h4>' + detailLines([['交付文件', r.handoff.artifacts.join('、')],
-        ['整体验证', r.handoff.verification], ['最终复核', r.handoff.review]]);
-    }
+    if (r.goal) html += '<p>' + r.goal + '</p>';
+    if (r.handoff?.summary) html += '<h4>交付记录</h4><p>' + r.handoff.summary + '</p>';
+    if (r.next) html += '<div class="callout">' + (r.archived ? '原记录 · ' : '下一步 · ') + r.next + '</div>';
     if (r.rule)
       html +=
         '<h4>' +
@@ -1732,7 +1554,7 @@ function render(moveFocus = false) {
     icon('shield') +
     (data.example
       ? '示例项目 · 所有交互仅影响本页'
-      : '本地只读快照 · 运行 $loop-board 刷新，执行与授权在 Codex 中处理') +
+      : '本地只读快照 · 内容来自项目笔记和历史资料，用 $loop-board 刷新') +
     '</p>';
   if ($('#search')) $('#search').value = state.query;
   fillTable();
@@ -1919,12 +1741,6 @@ document.addEventListener('click', (e) => {
       state.filter = '全部';
       render();
       $('.switch [aria-pressed=true]').focus();
-      break;
-    case 'offline':
-      state.offline = !state.offline;
-      render();
-      $('[data-do=offline]').focus({ preventScroll: true });
-      $('#announce').textContent = $('.statusstrip b').textContent;
       break;
     case 'goto':
       go(value);

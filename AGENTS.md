@@ -7,7 +7,7 @@ This repository contains the `agent-loop` skill source.
 - Maintain the reusable `agent-loop` skill.
 - This is a skill source repository, not a target project using `agent-loop`.
 - Do not create target-project `.agent-loop/requirements/` or feature docs here unless editing examples.
-- The skill should make agents own workflow diagnosis and sequencing while keeping required human gates explicit.
+- Codex owns the outcome. Keep human decisions explicit and prefer real evidence over workflow bookkeeping.
 
 ## Repository Perspective
 
@@ -48,7 +48,8 @@ When testing downstream behavior, state the temporary perspective explicitly, ke
 - Keep `SKILL.md` concise; move detailed behavior into `references/`.
 - Do not add unsupported frontmatter fields to `SKILL.md`; keep the YAML frontmatter limited to stable loader fields unless the loader requirement changes.
 - Keep references and templates consistent with `SKILL.md`, `README.md`, and `Usage.md`.
-- Treat changes to canonical stage order, routing axes or precedence, root Stage Map signals/references, gate/stop rules, or controller fallback as coordinated workflow changes. Before completion, update the matching runtime/design source, root Stage Map, project guidance, validation scenarios, and regression tests in the same change. Also review `references/*.md` path changes and run the root guidance validation tests.
+- When changing delivery, authority, recovery, memory, migration or delegation, update the skill, short runtime and design, both root guidance variants, the relevant shortcuts, examples and scenarios together. Check active reference paths, run the root guidance tests and exercise a real user outcome.
+- Keep task judgment in Codex. Python may read records for presentation, protect files or install opt-in shortcuts. Do not reintroduce a workflow controller disguised as a validator. Historical readers never make new work wait.
 - Update `CHANGELOG.md` for meaningful behavior, gate, artifact, template, or example changes.
 - Do not bump the skill version unless the human explicitly approves the version upgrade.
 - If a meaningful skill change is committed without a human-approved version bump, record it under the current unreleased or in-progress changelog section instead of changing version numbers.
@@ -72,13 +73,9 @@ When the human explicitly approves a skill version bump, update these files toge
 - `README.md`: `Current version`
 - `Usage.md`: human-facing version label
 - `CHANGELOG.md`: new version heading and dated release section
-- `templates/root-AGENTS.md`: every managed block's full `block-version:<x.y.z>-<YYYYMMDD>` value; no file-level version block or visible synced-version prose is required
+- `templates/root-AGENTS.md` and `templates/managed-root-AGENTS.md`: every managed block's full `block-version:<x.y.z>-<YYYYMMDD>` value; no file-level version block or visible synced-version prose is required
 
-Also verify whether these files need wording or example updates after a version bump:
-
-- `references/project-guidance.md`: if version-sync rules or root guidance refresh behavior changed
-- `references/submit-and-integrate.md`: if commit/version examples mention a concrete version
-- `examples/`: only when example docs or generated guidance intentionally show concrete version strings
+Also check the managed project guide, examples and installer. Keep historical version mentions where they identify their actual inputs.
 
 Rules:
 
@@ -136,13 +133,13 @@ After edits, run at least:
 
 When the human asks for a full validation, logic test, pressure test, scoring report, or pre-release acceptance of `agent-loop`, read and follow `docs/maintenance/full-validation-method.md`.
 
-Also run that method after coordinated changes to canonical stage order, routing axes or precedence, controller fallback, Human Gates, status lifecycle, project memory, Decision / ADR placement, root Stage Map, or cross-file workflow invariants. A focused edit may use affected tests only when it does not change those control surfaces.
+Also run that method for coordinated changes to the autonomy model, project startup, task or memory conventions, delegation, human decisions or release boundaries. A focused edit may use affected checks only when it does not alter those surfaces.
 
 For an authorized implementation, validation or delivery goal, own the necessary safe local validation, including the full suite and six-domain audit when triggered. Inspect commands and effects, run focused checks first and record the commands, repository/branch/HEAD, tracked and untracked input boundary, environment, cost, targets and claims. When implementation or repair is authorized, diagnose failures, add regression coverage, fix within scope and revalidate the latest inputs without asking again. Changes in relevant input, HEAD, command, environment or target invalidate affected evidence. An interruption supplies no passing evidence. Reassess effects before any retry and do not repeat a failure blindly.
 
 Respect read-only, test-only, declined and one-run instructions. Stop only the affected step for missing authority over substantial additional cost, credentials, external writes, production, dependencies, migrations, destructive effects or scope changes. Ask once with the exact outstanding decision and continue independent safe work. A required coverage gap blocks the corresponding claim. A Git packaging request alone never triggers tests. Disclose predictable Push-triggered CI and do not duplicate that suite locally for Git. A manual rerun needs its own authorization unless already explicitly bounded by the human.
 
-Full validation is a semantic audit plus executable regression testing. Mechanical checks alone are not sufficient. Preserve a RED baseline, add regression assertions for real loopholes, rerun all tests after repair, and save the Chinese report under `docs/reports/`.
+Full validation is a semantic audit plus executable regression testing. Use a real counterexample before repair. Keep executable tests for product behavior and file safety. Use direct exercises for agent judgment. Recheck the affected result after repair, then the complete supported scope at release. Save the Chinese report under `docs/reports/`.
 
 Do not put repository-maintenance validation rules in `references/`, `templates/root-AGENTS.md`, or target-project `.agent-loop/` artifacts. Those surfaces are for the Agent Loop user workflow; this `AGENTS.md` and `docs/maintenance/` govern development of the skill repository itself.
 

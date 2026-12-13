@@ -1,7 +1,6 @@
 """Exercise the opt-in Codex installer without touching any real skill home."""
 
 import os
-import shlex
 import shutil
 import subprocess
 import sys
@@ -36,7 +35,6 @@ class CodexShortcutTests(unittest.TestCase):
     def test_only_the_controller_is_discoverable_before_opt_in(self):
         for folder in ("templates", "codex", "examples"):
             self.assertEqual(list((ROOT / folder).rglob("SKILL.md")), [], folder)
-        self.assertTrue((ROOT / "templates/project-skills/SKILL.template.md").is_file())
         for mode in MODES:
             self.assertTrue((ROOT / ("codex/loop-" + mode) / "SKILL.template.md").is_file())
 
@@ -58,22 +56,11 @@ class CodexShortcutTests(unittest.TestCase):
                 self.assertIn("$" + name, ui)
                 self.assertFalse(any(unicodedata.category(c) == "Cf" for c in body + ui))
                 self.assertNotIn("../../", body)
-                for relative in ("SKILL.md", "scripts/loop.py"):
+                for relative in ("SKILL.md", "references/runtime.md", "references/design.md"):
                     self.assertIn((ROOT / relative).as_posix(), body)
                     self.assertTrue((ROOT / relative).is_file())
-                commands = [shlex.split(line) for line in body.splitlines()
-                            if line.startswith("python3 ")]
-                expected = [["python3", "-B", "$LOOP", mode, "--root", "$PROJECT"]]
-                if mode == "start":
-                    expected.append(["python3", "-B", "$LOOP", "board", "--if-present",
-                                     "--root", "$PROJECT"])
-                    for reference in ("runtime", "design", "work", "memory", "managed-controller",
-                                      "autonomous-delivery", "project-guidance"):
-                        self.assertIn((ROOT / f"references/{reference}.md").as_posix(), body)
-                    self.assertIn("Human Gate", body)
-                else:
-                    self.assertLess(body.index("scripts/loop.py"), body.index("SKILL.md"))
-                self.assertEqual(commands, expected)
+                if mode == "board":
+                    self.assertIn((ROOT / "scripts/loop.py").as_posix(), body)
 
     def test_repeat_is_a_noop_and_relocation_updates_only_managed_files(self):
         self.install()
@@ -95,10 +82,8 @@ class CodexShortcutTests(unittest.TestCase):
         missing.unlink()
         self.assertIn("legacy.py", self.install(source=moved, success=False))
         shutil.copyfile(ROOT / "scripts/legacy.py", missing)
-        for path in ("references/onboarding-knowledge-base.md", "references/project-skills.md", "scripts/delivery_host.py",
-                     "scripts/check-feature-context.py", "scripts/feature_authority_support.py",
-                     "scripts/requirement_product_support.py", "scripts/check-root-agents-blocks.py",
-                     "scripts/deliver.py", "templates/delivery-console.html"):
+        for path in ("references/work.md", "references/project-guidance.md", "references/memory.md",
+                     "scripts/board_project.py", "scripts/markdown_links.py", "templates/dashboard/index.html"):
             with self.subTest(path=path):
                 (moved / path).unlink()
                 self.assertIn(Path(path).name, self.install(source=moved, success=False))
@@ -111,7 +96,7 @@ class CodexShortcutTests(unittest.TestCase):
                        env=self.env, cwd=project, capture_output=True, check=True, timeout=20)
         for mode in MODES:
             body = (self.dest / f"loop-{mode}/SKILL.md").read_text(encoding="utf-8")
-            self.assertIn((moved / "scripts/loop.py").as_posix(), body)
+            self.assertIn((moved / "SKILL.md").as_posix(), body)
             self.assertNotIn(ROOT.as_posix(), body)
         self.assertEqual(personal.read_bytes(), b"personal")
         self.assertFalse((self.home / ".agents").exists())

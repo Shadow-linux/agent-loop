@@ -1,8 +1,8 @@
 interface:
   display_name: "Agent Loop"
-  short_description: "Autonomous delivery for Codex with project memory and human gates"
+  short_description: "Deliver a project goal in Codex and keep useful context"
   brand_color: "#2563EB"
-  default_prompt: "Use $agent-loop to recover the project goal, decisions, evidence and pending work. Continue within authorized scope through verification, review and handoff. Keep status requests read-only and respect Human Gates."
+  default_prompt: "Use $agent-loop to check what exists, continue my goal, fix and verify the result and hand it over. Reconcile the relevant notes with the actual work."
 
 policy:
   allow_implicit_invocation: true

@@ -3,6 +3,7 @@ import json
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from urllib.parse import quote
 
 from scripts.board_memory import project_memory
 
@@ -194,7 +195,7 @@ Host: PRIVATE_HOST
 
     def test_file_confidence_and_local_confidence_both_constrain_project_facts(self):
         path = "project/architecture.md"
-        template = Path(__file__).parent.parent / "templates" / path
+        template = Path(__file__).parent / "fixtures/legacy-1.5.9" / path
         architecture = template.read_text(encoding="utf-8").replace(
             "## System Shape", "## System Shape\n- 事件驱动\n- 单向依赖\n  - Confidence: high"
         ).replace("## Architecture Decisions", "## Architecture Decisions\n- 旧模块待核对\n  - Confidence: low")
@@ -216,6 +217,199 @@ Host: PRIVATE_HOST
         docs = {"project.md": "Status: active\nConfidence: low\n## Testing Rules\n- 观察到的测试约束"}
         row, = project_memory(docs, [], [])["memory"]
         self.assertEqual(row["state"], "待核实")
+
+    def test_local_markdown_keeps_decision_edges_after_path_encoding_and_moves(self):
+        title = "登录 (二), 范围#1.md"
+        encoded = quote(title)
+        for folder, prefix, target in (
+            ("pay", "../../", "<登录 (二), 范围%231.md>"),
+            ("2026-05/pay", "../../../", encoded),
+            ("pay", "../../", encoded),
+        ):
+            with self.subTest(folder=folder, target=target):
+                row = task(folder, "T1", "T_a")
+                dest = prefix + "decisions/" + target.strip("<>") + "?a=1#决策"
+                if target.startswith("<"):
+                    dest = f"<{dest}>"
+                link = f'[ADR-9999]({dest} "说明, ADR-9999")'
+                docs = {
+                    "decisions/" + title: adr("0001", "登录"),
+                    "decisions/other.md": adr("9999", "无关"),
+                    f"features/{folder}/spec.md": "## Applicable Decisions\n- " + link,
+                    row["path"]: "- [ ] T1 登录\n  - References: " + link,
+                }
+                result = project_memory(docs, [], [row])
+                memory = indexed(result)
+                self.assertEqual(memory["ADR-0001"]["uses"], ["T_a"])
+                self.assertEqual(memory["ADR-9999"]["uses"], [])
+                self.assertEqual([edge["to"] for edge in result["relations"]],
+                                 [memory["ADR-0001"]["id"]])
+
+    def test_local_markdown_decodes_once_and_excludes_remote_or_invalid_links(self):
+        row = task("app", "T1", "T_a")
+        docs = {
+            "decisions/文件.md": adr("0001", "原件"),
+            "decisions/%E6%96%87%E4%BB%B6.md": adr("0002", "字面量"),
+            "decisions/ok(v2).md": adr("0003", "本地"),
+            row["path"]: "- [ ] T1 使用\n"
+                         "  - Memory: [原件](../../decisions/%25E6%2596%2587%25E4%25BB%25B6.md), "
+                         "[本地](../../decisions/ok(v2).md#test)\n"
+                         "  - References: [ADR-0001](https://example.org/a?q=1,ADR-0001)；"
+                         "[外部](//example.org/decisions/文件.md), [无效](../../decisions/%FF.md)\n"
+                         "  - Decisions: 不适用 [ADR-0001](../../decisions/文件.md)\n",
+        }
+        memory = indexed(project_memory(docs, [], [row]))
+        self.assertEqual(memory["ADR-0001"]["uses"], [])
+        self.assertEqual(memory["ADR-0002"]["uses"], ["T_a"])
+        self.assertEqual(memory["ADR-0003"]["uses"], ["T_a"])
+
+    def test_sibling_markdown_links_identify_a_successor_and_conflicting_acceptance(self):
+        for status, expected, edge in (("superseded", "已替代", "被替代"),
+                                       ("accepted", "待核实", "待核对替代关系")):
+            for target in ("新.md", "./新.md", quote("新.md"), ".agent-loop/decisions/组/新.md",
+                           "agent-loop/decisions/组/新.md"):
+                with self.subTest(status=status, target=target):
+                    docs = {
+                        "decisions/组/旧.md": adr("0001", "旧", status, f"Superseded By: [新版]({target})"),
+                        "decisions/组/新.md": adr("0002", "新"),
+                        "decisions/新.md": adr("0003", "同名其他决策"),
+                    }
+                    graph = project_memory(docs, [], [])
+                    records = indexed(graph)
+                    old, new = records["ADR-0001"], records["ADR-0002"]
+                    self.assertEqual(old["state"], expected)
+                    self.assertEqual([(e["from"], e["to"], e["tag"]) for e in graph["relations"]],
+                                     [(old["id"], new["id"], edge)])
+                    self.assertFalse(any("未定位" in item["issue"] for item in graph["changes"]))
+
+    def test_explicit_roots_and_unambiguous_memory_paths_still_work(self):
+        for target in ("decisions/规则.md", ".agent-loop/decisions/规则.md",
+                       "agent-loop/decisions/规则.md", "../../decisions/规则.md"):
+            with self.subTest(target=target):
+                docs = {
+                    "decisions/规则.md": adr("0001", "规则"),
+                    "features/app/spec.md": f"## Applicable Decisions\n- [规则]({target})\n",
+                }
+                graph = project_memory(docs, [], [])
+                self.assertEqual([e["tag"] for e in graph["relations"]], ["引用了"])
+        docs = {"decisions/规则.md": adr("0001", "原规则"),
+                "decisions/组/decisions/规则.md": adr("0002", "组内规则"),
+                "decisions/组/新.md": adr("0003", "新规则", fields="Related Decisions: [规则](decisions/规则.md)")}
+        graph = project_memory(docs, [], [])
+        memory = indexed(graph)
+        self.assertEqual([e["to"] for e in graph["relations"]], [memory["ADR-0002"]["id"]])
+        docs["decisions/组/decisions/规则.md"] = "# 附件"
+        self.assertFalse(project_memory(docs, [], [])["relations"])
+        docs["decisions/组/新.md"] = adr("0003", "新规则", fields="Superseded By: [规则](decisions/规则.md)")
+        graph = project_memory(docs, [], [])
+        self.assertFalse(graph["relations"])
+        self.assertEqual(indexed(graph)["ADR-0003"]["state"], "生效中")
+
+    def test_markdown_file_targets_do_not_impersonate_bare_decision_ids(self):
+        for missing in ("ADR-0002", "./ADR-0002", "../ADR-0002", "missing.md"):
+            with self.subTest(missing=missing):
+                docs = {
+                    "decisions/old.md": adr("0001", "原规则", fields=f"Superseded By: [ADR-0002]({missing})"),
+                    "decisions/new.md": adr("0002", "新提案"),
+                }
+                graph = project_memory(docs, [], [])
+                self.assertFalse(graph["relations"])
+                self.assertEqual(indexed(graph)["ADR-0001"]["state"], "生效中")
+
+    def test_labeled_decision_links_and_code_paths_are_whole_citations(self):
+        row = task("app", "T1", "T")
+        for marker in ("## Applicable Decisions", "Applicable Decisions:"):
+            with self.subTest(marker=marker):
+                docs = {
+                    "decisions/登录 方案.md": adr("0001", "登录"),
+                    "decisions/权限, 范围.md": adr("0002", "权限"),
+                    "decisions/其他.md": adr("0003", "其他"),
+                    "features/app/spec.md": marker + "\n- ADR: [登录](<../../decisions/登录 方案.md>)\n"
+                                            "- Decision: `.agent-loop/decisions/权限, 范围.md`\n"
+                                            "- Excluded ADR-0003\n",
+                    row["path"]: "- [ ] T1 授权\n  - Memory: `.agent-loop/decisions/权限, 范围.md`\n",
+                }
+                graph = project_memory(docs, [], [row])
+                memory = indexed(graph)
+                self.assertCountEqual([e["to"] for e in graph["relations"]],
+                                      [memory["ADR-0001"]["id"], memory["ADR-0002"]["id"]])
+                self.assertEqual(memory["ADR-0001"]["uses"], [])
+                self.assertEqual(memory["ADR-0002"]["uses"], ["T"])
+                self.assertEqual(memory["ADR-0003"]["uses"], [])
+
+    def test_remote_references_do_not_turn_query_parameters_into_local_edges(self):
+        row = task("app", "T1", "T")
+        url = "https://example.org/issues?ids=ADR-0002,ADR-0001,ADR-0003"
+        for external in (f"<{url}>", url, f"`{url}`", f"[参考]({url})", f"见 [链接]({url})"):
+            with self.subTest(external=external):
+                value = f"{external}, ADR-0004"
+                docs = {
+                    "decisions/one.md": adr("0001", "无关"),
+                    "decisions/four.md": adr("0004", "已引用"),
+                    "features/app/spec.md": "## Applicable Decisions\n- " + value,
+                    row["path"]: "- [ ] T1 试验\n  - References: " + value,
+                }
+                graph = project_memory(docs, [], [row])
+                memory = indexed(graph)
+                self.assertEqual(memory["ADR-0001"]["uses"], [])
+                self.assertEqual(memory["ADR-0004"]["uses"], ["T"])
+                self.assertEqual([edge["to"] for edge in graph["relations"]],
+                                 [memory["ADR-0004"]["id"]])
+
+    def test_reference_lists_continue_past_urls_and_labeled_ids_but_stop_at_fields(self):
+        row = task("app", "T001", "T")
+        for first in ("https://example.org/?ids=x,ADR-0003,y", "mailto:a@example.org",
+                      "[ADR-0003](https://example.org)", "<https://example.org>"):
+            for stop in ("Evidence:", "Verification: log", "Status: active", "Human Decision: yes",
+                         "Other Field: text", "## History", "Unrelated prose"):
+                with self.subTest(first=first, stop=stop):
+                    lines = [f"- {first}", "- ADR-0001: 登录", "- https://example.org/two",
+                             "- ADR: ADR-0002：权限", stop if ":" not in stop else "- " + stop,
+                             "- ADR-0003"]
+                    docs = {
+                        "decisions/1.md": adr("0001", "登录"),
+                        "decisions/2.md": adr("0002", "权限"),
+                        "decisions/3.md": adr("0003", "无关"),
+                        "features/app/spec.md": "Applicable Decisions:\n" + "\n".join(lines),
+                        row["path"]: "- [ ] T001 登录\n  - References:\n    " + "\n    ".join(lines),
+                    }
+                    graph = project_memory(docs, [], [row])
+                    memory = indexed(graph)
+                    self.assertCountEqual([e["to"] for e in graph["relations"]],
+                                          [memory["ADR-0001"]["id"], memory["ADR-0002"]["id"]])
+                    self.assertEqual(memory["ADR-0001"]["uses"], ["T"])
+                    self.assertEqual(memory["ADR-0002"]["uses"], ["T"])
+                    self.assertEqual(memory["ADR-0003"]["uses"], [])
+
+    def test_only_a_bare_id_can_use_an_id_alias_after_normalization(self):
+        row = task("app", "T1", "T")
+        for code in ("", "`"):
+            for prefix in ("", ".agent-loop/", "agent-loop/", "../", "./"):
+                with self.subTest(code=code, prefix=prefix):
+                    ref = f"{code}{prefix}ADR-0002{code}"
+                    task_ref = ref.replace("../", "../../")
+                    docs = {
+                        "decisions/old.md": adr("0001", "原规则", fields=f"Superseded By: {ref}"),
+                        "decisions/new.md": adr("0002", "后继规则"),
+                        row["path"]: f"- [ ] T1 试验\n  - References: {task_ref}",
+                    }
+                    graph = project_memory(docs, [], [row])
+                    memory = indexed(graph)
+                    self.assertEqual(bool(graph["relations"]), not prefix)
+                    self.assertEqual(memory["ADR-0001"]["state"], "生效中" if prefix else "待核实")
+                    self.assertEqual(memory["ADR-0002"]["uses"], [] if prefix else ["T"])
+
+    def test_decision_lists_keep_local_links_after_an_external_source(self):
+        docs = {
+            "decisions/old.md": adr("0001", "旧", "superseded"),
+            "decisions/new.md": adr("0002", "新", fields=(
+                "Supersedes:\n- https://example.org/external\n- [旧](old.md)\n"
+                "Related Decisions:\n- ADR: ADR-0003\n- Evidence: historical\n- ADR-0001"
+            )),
+            "decisions/other.md": adr("0003", "关联"),
+        }
+        graph = project_memory(docs, [], [])
+        self.assertCountEqual([e["tag"] for e in graph["relations"]], ["被替代", "关联"])
 
     def test_broken_or_ambiguous_links_do_not_create_edges_or_change_acceptance(self):
         docs = {
@@ -246,7 +440,7 @@ Host: PRIVATE_HOST
     def test_empty_snapshot_has_no_placeholder_data(self):
         self.assertEqual(project_memory({}, [], []), dict(memory=[], sources={}, relations=[], changes=[]))
         self.assertEqual(project_memory({"project.md": "## Current Work\nActive Feature: none"}, [], [])["memory"], [])
-        root = Path(__file__).parent.parent / "templates"
+        root = Path(__file__).parent / "fixtures/legacy-1.5.9"
         docs = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8")
                 for p in [root / "project.md", *(root / "project").glob("*.md")]}
         docs["decisions/0000-new.md"] = (root / "decision.md").read_text(encoding="utf-8")

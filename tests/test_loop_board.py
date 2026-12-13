@@ -1,421 +1,180 @@
-"""User-facing project queries, offline rendering and checkpoint refresh."""
+"""Exercise a real CLI in empty, shared and imperfect project directories."""
 import base64
 import hashlib
 import json
 import os
+from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
+from tempfile import TemporaryDirectory
 import unittest
-from pathlib import Path
-
-from tests.delivery_project_support import make_project
-
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
-class LocalAdviceTests(unittest.TestCase):
-    def test_local_proof_waits_for_ownership_recovery_but_history_stays_intact(self):
-        from tests.test_work import WorkTests
-        case = WorkTests()
-        case.setUp()
-        self.addCleanup(case.doCleanups)
-        case.cli("start", "--goal", "交付清单")
-        case.app.write_bytes(b"ready")
-        case.report(**case.proof())
-        wid = case.current["id"]
-        record = case.memory / "work" / f"{wid}.json"
-        saved = record.read_bytes()
-        pointer = case.memory / "project.md"
-        pointer.write_text("Status: remote-entry\n", encoding="utf-8")
-        for recovery in (True, False):
-            if not recovery:
-                pointer.unlink()
-            query = case.cli("check", "--work", wid)
-            exported = case.cli("board")
-            html = Path(exported["board"]).read_text(encoding="utf-8")
-            data = json.loads(re.search(r'<script id="board-data" type="application/json">(.*?)</script>', html, re.S)[1])
-            self.assertEqual(query["focus"]["action"], "recover" if recovery else "deliver")
-            for task in (query["matches"][0], data["tasks"][0]):
-                self.assertEqual(task["proofState"], "stale" if recovery else "verified")
-                self.assertEqual(task["proof"], case.proof()["verification"])
-            for view in (query, data["delivery"]):
-                self.assertEqual(view["outcomes"][0]["state"], "stale" if recovery else "verified")
-            self.assertEqual(query["work"]["tasks"][0]["status"], "stale" if recovery else "passed")
-            self.assertEqual(record.read_bytes(), saved)
-
-    def test_project_stops_take_priority_over_terminal_history(self):
-        from tests.test_work import WorkTests
-        for terminal in ("delivered", "cancelled"):
-            with self.subTest(terminal=terminal):
-                case = WorkTests()
-                case.setUp()
-                self.addCleanup(case.doCleanups)
-                case.cli("start", "--goal", "旧记录")
-                if terminal == "delivered":
-                    case.app.write_bytes(b"ready")
-                    case.report(**case.proof())
-                    case.report(**case.final())
-                else:
-                    case.report(result="cancel", authority="human", evidence="撤销这个旧目标")
-                for text in ("Status: remote-entry\n", "## Current Work\nCurrent Memory Merge Status: 待人类决定\n"):
-                    (case.memory / "project.md").write_text(text, encoding="utf-8")
-                    for command in ("start", "check", "board"):
-                        with self.subTest(text=text, command=command):
-                            view = case.cli(command)
-                            self.assertEqual(view["status"], "blocked")
-                            self.assertEqual(view["focus"]["action"], "recover")
-                            self.assertRegex(view["next"], "远程|归并")
-                            if command != "board":
-                                self.assertEqual(view["work"]["status"], terminal)
-
-    def test_history_warning_does_not_supersede_repair_or_recovery(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            def cli(*args, data=None):
-                run = subprocess.run([sys.executable, "-B", str(SCRIPTS / "loop.py"), *args, "--root", tmp],
-                                     input=json.dumps(data), text=True, encoding="utf-8", capture_output=True,
-                                     timeout=15, check=True)
-                return json.loads(run.stdout)
-
-            work = cli("start", "--goal", "核对金额")["work"]
-            cli("report", "--work", work["id"], "--revision", "1",
-                data=dict(result="fail", task="T001", evidence="汇总金额不符"))
-            memory = Path(tmp) / ".agent-loop"
-            (memory / "decisions").mkdir()
-            (memory / "decisions/legacy.md").write_bytes(b"\xff")
-            for command in ("start", "check", "board"):
-                view = cli(command)
-                self.assertTrue(any("legacy.md" in w for w in view["warnings"]))
-                self.assertEqual(view["focus"]["action"], "repair")
-                self.assertEqual(view["next"], view["work"]["next"]["reason"])
-            (memory / "project.md").write_text("Status: remote-entry\n", encoding="utf-8")
-            view = cli("check")
-            self.assertEqual(view["focus"]["action"], "recover")
-            self.assertIn("远程", view["next"])
+ROOT = Path(__file__).resolve().parents[1]
+LOOP = ROOT / "scripts/loop.py"
 
 
-class BoardTests(unittest.TestCase):
+class ProjectTest(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name).resolve() / "示例 空间 #1"
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve() / "中文 空间 #1"
         self.root.mkdir()
-        self.env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-        self.env.update(PYTHONUTF8="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-        subprocess.run(["git", "init", "-q", "--template="], cwd=self.root, env=self.env, check=True)
-        self.feature = make_project(self.root)
-        self.private = self.root / ".git/agent-loop"
-        self.page = self.private / "dashboard.html"
         self.memory = self.root / ".agent-loop"
 
-    def cli(self, *args, script="loop.py", expected=0):
-        proc = subprocess.run([sys.executable, "-B", str(SCRIPTS / script), *args, "--root", str(self.root)],
-                              env=self.env, encoding="utf-8", cwd=self.root.parent,
-                              capture_output=True, timeout=30)
-        self.assertEqual(proc.returncode, expected, proc.stdout + proc.stderr)
-        return json.loads(proc.stdout)
+    def note(self, key, body):
+        file = self.memory / key
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(body if isinstance(body, bytes) else body.encode())
+        return file
 
-    def model(self):
-        html = self.page.read_text(encoding="utf-8")
-        return json.loads(re.search(r'<script id="board-data" type="application/json">(.*?)</script>', html, re.S)[1])
+    def cli(self, *args, success=True):
+        result = subprocess.run(
+            [sys.executable, "-B", str(LOOP), *args, "--root", str(self.root)],
+            cwd=self.root, env=dict(os.environ, PYTHONIOENCODING="cp1252"),
+            capture_output=True, timeout=15)
+        self.assertEqual(result.returncode == 0, success, (result.stdout, result.stderr))
+        return json.loads((result.stdout if success else result.stderr).decode())
 
-    def contents(self):
-        return {p: p.read_bytes() for p in self.memory.rglob("*") if p.is_file()}
-
-    def test_queries_do_not_create_a_checkpoint_or_claim_a_task(self):
-        before = self.contents()
-        for name in ("start", "check", "tidy"):
-            preview = self.cli(name)
-            self.assertEqual(preview["command"], name)
-            self.assertEqual(preview["counts"]["tasks"], 1)
-            self.assertNotIn("assignment", preview)
-        self.assertIn("AC2", json.dumps(self.cli("check")["gaps"]))
-        self.assertTrue(self.cli("tidy")["changes"])
-        self.assertFalse(self.cli("board", "--if-present")["refreshed"])
-        self.assertEqual(before, self.contents())
-        self.assertFalse(self.private.exists())
-
-    def test_project_board_uses_one_offline_template_and_proper_file_uri(self):
-        before = self.contents()
+    def board(self):
         result = self.cli("board", "--view", "memory")
-        self.assertEqual(result["url"], self.page.as_uri() + "#memory")
-        self.assertEqual(Path(result["board"]), self.page)
-        self.assertEqual(before, self.contents())
-        self.assertFalse((self.private / "delivery.json").exists())
-        html = self.page.read_text(encoding="utf-8")
-        self.assertNotIn("Orbit", html)
-        self.assertNotIn("外部协作者邀请", html)
-        self.assertIn("prefers-reduced-motion", html)
-        self.assertIn("prefers-color-scheme", html)
-        self.assertIn("default-src 'none'", html)
-        self.assertNotRegex(html, r'<script[^>]*\ssrc=')
-        script = re.findall(r"<script>(.*?)</script>", html, re.S)
-        self.assertEqual(len(script), 1)
-        digest = base64.b64encode(hashlib.sha256(script[0].encode()).digest()).decode()
-        self.assertIn("'sha256-" + digest + "'", html)
-        model = self.model()
-        self.assertEqual(model["schema"], 1)
-        self.assertEqual(model["tasks"][0]["ref"], "T001")
-        feature, = model["features"]
-        self.assertEqual(feature["id"], model["tasks"][0]["featureId"])
-        self.assertEqual(feature["criteria"][1]["ref"], "AC2")
-        decision, = [m for m in model["memory"] if m["ref"] == "ADR-0001"]
-        self.assertEqual(feature["decisionIds"], [decision["id"]])
-        self.assertEqual(decision["uses"], [])
-        self.assertIn(model["tasks"][0]["req"], [r["id"] for r in model["needs"]])
-        self.assertTrue(model["memory"])
-        self.assertEqual(model["delivery"]["status"], "idle")
-        self.assertEqual(model["delivery"]["outcomes"][1]["state"], "missing")
-        self.assertTrue(self.cli("board", "--if-present")["refreshed"])
-        self.assertEqual(html, self.page.read_text(encoding="utf-8"))
+        page = Path(result["board"])
+        self.assertEqual(result["url"], page.as_uri() + "#memory")
+        html = page.read_text(encoding="utf-8")
+        payload = re.search(r'<script id="board-data" type="application/json">(.*?)</script>', html)
+        return page, json.loads(payload[1])
 
-    def test_private_export_cannot_execute_markup_or_include_unrelated_files(self):
-        attack = '</script><img src=x onerror="alert(1)"> & ‘test’'
-        task = self.feature / "tasks.md"
-        task.write_text(task.read_text(encoding="utf-8").replace("充值成功后只入账一次", attack), encoding="utf-8")
-        (self.memory / "private.md").write_text("private-unrelated-value", encoding="utf-8")
-        self.cli("board")
-        html = self.page.read_text(encoding="utf-8")
-        self.assertNotIn("private-unrelated-value", html)
-        self.assertNotIn(attack, html)
-        self.assertIn(attack, self.model()["tasks"][0]["title"])
 
-    def test_start_handles_new_project_and_tidy_reports_ambiguous_roots(self):
-        self.memory.rename(self.root / "agent-loop")
-        self.cli("board")
-        self.assertEqual(self.model()["tasks"][0]["ref"], "T001")
-        self.memory.mkdir()
-        old = self.page.read_bytes()
-        self.assertEqual(self.cli("board", expected=1)["status"], "error")
-        self.assertEqual(old, self.page.read_bytes())
-        self.memory.rmdir()
-        (self.root / "agent-loop").rename(self.root / "unrelated-data")
-        self.assertEqual(self.cli("start")["status"], "new")
-        self.cli("board")
-        self.assertEqual(self.model()["tasks"], [])
-        self.assertEqual(self.model()["memory"], [])
-        self.assertFalse(self.memory.exists())
+class BoardTests(ProjectTest):
+    def test_questions_and_optional_refresh_create_nothing(self):
+        for args in (["start"], ["check"], ["tidy"], ["board", "--if-present"]):
+            self.cli(*args)
+        self.assertEqual(list(self.root.iterdir()), [])
 
-    def test_board_refresh_follows_dispatched_and_reconciled_work_only_when_enabled(self):
-        self.cli("board")
-        grant = ("--grant-ref", "US1 explicitly authorized")
-        job = self.cli("step", *grant, script="deliver.py")["assignment"]
-        model = self.model()
-        self.assertEqual(model["delivery"]["status"], "in-flight")
-        self.assertNotIn(job["ticket"], self.page.read_text(encoding="utf-8"))
-        self.assertNotIn(grant[1], self.page.read_text(encoding="utf-8"))
-        before = self.page.stat().st_mtime_ns
-        self.cli("status", script="deliver.py")
-        self.assertEqual(before, self.page.stat().st_mtime_ns)
-        self.cli("resume", *grant, "--ticket", job["ticket"], "--evidence", "no side effects",
-                 script="deliver.py")
-        self.assertEqual(self.model()["delivery"]["status"], "running")
-        self.assertTrue(self.model()["events"])
+    def test_unrelated_goals_and_free_prose_coexist_without_a_state_protocol(self):
+        old = self.note("goals/subtitles.md", "# 字幕\n旧标签：waiting-for-editor\n## 翻译\n下一步：等英文稿。")
+        self.note("goals/orders.md", "# 报表\n## 姓名\n无需编号。\n## 日期\n")
+        before = old.read_bytes()
+        result = self.cli("start")
+        self.assertEqual({g["title"] for g in result["goals"]}, {"字幕", "报表"})
+        self.assertNotIn("next", result)
+        self.assertEqual(len(self.cli("check")["tasks"]), 3)
+        self.assertEqual(old.read_bytes(), before)
+        self.assertEqual({p.name for p in self.memory.iterdir()}, {"goals"})
 
-    def test_pending_action_outranks_an_unrelated_history_warning(self):
-        self.cli("step", "--grant-ref", "owner started", script="deliver.py")
-        document = self.memory / "decisions/legacy.md"
-        document.parent.mkdir(exist_ok=True)
-        document.write_bytes(b"\xff")
-        view = self.cli("start")
-        self.assertIn("未回报", view["next"])
-        self.assertTrue(any("legacy.md" in warning for warning in view["warnings"]))
-        self.cli("board")
-        self.assertIn("未回报", self.model()["delivery"]["next"])
+    def test_direct_note_correction_changes_the_view_without_reporting_transitions(self):
+        key = "goals/cut.md"
+        file = self.note(key, "# 放映版\n已交付：旧记录\n## 短片\n已核验：声画完整\n")
+        page, first = self.board()
+        self.assertEqual(first["tasks"][0]["state"], "已核验")
+        actual = "# 放映版\n旧片无声。\n## 短片\n进展：在重剪。\n下一步：补音频。"
+        file.write_bytes(actual.encode())
+        self.cli("board", "--if-present")
+        self.assertIn("补音频", page.read_text(encoding="utf-8"))
+        self.assertNotIn("声画完整", page.read_text(encoding="utf-8"))
+        self.assertEqual(file.read_bytes(), actual.encode())
+        self.assertEqual(self.cli("check")["tasks"][0]["state"], "有进展")
+        self.note(key, "# 放映版\nDelivered: 两秒成片\n## 短片\nVerified: 60 帧与音轨一致。")
+        _, after = self.board()
+        self.assertEqual(after["needs"][0]["state"], "已交付")
+        self.assertEqual(after["tasks"][0]["proof"], "60 帧与音轨一致。")
 
-    def test_pending_is_visible_after_permission_and_feature_changes_without_leaking_a_ticket(self):
-        grant = ("--grant-ref", "real-owner-approval-example")
-        job = self.cli("step", *grant, script="deliver.py")["assignment"]
-        project = self.memory / "project.md"
-        original = project.read_text(encoding="utf-8")
-        old = self.feature.name
-        new = "2026-12-13-another"
-        project.write_text(original.replace("Feature Auto-Loop", "Strict"), encoding="utf-8")
-        (self.root / "AGENTS.override.md").write_text("Local instructions", encoding="utf-8")
-        for command in ("start", "check", "tidy", "board"):
-            view = self.cli(command)
-            self.assertIn("未回报", view["next"])
-            if command != "board":
-                self.assertEqual(view["guidance"]["status"], "shadowed")
-            self.assertNotIn(job["ticket"], json.dumps(view))
-        self.feature.rename(self.feature.parent / new)
-        project.write_text(original.replace(old, new), encoding="utf-8")
-        self.cli("board")
-        data = self.model()
-        self.assertIn(old, data["warnings"][0])
-        self.assertIn("未回报", data["warnings"][0])
-        self.assertNotIn(job["ticket"], self.page.read_text(encoding="utf-8"))
-        self.assertFalse(data["delivery"].get("budget"))
-        self.assertFalse(data["delivery"]["task"])
-        self.assertFalse(data["events"])
-        status = self.cli("status", script="deliver.py")
-        self.assertEqual(status["pending"]["ticket"], job["ticket"])
+    def test_a_plan_or_dependency_is_not_evidence_of_work_in_progress(self):
+        self.note("goals/i.md", "# 邀请\n## 界面\n先取得项目批准。\n## 邮件\n下一步：等文案。")
+        _, data = self.board()
+        self.assertEqual({row["state"] for row in data["tasks"] + data["needs"]}, {"待推进"})
+        self.note("goals/i.md", "# 邀请\n## 界面\n进展：正在试排。\n## 邮件\n下一步：等文案。")
+        _, data = self.board()
+        self.assertEqual([t["state"] for t in data["tasks"]], ["有进展", "待推进"])
+        self.assertEqual(data["needs"][0]["state"], "有进展")
 
-    def test_check_includes_the_single_action_and_its_target(self):
-        self.cli("step", "--grant-ref", "AC2 approved", script="deliver.py")
-        self.assertEqual(self.cli("check")["focus"]["outcome"], "AC2")
-        self.cli("board")
-        self.assertIn("AC2", self.model()["delivery"]["next"])
+    def test_graph_tracks_explicit_links_only_and_repair_is_local(self):
+        self.note("goals/a.md", "# A\n## 查询\n按[规则](../memory/order%20rules.md)。\n## 另一项\n")
+        self.note("memory/order rules.md", "# 空查询\n来源是[说明](../goals/a.md)和[设计](why.md)。")
+        result = self.cli("tidy")
+        self.assertEqual(len(result["changes"]), 1)
+        self.assertFalse((self.memory / "memory/why.md").exists())
+        self.note("memory/why.md", "# 设计\n需要保留已选行。")
+        _, data = self.board()
+        rule, = self.cli("check", "--memory", "空查询")["memory"]
+        self.assertEqual(rule["uses"], [data["tasks"][0]["id"]])
+        self.assertEqual(data["changes"], [])
+        reason = next(note for note in data["memory"] if note["name"] == "设计")
+        self.assertCountEqual(rule["origin"], [data["needs"][0]["id"], reason["id"]])
 
-    def test_remote_entry_and_changes_only_root_do_not_suggest_writing_project_memory(self):
-        from tests.lightweight_change_test_support import ChangeWorkspace
-        self.memory.rename(self.root / "unrelated")
-        self.memory.mkdir()
-        project = self.memory / "project.md"
-        project.write_text("# Example\nStatus: remote-entry\n", encoding="utf-8")
-        (self.memory / "remote.md").write_text("PRIVATE_REMOTE", encoding="utf-8")
-        self.assertIn("远程", self.cli("start")["next"])
-        self.cli("board")
-        self.assertNotIn("PRIVATE_REMOTE", self.page.read_text(encoding="utf-8"))
-        project.write_bytes(b"Status: active\r\n  ## Remote Entry\r\nMode: local-shadow\r\n")
-        self.assertIn("远程", self.cli("start")["next"])
-        project.write_bytes(b"Status: active\n## Current Work\nCurrent Memory Merge Blocker: unresolved\n")
-        self.assertIn("归并", self.cli("check")["next"])
-        project.unlink()
-        (self.memory / "remote.md").unlink()
-        changes = ChangeWorkspace(self.root)
-        changes.change("2026-01-01", "old-item")
-        changes.change("2026-01-03", "bad-item").write_text("# Broken", encoding="utf-8")
-        before = self.contents()
-        view = self.cli("tidy")
-        self.assertEqual(view["changeScan"]["validation_result"], "CHANGED")
-        self.assertEqual(view["changeScan"]["result"], "triggered")
-        self.assertFalse(any(row["title"] == "project.md" for row in view["changes"]))
-        self.assertIn("轻量变更", view["next"])
-        self.assertEqual(before, self.contents())
+    def test_local_evidence_stays_legible_in_the_snapshot(self):
+        self.note("goals/search.md", "# 筛选\n## 排序\n已核验：`pytest` 通过，[样例](../../out.csv)顺序正确。")
+        _, data = self.board()
+        self.assertEqual(data["tasks"][0]["proof"], "pytest 通过，样例顺序正确。")
 
-    def test_no_duplicate_dispatch_when_dashboard_cannot_refresh(self):
-        self.private.mkdir()
-        self.page.mkdir()
-        job = self.cli("step", "--grant-ref", "approved", script="deliver.py")
-        self.assertEqual(job["status"], "dispatched")
-        self.assertTrue(job["board_warning"])
-        self.assertTrue(self.page.is_dir())
-        state = self.cli("status", script="deliver.py")
-        self.assertEqual(job["assignment"]["ticket"], state["pending"]["ticket"])
+    def test_examples_and_link_labels_do_not_report_results_or_references(self):
+        self.note("goals/a.md", "# 说明\n[已交付：示例](../other.md)\n## 示例\n"
+                  "`已核验：参考写法`\n`[样例](../memory/fake.md)`\n"
+                  "`[不存在](../memory/missing.md)` 和[实际](../memory/rule.md)\n"
+                  "## 检查\n已核验：`pytest` 结果符合要求。")
+        self.note("memory/fake.md", "# 示例")
+        self.note("memory/rule.md", "# 实际")
+        _, data = self.board()
+        self.assertFalse(data["needs"][0]["handoff"]["summary"])
+        self.assertFalse(data["tasks"][0]["proof"])
+        self.assertIn("pytest", data["tasks"][1]["proof"])
+        self.assertEqual(data["changes"], [])
+        self.assertEqual({n["ref"]: n["uses"] for n in data["memory"]},
+                         {"fake": [], "rule": [data["tasks"][0]["id"]]})
 
-    @unittest.skipIf(os.name == "nt", "symlink creation needs Windows privileges")
-    def test_refuse_output_link_and_avoid_linked_input(self):
-        secret = self.root.parent / "outside.md"
-        secret.write_text("# ADR-0002: OUTSIDE_SECRET\nStatus: accepted\n", encoding="utf-8")
-        (self.memory / "decisions/0002-secret.md").symlink_to(secret)
-        self.cli("board")
-        self.assertNotIn("OUTSIDE_SECRET", self.page.read_text(encoding="utf-8"))
-        self.assertTrue(self.model()["warnings"])
-        self.page.unlink()
-        self.page.symlink_to(secret)
-        self.assertEqual(self.cli("board", expected=1)["status"], "error")
-        self.assertIn("OUTSIDE_SECRET", secret.read_text(encoding="utf-8"))
+    def test_private_next_step_is_not_lost_or_disclosed(self):
+        for marker in ("", "- ", "1. ", "2) "):
+            with self.subTest(marker=marker):
+                self.note("goals/filter.md", f"# 筛选\n已交付：桌面\n{marker}下一步：核对 /Users/person/private\n"
+                          f"## 清空\n已核验：顺序保留\n{marker}`Next:` https://example.org/private\n")
+                page, data = self.board()
+                for row in (data["needs"][0], data["tasks"][0]):
+                    self.assertTrue(row["next"])
+                    self.assertEqual(row["state"], "有进展")
+                self.assertNotIn("/private", page.read_text(encoding="utf-8"))
 
-    def test_legacy_project_reports_its_barrier_and_real_memory_root(self):
-        self.memory.rename(self.root / "unused")
-        source = SCRIPTS.parent / "examples/complex-saas-project"
-        shutil.copytree(source, self.root / "agent-loop")
-        check = self.cli("check")
-        gate = next(t for t in check["attention"] if t["ref"] == "T003")
-        self.assertEqual(gate["state"], "受阻")
-        self.assertEqual(gate["recordedState"], "in-progress")
-        self.assertIn("required before API work", gate["next"])
-        self.assertTrue(any(".agent-loop/features" in w and "实际目录" in w for w in check["warnings"]))
-        tidy = self.cli("tidy")
-        self.assertTrue(any(x["path"] == "project.md" for x in tidy["changes"]))
-        status = next(x for x in tidy["changes"] if x["kind"] == "需求状态")
-        self.assertIn("active", status["issue"])
-        self.assertTrue(status["path"].endswith("/README.md"))
-        self.assertFalse(self.private.exists())
-        self.cli("board")
-        row = next(t for t in self.model()["tasks"] if t["ref"] == "T002")
-        self.assertEqual(row["acceptance"], ["pending invite stores project, email, role, inviter"])
-        self.assertEqual(self.model()["delivery"]["status"], "needs-human")
+    def test_unreadable_notes_and_examples_do_not_hide_other_work(self):
+        self.note("goals/blank.md", "Just prose without fields.")
+        self.note("goals/bad.md", b"\xff")
+        self.note("goals/a.md", "\ufeff# 样例\r\n<!-- 已交付：假的 -->\r\n~~~\r\n## 假任务\r\n~~~\r\n## 真任务\n")
+        _, data = self.board()
+        self.assertEqual(len(data["needs"]), 2)
+        self.assertEqual([task["title"] for task in data["tasks"]], ["真任务"])
+        self.assertTrue(data["warnings"])
 
-    def test_stale_evidence_after_a_code_change_is_not_a_current_pass(self):
-        tasks = self.feature / "tasks.md"
-        text = tasks.read_text(encoding="utf-8").replace("[ ]", "[x]").replace("Status: todo", "Status: done")
-        text = text.replace("Evidence: none", "Evidence: notes.md#proof").replace("Review: pending", "Review: notes.md#proof")
-        tasks.write_text(text.replace("Currentness: stale", "Currentness: current"), encoding="utf-8")
-        with (self.feature / "notes.md").open("a", encoding="utf-8") as notes:
-            notes.write("\n### proof\nT001 · 旧证据与评审通过。\n")
-        (self.root / "app.py").write_text("changed = True\n", encoding="utf-8")
-        self.cli("board")
-        model = self.model()
-        self.assertEqual(model["tasks"][0]["state"], "待核对")
-        self.assertEqual(model["delivery"]["outcomes"][0]["state"], "stale")
+    def test_scripts_in_project_text_are_inert_and_the_csp_matches(self):
+        self.note("goals/a.md", "# 你好 </script><img onerror=FAIL>\n## 标题 @@JS@@\n")
+        self.note("memory/m.md", "# 范围\npassword: EXAMPLE_HIDDEN_VALUE\n仅限编辑部。")
+        path, data = self.board()
+        html = path.read_text(encoding="utf-8")
+        self.assertNotIn("</script><img", html)
+        self.assertNotIn("EXAMPLE_HIDDEN_VALUE", html)
+        self.assertEqual(data["tasks"][0]["title"], "标题 @@JS@@")
+        script = re.search(r"<script>(.*)</script>", html, re.S)[1]
+        digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+        self.assertIn("script-src 'sha256-" + digest + "'", html)
 
-    def test_live_verified_task_with_a_red_baseline_does_not_need_another_review(self):
-        from tests.test_delivery_loop import Controller, GRANT, replace, result
+    def test_git_snapshot_stays_private_and_does_not_replace_unrelated_files(self):
+        (self.root / ".git").mkdir()
+        self.note("goals/test.md", "# Goal\n")
+        page, _ = self.board()
+        self.assertEqual(page.parent, self.root / ".git/agent-loop")
+        page.write_bytes(b"personal HTML")
+        self.cli("board", success=False)
+        self.assertEqual(page.read_bytes(), b"personal HTML")
 
-        tasks = self.feature / "tasks.md"
-        notes = self.feature / "notes.md"
-        replace(tasks, "Acceptance: AC1", "Acceptance: AC1, AC2")
-        controller = Controller(self.root)
-        controller.start(GRANT)
-        controller.finish(result(controller.claim(GRANT)))  # prepare
-        implementation = controller.claim(GRANT)
-        app = self.root / "app.py"
-        app.write_text("credits = 2\n", encoding="utf-8")
-        replace(tasks, "Status: todo", "Status: in-progress")
-        controller.finish(result(implementation, evidence="RED unittest exit 1"))
-        failed = controller.claim(GRANT)
-        controller.finish(result(failed, result="fail", evidence="unittest exit 1, duplicate credit"))
-        check = self.cli("check", "--task", "T001")
-        self.assertEqual(check["outcomes"][0]["state"], "failed")
-        self.assertNotEqual(check["matches"][0]["state"], "已完成")
-        self.assertTrue(check["attention"])
-
-        repair = controller.claim(GRANT)
-        app.write_text("credits = 1\n", encoding="utf-8")
-        controller.finish(result(repair, evidence="deduplicate callback"))
-        controller.finish(result(controller.claim(GRANT), evidence="GREEN unittest exit 0", recheck=failed["step"]))
-        review = controller.claim(GRANT)
-        replace(tasks, "[ ] T001", "[x] T001")
-        replace(tasks, "Status: in-progress", "Status: done")
-        replace(tasks, "Evidence: none", "Evidence: notes.md#proof")
-        replace(tasks, "Review: pending", "Review: notes.md#proof")
-        replace(tasks, "Currentness: stale", "Currentness: current")
-        with notes.open("a", encoding="utf-8") as stream:
-            stream.write("\n### proof\nT001 · RED unittest exit 1 before fix\nGREEN unittest exit 0 · reviewed\n")
-        live = controller.finish(result(review, evidence="notes.md#proof"))
-        self.assertEqual(live["tasks"][0]["proof_state"], "verified")
-
-        # The same task ID and pointer in another Feature still have only a failed run.
-        old = self.memory / "features/2026-06-23-older"
-        old.mkdir()
-        (old / "spec.md").write_text("# History\nStatus: closed\n", encoding="utf-8")
-        shutil.copyfile(tasks, old / "tasks.md")
-        (old / "notes.md").write_text("### proof\nT001 unittest exit 1\n", encoding="utf-8")
-        check = self.cli("check", "--task", "T001")
-        self.assertEqual(check["outcomes"][0]["state"], "verified")
-        self.cli("board")
-        model = self.model()
-        for rows in (check["matches"], model["tasks"]):
-            current = next(t for t in rows if t["feature"] == self.feature.name)
-            history = next(t for t in rows if t["feature"] == old.name)
-            self.assertEqual((current["proofState"], current["state"], current["next"]), ("verified", "已完成", ""))
-            self.assertEqual(history["state"], "待复核")
-        self.assertFalse(check["attention"])
-        for changes in (self.cli("tidy")["changes"], model["changes"]):
-            self.assertEqual([c["path"] for c in changes if c["kind"] == "任务记录"], [f"features/{old.name}/tasks.md"])
-
-        with notes.open("a", encoding="utf-8") as stream:
-            stream.write("\n### proof\nT001 duplicate heading\n")
-        stale = self.cli("check", "--task", "T001", "--feature", self.feature.name)
-        self.assertEqual(stale["matches"][0]["proofState"], "stale")
-        self.assertEqual(stale["matches"][0]["state"], "待核对")
-        self.assertTrue(stale["attention"])
-
-    def test_check_can_explain_one_task_without_guessing_its_owner(self):
-        old = self.memory / "features/2026-06-23-older"
-        old.mkdir()
-        (old / "spec.md").write_text("# History\nStatus: closed\n", encoding="utf-8")
-        (old / "tasks.md").write_text("- [ ] T001 古早任务\n  - Status: todo\n", encoding="utf-8")
-        check = self.cli("check", "--task", "T001")
-        self.assertEqual({item["feature"] for item in check["matches"]}, {old.name, self.feature.name})
-        self.assertTrue(check["ambiguous"])
-        focused = self.cli("check", "--task", "T001", "--feature", self.feature.name)
-        self.assertEqual([item["ref"] for item in focused["matches"]], ["T001"])
-        self.assertEqual(focused["matches"][0]["acceptance"], ["AC1"])
-        self.assertFalse(focused["ambiguous"])
-        self.assertEqual(self.cli("check", "--task", "T404")["matches"], [])
-        self.assertFalse(self.private.exists())
+    def test_no_traversal_of_linked_files_or_writable_directories(self):
+        outside = self.root.parent / "outside"
+        outside.mkdir()
+        secret = outside / "private.md"
+        secret.write_bytes(b"# DO_NOT_READ")
+        self.note("goals/real.md", "# Real\n")
+        try:
+            (self.memory / "goals/foreign.md").symlink_to(secret)
+            (self.memory / ".local").symlink_to(outside, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("No permission to create symlinks on this host")
+        self.assertNotIn("DO_NOT_READ", str(self.cli("check")))
+        self.cli("board", success=False)
+        self.assertEqual(list(outside.iterdir()), [secret])

@@ -1,4 +1,4 @@
 interface:
-  display_name: "Loop Tidy · 预览整理建议"
-  short_description: "检查模板、历史记录和项目记忆，列出整理建议并保留原文件"
-  default_prompt: "用 $loop-tidy 只读预览当前项目的整理建议。"
+  display_name: "Loop Tidy · 整理记录"
+  short_description: "对照原件和实际结果整理项目记忆，默认预览，明确要求时直接修正"
+  default_prompt: "用 $loop-tidy 只读预览当前项目需要修正的笔记和依据。"
