@@ -123,6 +123,7 @@ async function run() {
       await page.close();
       console.log('PASS offline notebook at ' + width + 'px');
     }
+    await require('./dashboard_reader.cjs')(browser, process.argv[2]);
     await require('./dashboard_memory.cjs')(browser, process.argv[2]);
   } finally {
     await browser.close();

@@ -9,7 +9,7 @@ import stat
 from urllib.parse import unquote
 
 from board_inventory import record_id
-from board_text import note_content, note_line, visible_markdown
+from board_text import note_content, note_line, note_lines, reading_body, reading_hint, visible_markdown
 from checker_support import discover_memory_root_authority
 from legacy import add_history
 from markdown_links import markdown_targets, split_definitions
@@ -43,38 +43,47 @@ def notes(folder, warnings):
             warnings.append(f"无法读取 {key}，请核对原件。")
 
 
-def _fields(text, label):
+def _fields(text, label, document=None):
     """Display conventions only. Arbitrary prose remains valid."""
     body, hint, follow, progress = [], "", "", False
-    for raw in text.splitlines():
+    prose = []
+    for raw in note_lines(text):
         line = note_line(raw)
         if not line:
+            prose.append(raw)
             continue
         # A code example or link caption can quote a hint without asserting it.
         content = note_content(raw)
         if m := re.fullmatch(r"(?:下一步|Next)\s*[:：]\s*(.+)", line, re.I):
             follow = m[1]
+            if document is not None:
+                document["next"] = reading_hint(raw, follow)
         elif re.match(rf"(?:{label})\s*[:：]", content, re.I) and (
                 m := re.fullmatch(rf"(?:{label})\s*[:：]\s*(.+)", line, re.I)):
             hint = m[1]
+            if document is not None:
+                document["proof"] = reading_hint(raw, hint)
         else:
             if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
                 progress = True
             body.append(line)
+            prose.append(raw)
+    reading_body(prose, document)
     return " ".join(body)[:1400], hint, follow, progress
 
 
 def _goal(model, base, text):
     parts = re.split(r"(?m)^##[ \t]+(.+)$", text)
     key, ref, rid = base["path"], base["ref"], base["id"]
-    body, summary, follow, started = _fields(parts[0], "已交付|Delivered")
+    body, summary, follow, started = _fields(parts[0], "已交付|Delivered", base.get("document"))
     row = dict(**base, title=base["name"], work=ref, goal=body, source=key,
                handoff=dict(summary=summary), features=[], next=follow,
                state="已交付" if summary and not follow else "有进展" if started or summary else "待推进")
     model["needs"].append(row)
     yield row, parts[0]
     for number, (heading, section) in enumerate(zip(parts[1::2], parts[2::2]), 1):
-        progress, proof, follow, started = _fields(section, "已核验|Verified")
+        document = {} if "document" in base else None
+        progress, proof, follow, started = _fields(section, "已核验|Verified", document)
         label = "已核验" if proof and not follow else "有进展" if started or proof else "待推进"
         if (started or proof) and row["state"] == "待推进":
             row["state"] = "有进展"
@@ -82,17 +91,21 @@ def _goal(model, base, text):
                     work=ref, note=True, path=key, date=base["date"], req=rid,
                     title=note_line(heading) or f"任务 {number}", goal=progress, next=follow,
                     state=label, proof=proof, verification=proof, feature="", featureId="")
+        if document is not None:
+            task["document"] = document
         model["tasks"].append(task)
         yield task, section
 
 
-def _memory_summary(text):
+def _memory_summary(text, document=None):
     """Display dated lines from an optional history section without guessing a lifecycle."""
-    body, history = [], []
+    body, history, prose = [], [], []
     in_history = False
-    for raw in text.splitlines():
+    for raw in note_lines(text):
         if match := re.match(r"^(#{1,2})[ \t]+(.+)", raw):
             in_history = match[1] == "##" and match[2].strip().casefold() in {"变更记录", "history"}
+            if not in_history:
+                prose.append(raw)
             continue
         if in_history and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
             # Strip the date before checking for commands at the start of the event.
@@ -106,8 +119,10 @@ def _memory_summary(text):
             else:
                 history.append([item[1], event])
                 continue
+        prose.append(raw)
         if line := note_line(raw):
             body.append(line)
+    reading_body(prose, document)
     history.sort(key=lambda row: row[0])
     return " ".join(body)[:1800], history
 
@@ -143,7 +158,7 @@ def _link_notes(model, rows, definitions):
                                            "back": "被引用", "reason": path, "style": ""})
 
 
-def build_project(root: Path):
+def build_project(root: Path, *, documents=False):
     source = discover_memory_root_authority(root, allow_missing=True)
     model = dict(schema=1, notebook=True, project=root.name, source=source.logical.name if source else "",
                  needs=[], tasks=[], features=[], memory=[], sources={}, relations=[],
@@ -163,10 +178,12 @@ def build_project(root: Path):
             base = dict(id=record_id("R" if group == "goals" else "M", "note", path),
                         ref=ref, name=(note_line(title[1]) if title else "") or ref,
                         path=path, date=day, note=True)
+            if documents:
+                base["document"] = {}
             if group == "goals":
                 rows.extend(_goal(model, base, text))
             else:
-                desc, history = _memory_summary(text)
+                desc, history = _memory_summary(text, base.get("document"))
                 note = dict(**base, desc=desc, state="项目笔记", kind="项目记忆", why="",
                             history=history, origin=[], uses=[])
                 model["memory"].append(note)

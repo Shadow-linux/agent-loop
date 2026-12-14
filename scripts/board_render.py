@@ -22,8 +22,8 @@ def render(data: dict) -> str:
         return "\n".join((ASSETS / name).read_text(encoding="utf-8") for name in names)
 
     shell = bundle("index.html")
-    style = bundle("dashboard.css", "work.css")
-    script = bundle("work.js", "graph.js", "dashboard.js")
+    style = bundle("dashboard.css", "work.css", "reader.css")
+    script = bundle("marked.umd.js", "reader.js", "work.js", "graph.js", "dashboard.js")
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     payload = payload.translate(str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"}))
@@ -64,7 +64,7 @@ def export_project(root, *, view="overview", if_present=False):
     exists = _existing(path)
     if if_present and not exists:
         return dict(command="board", refreshed=False)
-    model = build_project(root)
+    model = build_project(root, documents=True)
     html = render(model).encode("utf-8")
     if exists:
         atomic_write_bytes(path, html)

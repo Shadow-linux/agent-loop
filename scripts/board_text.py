@@ -1,4 +1,4 @@
-"""Short plain-text summaries for the offline board's allowlisted fields."""
+"""Plain summaries and safe Markdown excerpts for the offline board."""
 import re
 
 
@@ -26,14 +26,87 @@ def note_content(line):
     return _BULLET.sub("", line.strip())
 
 
+def _captions(text):
+    # Keep captions, never destinations. The separate relationship reader resolves
+    # references against known notes without opening any linked file.
+    text = re.sub(r"!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)", r"\1", text)
+    return re.sub(r"!?\[([^\[\]]+)\]\[[^\[\]]*\]", r"\1", text)
+
+
+def _private(text):
+    # Check the readable text as well as the decorated line. A quote, heading,
+    # checklist or bold marker must not hide a command or a private field.
+    visible = re.sub(r"\b(?:pytest|npm|pnpm)\b", "", text)
+    if _SENSITIVE.search(visible):
+        return True
+    bare = re.sub(r"[*`~]|__", "", visible)
+    for cell in bare.split("|"):
+        cell = re.sub(r"^(?:\s*(?:>+|#{1,6}|[-+]|\d+[.)]|\[[ xX]\])\s*)+", "", cell)
+        cell = re.sub(r"^(?:下一步|进展|已核验|已交付|Next|Progress|Verified|Delivered)\s*[:：]\s*", "", cell.strip(), flags=re.I)
+        if _SENSITIVE.search(cell) or re.fullmatch(r"密码|令牌|密钥|环境变量", cell.strip()):
+            return True
+    return False
+
+
+def note_lines(text):
+    """Drop private table rows before either summaries or documents can use them."""
+    lines = text.splitlines()
+    in_table = hidden = False
+    for i, line in enumerate(lines):
+        if "|" not in line:
+            in_table = hidden = False
+        else:
+            # Only a table header should hide subsequent rows. An ordinary line
+            # containing a pipe might be a next step that must remain visible.
+            separator = lines[i + 1].lstrip(" >\t").rstrip() if i + 1 < len(lines) else ""
+            if "|" in separator and all(re.fullmatch(r":?-+:?", cell.strip())
+                                        for cell in separator.strip("|").split("|")):
+                in_table = True
+                hidden = _private(_captions(line))
+            if hidden or (in_table and _private(_captions(line))):
+                continue
+        yield line
+
+
+def reading_body(lines, document):
+    """Keep Markdown layout only in the board. Omit examples, comments and private data."""
+    if document is None:
+        return
+    shown, length = [], 0
+    for raw in lines:
+        line = _captions(raw.rstrip())
+        stripped = line.lstrip()
+        if stripped.startswith("<") or re.match(r"^#(?:[ \t]|$)", stripped) or _private(line):
+            line = ""
+        if not line and (not shown or not shown[-1]):
+            continue
+        if length + len(line) > 65536:
+            if not shown:
+                shown.append(line[:65536])
+            document["truncated"] = True
+            break
+        length += len(line) + 1
+        shown.append(line)
+    document["body"] = "\n".join(shown).strip()
+
+
+def reading_hint(raw, fallback):
+    """Preserve safe inline formatting in a separate result or next-step field."""
+    text = _captions(note_content(raw))
+    parts = re.split(r"[:：]", text, maxsplit=1)
+    if len(parts) < 2 or _private(text) or _private(parts[1].strip()):
+        return fallback
+    return parts[1].strip()[:1400]
+
+
 def note_line(line):
     """Show the prose of a user-authored note, without making Markdown executable."""
     text = note_content(line)
     if not text or text.startswith(("#", "|", "<")):
         return ""
-    text = re.sub(r"!?\[([^\[\]]+)\]\((?:[^()]|\([^()]*\))*\)", r"\1", text).replace("`", "")
+    text = _captions(text).replace("`", "")
     # Names of test runners are ordinary evidence in these purpose-written notes.
-    if _SENSITIVE.search(re.sub(r"\b(?:pytest|npm|pnpm)\b", "", text)):
+    if _private(text):
         # Do not let a redacted follow-up make open work look complete.
         if re.match(r"(?:下一步|Next)\s*[:：]\s*\S", text, re.I):
             return "下一步：有后续事项，请查看原始笔记。"

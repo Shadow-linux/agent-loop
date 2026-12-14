@@ -60,6 +60,8 @@ Use the existing `.agent-loop/` or `agent-loop/` directory. Write a goal in `goa
 
 The optional shortcuts installer and dashboard helper use Python 3.10+ with the standard library. The dashboard opens offline. Requirements and tasks default to Kanban with a list toggle. The memory graph follows explicit links. Progress labels only describe notes. A page cannot validate an artifact or authorize an action.
 
+Expand a card or list row to compare tasks, evidence and next steps in place. Select a title for a wider reading view. The bundled Markdown reader preserves headings, lists, quotes and tables in notes. Longer notes have chapter navigation. Links and images appear as captions. The snapshot can contain substantial project text, so keep it private.
+
 ```sh
 python3 -B scripts/loop.py board --root "/path/to/project" --view memory
 ```

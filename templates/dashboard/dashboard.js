@@ -300,7 +300,7 @@ function tile(id) {
       (sources[id] ? '' : labelOf(id) + ' · ') +
       source +
       '</small><strong>' +
-      nameOf(id) +
+      mdInline(nameOf(id)) +
       '</strong></span>' +
       icon('right'),
     'tile'
@@ -339,9 +339,9 @@ function mapView(rows) {
         '</small>' +
         badge(m.state) +
         '</span><strong>' +
-        m.name +
+        mdInline(m.name) +
         '</strong><span class="descr">' +
-        m.desc +
+        mdInline(m.desc) +
         '</span><span class="row pointer">查看完整内容与依据 ' +
         icon('arrow') +
         '</span>',
@@ -425,7 +425,7 @@ function tableView(arr, type) {
     .map((x) => {
       const owners = mem ? [] : rowFeatures(x);
       const selected = mem && x.id === state.mem && state.view === 'map',
-        actionName = mem && state.view === 'map' ? 'choose:' : 'item:';
+        actionName = !mem ? 'reveal:' : state.view === 'map' ? 'choose:' : 'item:';
       const links = memoryCounts.get(x.id) || 0;
       const related = taskGroups.get(x.id) || [],
         progress = related.length ? related.filter(done).length + ' / ' + related.length : '—';
@@ -437,12 +437,12 @@ function tableView(arr, type) {
             x.history.at(-1)?.[0] || (x.note && x.date ? x.date + '（文件修改）' : '—'),
           ]
         : task
-          ? [x.req ? nameOf(x.req) : '未关联', badge(stage(x)), links + ' 条', x.date || '—']
+          ? [x.req ? mdInline(nameOf(x.req)) : '未关联', badge(stage(x)), links + ' 条', x.date || '—']
           : [badge(stage(x)), progress, links + ' 条', x.date || '—'];
       const label =
         meta(x.ref) +
         '<span>' +
-        (x.name || x.title) +
+        mdInline(x.name || x.title) +
         (!owners.length && x.feature ? '<small>' + x.feature + '</small>' : '') +
         (x.archived ? '<small>历史记录</small>' : '') +
         '</span>';
@@ -453,18 +453,18 @@ function tableView(arr, type) {
         '" data-active="' +
         selected +
         '"><th scope="row">' +
-        action(
+        (mem ? action(
           actionName + x.id,
           label,
           'cell rowbutton',
           mem && state.view === 'map' ? 'aria-pressed="' + selected + '" ' : ''
-        ) +
+        ) : revealButton(x, label)) +
         (owners.length === 1 ? featureLink(owners[0]) : '') +
         '</th>' +
         values.map((v, i) => '<td class="nowrap" data-label="' + cols[i + 1] + '">' + v + '</td>').join('') +
         '<td>' +
-        icon('right') +
-        '</td></tr>'
+        icon(mem ? 'right' : 'down') +
+        '</td></tr>' + (mem ? '' : inlinePanel(x, true))
       );
     })
     .join('');
@@ -494,6 +494,9 @@ function filteredRows(which) {
       x.kind,
       x.name,
       x.desc,
+      x.document?.body,
+      x.document?.proof,
+      x.document?.next,
       ...(x.history || []).map(([, line]) => line),
       x.scope,
       x.files?.join(' '),
@@ -590,11 +593,11 @@ function timeline(items) {
           '<li><time>' +
           (date ? localTime(date) : '未标注日期') +
           '</time><span class="dot"></span><div class="linebody">' +
-          (id ? action('item:' + id, subject(id, label) + ' · ' + label, 'event-title') : '<b>' + label + '</b>') +
+          (id ? action('item:' + id, mdInline(subject(id, label) + ' · ' + label), 'event-title') : '<b>' + mdInline(label) + '</b>') +
           '<p>' +
-          line +
+          mdInline(line) +
           '</p>' +
-          (evidence ? '<p class="proof">' + evidence + '</p>' : '') +
+          (evidence ? '<p class="proof">' + mdInline(evidence) + '</p>' : '') +
           '</div>' +
           (id ? action('item:' + id, icon('right'), 'icobtn', 'aria-label="打开 ' + labelOf(id) + '"') : '') +
           '</li>'
@@ -684,9 +687,9 @@ function overview() {
   const historyOnly = !notes.length && (needs.length || tasks.length);
   const goal = latest
     ? '<div class="spread"><strong class="row">' + icon('file') + '最近目标</strong>' + badge(latest.state) +
-      '</div><h2>' + latest.title + '</h2>' +
-      (latest.goal ? '<p>' + latest.goal + '</p>' : '') +
-      (latest.handoff?.summary ? '<div class="callout">交付记录 · ' + latest.handoff.summary + '</div>' : '') +
+      '</div><h2>' + mdInline(latest.title) + '</h2>' +
+      mdBlock(clip(latest.document?.body?.split(/\n\s*\n/, 1)[0] || latest.goal || '', 360), 3) +
+      (latest.handoff?.summary ? '<div class="callout">交付记录 · ' + mdInline(latest.document?.proof || latest.handoff.summary) + '</div>' : '') +
       (taskGroups.has(latest.id) ? progress(latest.id) : '') +
       action('item:' + latest.id, '查看目标与任务 ' + icon('arrow'), 'link')
     : '<div class="row">' + icon('file') + '<strong>目标笔记</strong></div>' +
@@ -697,8 +700,8 @@ function overview() {
           action('commands', '查看快捷命令 ' + icon('arrow'), 'link'));
   const preview = highlights.slice(0, 3).map((row) =>
     action('item:' + row.id,
-      '<span><strong>' + row.title + '</strong><span>' +
-      (row.next || row.proof || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
+      '<span><strong>' + mdInline(row.title) + '</strong><span>' +
+      mdInline(row.document?.next || row.next || row.document?.proof || row.proof || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
   ).join('');
   const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
     (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
@@ -857,7 +860,7 @@ function kDetails() {
         '<li>' +
         action(
           'pick:' + target,
-          kBadge(node.kind, rel) + '<span>' + name + '</span>' + icon('right'),
+          kBadge(node.kind, rel) + '<span>' + mdInline(name) + '</span>' + icon('right'),
           'rel ' + (e.style ? 'past' : ''),
           'title="' +
             (e.reason || node.name) +
@@ -883,11 +886,11 @@ function kDetails() {
     '</span>' +
     (kind === 'record' ? '<span class="mini">' + status + '</span>' : badge(status)) +
     '</div><h3>' +
-    n.name +
+    mdInline(n.name) +
     '</h3><p>' +
-    summary +
+    mdInline(summary) +
     '</p>' +
-    (kind === 'memory' && row.why ? '<p class="kWhy"><strong>原因</strong>　' + row.why + '</p>' : '') +
+    (kind === 'memory' && row.why ? '<p class="kWhy"><strong>原因</strong>　' + mdInline(row.why) + '</p>' : '') +
     '<div class="switchLinks">' +
     action('item:' + id, '查看详情 ' + icon('arrow'), 'link') +
     (kind === 'memory' ? action('trace:' + id, '单条脉络 ' + icon('trace'), 'link') : '') +
@@ -937,6 +940,7 @@ function kSearch() {
         n.row.feature || '',
         kTypes[n.kind],
         n.row.desc || '',
+        n.row.document?.body || '',
         n.row.kind || '',
         n.row.path || '',
         sources[n.id]?.[2] || '',
@@ -952,7 +956,7 @@ function kSearch() {
           'pick:' + n.id,
           kBadge(n.kind, n.kind === 'record' ? '依据' : meta(clip(labelOf(n.id), 14))) +
             '<span>' +
-            n.name +
+            mdInline(n.name) +
             '</span>',
           ''
         )
@@ -1067,11 +1071,14 @@ function tidy() {
 const dlg = $('#detail'),
   body = $('#detailbody');
 function openDetail(title, content) {
+  dlg.onscroll = null;
+  dlg.classList.toggle('reader', !!detailPath.length);
   dlg.querySelector('[data-do=back]').hidden = detailPath.length < 2;
   $('#dialogtitle').textContent = title;
   body.innerHTML = content;
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+  setupChapters();
   dlg.querySelector('[data-do=close]').focus({ preventScroll: true });
 }
 function related(ids, label) {
@@ -1102,32 +1109,18 @@ function itemDetail(id) {
   if (!record && !s) return;
   const badgeTop = record ? badge(stage(record)) : '<span class="mini">' + s[1] + '</span>';
   let html =
-    '<div class="spread">' + meta(s ? '原始记录' : labelOf(id)) + badgeTop + '</div><h3>' + nameOf(id) + '</h3>';
+    '<div class="spread readMeta">' + meta(s ? '原始记录' : labelOf(id)) + badgeTop + '</div><h3>' + mdInline(nameOf(id)) + '</h3>';
   if (m) {
     html +=
-      '<p>' +
-      m.desc +
-      '</p>' +
-      (m.why ? '<div class="callout">' + m.why + '</div>' : '') +
-      where(m.path) + related(m.origin, '依据');
-    if (m.uses.length)
-      html +=
-        '<h4>关联的执行任务</h4>' +
-        m.uses
-          .map(
-            (key) =>
-              tile(key) + (m.useEvidence?.[key] ? '<p class="meta mono">' + m.useEvidence[key] + '</p>' : '')
-          )
-          .join('');
+      readBody(m) +
+      (m.why ? '<div class="callout">' + mdBlock(m.why) + '</div>' : '') +
+      where(m.path) + related(m.origin, '依据') +
+      taskList(m.uses.map(key => by(tasks, key)), '关联的执行任务', { memoryNote: m });
     if (m.history.length)
       html += '<h4>变更记录</h4>' + timeline(m.history.slice().sort((a, b) => b[0].localeCompare(a[0])).map(([date, label]) => ({ date, label, line: '' })));
     if (m.note && m.date) html += '<p class="meta">文件最近修改于 ' + m.date + '</p>';
-    html += action('show:' + id, icon('trace') + '查看记忆脉络', 'btn solid');
   } else if (t) {
-    html += taskContext(t);
-    if (t.proof) html += '<h4>核验依据</h4><p>' + t.proof + '</p>';
-    if (t.next && t.next !== t.verification)
-      html += '<div class="callout">' + (t.archived ? '原记录 · ' : '下一步 · ') + t.next + '</div>';
+    html += taskContext(t) + recordFacts(t);
     const used = work.byTask.get(t.id) || [];
     html +=
       related(t.req ? [t.req] : [], '所属需求') +
@@ -1137,21 +1130,19 @@ function itemDetail(id) {
     if (t.recordedState)
       html += '<p class="small">原始状态 ' + t.recordedState + (t.archived ? ' · 历史记录' : '') + '</p>';
   } else if (r) {
-    if (r.goal) html += '<p>' + r.goal + '</p>';
-    if (r.handoff?.summary) html += '<h4>交付记录</h4><p>' + r.handoff.summary + '</p>';
-    if (r.next) html += '<div class="callout">' + (r.archived ? '原记录 · ' : '下一步 · ') + r.next + '</div>';
+    html += readBody(r) + recordFacts(r);
     if (r.rule)
       html +=
         '<h4>' +
         (r.state === '待确认' ? '待决定事项' : '需求依据') +
         '</h4><blockquote>' +
-        r.rule +
+        mdInline(r.rule) +
         '</blockquote>';
     const group = taskGroups.get(id) || [];
     html +=
       (group.length ? progress(id) : '') +
       featureRows(rowFeatures(r), '关联功能') +
-      related(group.map((a) => a.id), '任务记录') +
+      taskList(group, '任务记录') +
       related(
         memory.filter((a) => a.origin.includes(id)).map((a) => a.id),
         '相关记忆'
@@ -1159,7 +1150,7 @@ function itemDetail(id) {
   } else {
     html +=
       '<blockquote>' +
-      s[3] +
+      mdBlock(s[3]) +
       '</blockquote>' +
       where(s[2]) +
       featureRows(features.filter((f) => f.path === s[2]), '所属功能') +
@@ -1172,10 +1163,12 @@ function itemDetail(id) {
     if (e.from !== id && e.to !== id) continue;
     html +=
       related([kPeer(e, id)], e.from === id ? e.tag : e.back) +
-      (e.reason ? '<p class="small">' + e.reason + '</p>' : '');
+      (e.reason ? '<p class="small">' + mdInline(e.reason) + '</p>' : '');
   }
-  if (kState.id !== id || state.page !== 'memory' || state.view !== 'network')
-    html += action('locate:' + id, icon('graph') + '在图谱中定位', 'btn');
+  const trace = m ? action('show:' + id, icon('trace') + '查看记忆脉络', 'btn solid') : '';
+  const locate = kState.id !== id || state.page !== 'memory' || state.view !== 'network'
+    ? action('locate:' + id, icon('graph') + '在图谱中定位', 'btn') : '';
+  if (trace || locate) html += '<div class="row wrap detailActions">' + trace + locate + '</div>';
   openDetail(titleFor(id), html);
 }
 function commandExample(name, example, label) {
@@ -1350,10 +1343,17 @@ document.addEventListener('click', (e) => {
     go(link.hash.slice(1));
     return;
   }
-  const control = e.target.closest('[data-do]') || e.target.closest('[data-open]');
+  const control = e.target.closest('[data-do]') || (!e.target.closest('.inlineRecord') && e.target.closest('[data-open]'));
   if (!control) return;
   const [type, value] = (control.dataset.do || control.dataset.open).split(':');
   switch (type) {
+    case 'toggleTasks':
+    case 'toggleTask':
+      toggleTasks(control);
+      break;
+    case 'reveal':
+      revealRecord(control, value);
+      break;
     case 'memoryHelp':
       detailPath = [];
       memoryHelp();

@@ -39,7 +39,10 @@ bash -c 'for f in tests/*.sh; do [ ! -f "$f" ] || bash "$f" || exit 1; done'
 find . -name '*.sh' -type f -exec bash -n {} \;
 node --check templates/dashboard/dashboard.js
 node --check templates/dashboard/graph.js
+node --check templates/dashboard/marked.umd.js
+node --check templates/dashboard/reader.js
 node --check templates/dashboard/work.js
+node --check tests/dashboard_reader.cjs
 sample=$(mktemp -d)
 cp -R examples/notebook/.agent-loop "$sample/"
 python3 -B scripts/loop.py board --root "$sample"

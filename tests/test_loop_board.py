@@ -108,6 +108,98 @@ class BoardTests(ProjectTest):
         _, data = self.board()
         self.assertEqual(data["tasks"][0]["proof"], "pytest 通过，样例顺序正确。")
 
+    def test_reading_view_keeps_structure_without_exporting_private_markdown(self):
+        source = self.note("memory/rule.md", """# 角色与协作
+首段 **默认** 只读。
+
+## 角色分工
+- [x] 查看 `日报`
+- [ ] 另行授权
+
+> 按[门店](../goals/report.md)区分。
+
+| 角色 | 范围 |
+| --- | --- |
+| 访客 | 只读 |
+| 密钥 | HIDDEN_CELL |
+| 管理员 | 编辑 |
+
+| 账号 | **密码** |
+| --- | --- |
+| 访客 | HIDDEN_TABLE |
+
+角色 | 账号 | 密钥
+--- | --- | ---
+访客 | 本地 | HIDDEN_BORDERLESS
+
+| 密码 |
+| --- |
+| HIDDEN_SINGLE_COLUMN |
+
+> | 账户 | **密钥** |
+> | :--- | ---: |
+> | 本地 | HIDDEN_QUOTED_TABLE |
+
+## api_key: HIDDEN_HEADING
+> `git show HIDDEN_CODE`
+- **密码**：HIDDEN_VALUE
+![示意图](https://example.org/HIDDEN_IMAGE.png)
+[外部文档](https://example.org/HIDDEN_URL)
+<!-- HIDDEN_COMMENT -->
+```sh
+python3 HIDDEN_SCRIPT
+```
+## 变更记录
+- 2026-12-01 形成：只读
+""")
+        self.note("goals/report.md", """# 日报
+**统计范围** 包括所有门店。
+已交付：`report.csv`
+进展：`python3 HIDDEN_PROGRESS.py`
+## 合并
+### 检查范围
+1. 按日期分组
+2. 对照[原件](../memory/rule.md)
+已核验：`pytest` 通过。
+下一步：`git show HIDDEN_NEXT | more`
+## 分发
+已核验：python3 HIDDEN_PROOF.py
+""")
+        before = source.read_bytes()
+        page, data = self.board()
+        doc = data["memory"][0]["document"]["body"]
+        for item in ("**默认**", "\n\n## 角色分工", "- [x] 查看 `日报`", "> 按门店", "| 访客 | 只读 |", "外部文档"):
+            self.assertIn(item, doc)
+        self.assertNotIn("变更记录", doc)
+        self.assertIn("| 访客 | 只读 |\n| 管理员 | 编辑 |", doc)
+        self.assertNotIn("HIDDEN_", page.read_text(encoding="utf-8"))
+        self.assertEqual(data["needs"][0]["document"]["proof"], "`report.csv`")
+        task = data["tasks"][0]
+        self.assertEqual(task["document"]["proof"], "`pytest` 通过。")
+        self.assertIn("### 检查范围\n1. 按日期分组\n2. 对照原件", task["document"]["body"])
+        self.assertNotIn("已核验", task["document"]["body"])
+        self.assertEqual(task["state"], "有进展")
+        self.assertIn("原始笔记", task["document"]["next"])
+        self.assertEqual(data["tasks"][1]["proof"], "")
+        self.assertEqual(len(data["memory"][0]["uses"]), 1)
+        self.assertNotIn("document", self.cli("check")["memory"][0])
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_reader_keeps_long_notes_and_plain_paragraphs_beyond_the_summary(self):
+        self.note("memory/long.md", "# 权限\n\n" + "保留原件。\n\n" * 420 + "## 末节\n最后的条件。")
+        _, data = self.board()
+        item = data["memory"][0]
+        self.assertLessEqual(len(item["desc"]), 1800)
+        self.assertTrue(item["document"]["body"].endswith("## 末节\n最后的条件。"))
+
+    def test_reader_truncates_only_the_body_and_keeps_later_tasks(self):
+        self.note("goals/draft.md", "# 文稿\n" + ("一段内容。\n\n" * 10000) + "\n## 审阅\n下一步：读一遍。")
+        _, data = self.board()
+        document = data["needs"][0]["document"]
+        self.assertTrue(document["truncated"])
+        self.assertLessEqual(len(document["body"]), 65536)
+        self.assertEqual(data["tasks"][0]["document"]["next"], "读一遍。")
+
     def test_examples_and_link_labels_do_not_report_results_or_references(self):
         self.note("goals/a.md", "# 说明\n[已交付：示例](../other.md)\n## 示例\n"
                   "`已核验：参考写法`\n`[样例](../memory/fake.md)`\n"

@@ -133,7 +133,8 @@ def install(dest, *, check=False):
     scripts = ("loop board_inventory board_memory board_project board_render board_text checker_support "
                "legacy markdown_links stage_barrier")
     references = "runtime design project-guidance work memory"
-    assets = ("index.html", "dashboard.css", "work.css", "dashboard.js", "work.js", "graph.js")
+    assets = ("index.html", "dashboard.css", "work.css", "reader.css", "dashboard.js", "work.js",
+              "graph.js", "marked.umd.js", "reader.js")
     for path in ("SKILL.md", "templates/root-AGENTS.md", "templates/managed-root-AGENTS.md",
                  *(f"scripts/{name}.py" for name in scripts.split()),
                  *(f"references/{name}.md" for name in references.split()),

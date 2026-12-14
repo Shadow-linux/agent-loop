@@ -682,7 +682,7 @@ header .btn {
   font: 12px var(--mono);
   color: #deecff;
 }
-.focal strong {
+.focal > strong {
   font-size: clamp(18px, 2cqi, 24px);
   line-height: 1.4;
   font-weight: 600;
@@ -804,7 +804,7 @@ header .btn {
   .tile strong {
     font-size: 13px;
   }
-  .focal strong {
+  .focal > strong {
     font-size: 19px;
   }
 }
@@ -1003,18 +1003,18 @@ td.nowrap {
   .chip {
     padding: 0 10px;
   }
-  .tableview thead {
+  .tableview > table > thead {
     position: absolute;
     height: 1px;
     width: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .tableview table,
-  .tableview tbody {
+  .tableview > table,
+  .tableview > table > tbody {
     display: block;
   }
-  .tableview tr {
+  .tableview tr:where([data-open]) {
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
@@ -1022,39 +1022,39 @@ td.nowrap {
     padding: 12px 16px;
     border-top: 1px solid var(--rule);
   }
-  .tableview tr > * {
+  .tableview tr:where([data-open]) > * {
     display: block;
     border: 0;
     padding: 0;
     white-space: normal;
   }
-  .tableview tr > th {
+  .tableview tr:where([data-open]) > th {
     grid-row: 1;
     grid-column: 1/2;
   }
-  .tableview td {
+  .tableview :where(tr[data-open]) > td {
     font-size: 12px;
   }
-  .tableview td:has(.pill) {
+  .tableview :where(tr[data-open]) > td:has(.pill) {
     grid-row: 1;
     grid-column: 2;
     justify-self: end;
   }
-  .tableview td[data-label='需求'] {
+  .tableview :where(tr[data-open]) > td[data-label='需求'] {
     grid-column: 1/-1;
   }
-  .tableview td:not(:has(.pill)) {
+  .tableview :where(tr[data-open]) > td:not(:has(.pill)) {
     display: flex;
     align-items: center;
     gap: 6px;
     color: var(--mid);
   }
-  .tableview td:not(:has(.pill))::before {
+  .tableview :where(tr[data-open]) > td:not(:has(.pill))::before {
     content: attr(data-label);
     color: var(--mid);
     font-size: 11px;
   }
-  .tableview tr > td:last-child {
+  .tableview tr:where([data-open]) > td:last-child {
     display: none;
   }
   .tableview tr[data-active='true'] > th {
@@ -1074,7 +1074,7 @@ td.nowrap {
   }
 }
 @container (max-width:425px) {
-  .tableview td:not(:has(.pill)) {
+  .tableview :where(tr[data-open]) > td:not(:has(.pill)) {
     grid-column: 1/-1;
   }
   .tableview .cell {

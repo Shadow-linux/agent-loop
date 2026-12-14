@@ -54,7 +54,7 @@ function workView() {
       action('layout:' + key, icon(mark) + title, 'pair', 'aria-pressed="' + (key === layout) + '"')
     ).join('') + '</div>';
   const head = heading(task ? '项目任务' : '项目需求',
-    task ? '进展和核验依据来自目标笔记。查看详情可追溯到原文。' : '按笔记查看目标、交付记录和下一步。历史资料单独列出。', toggle);
+    task ? '展开记录查看进展、核验依据和下一步。' : '展开任务对照进展和核验依据，可同时查看多条记录。', toggle);
   const statuses = unique(data[page].map((item) => laneOf(item, page)));
   const options = features.filter((f) => task || f.req).map((f) => [f.id, featureLabel(f)]);
   const filters = workSelect('stageFilter', 'task', '按进度筛选',
@@ -64,12 +64,12 @@ function workView() {
     '<span class="small" id="total"></span></div>' + search(task ? '搜索任务、需求或证据' : '搜索需求或交付记录') +
     '</div><div id="selectedFeature"></div>' +
     (layout === 'list'
-      ? '<section class="panel"><div id="table" class="tableview"></div></section>'
+      ? '<section class="panel"><h2 class="sr">' + (task ? '任务列表' : '需求列表') + '</h2><div id="table" class="tableview"></div></section>'
       : '<div id="table" class="kanban"></div>');
 }
 
 function featureLink(f) {
-  return action('item:' + f.id, icon('box') + '<span>' + featureLabel(f) + '</span>' + icon('right'),
+  return action('item:' + f.id, icon('box') + '<span>' + mdInline(featureLabel(f)) + '</span>' + icon('right'),
     'featureLink', 'title="查看功能 · ' + featureLabel(f) + '"');
 }
 function taskBits(t) {
@@ -86,7 +86,8 @@ function taskBits(t) {
 function workCard(x, isTask, lane) {
   const fs = rowFeatures(x);
   const flag = x.state !== lane ? badge(x.state) : '';
-  const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + x.next : (x.proof || x.handoff?.summary || x.goal || x.verification);
+  const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + (x.document?.next || x.next) :
+    (x.document?.proof || x.proof || x.handoff?.summary || x.goal || x.verification);
   const owner = isTask && x.note && x.req ? nameOf(x.req) : '';
   const [completed, total] = !isTask ? reqStats(x.id) : [0, 0];
   const bits = isTask ? taskBits(x) : [
@@ -95,15 +96,17 @@ function workCard(x, isTask, lane) {
   ].filter(Boolean);
   return `<article class="workCard" data-open="item:${x.id}">
     <div class="cardTop">${meta(x.ref)}${flag || (x.date ? '<span>' + x.date + '</span>' : '')}</div>
-    ${action('item:' + x.id, x.title, 'cardTitle', 'aria-label="' + x.ref + ' ' + x.title + '"')}
-    ${subtitle && subtitle !== x.title ? '<p>' + subtitle + '</p>' : ''}
-    ${owner ? action('item:' + x.req, icon('file') + '<span>' + owner + '</span>' + icon('right'),
+    ${action('item:' + x.id, mdInline(x.title), 'cardTitle', 'aria-label="' + x.ref + ' ' + x.title + '"')}
+    ${owner ? action('item:' + x.req, icon('file') + '<span>' + mdInline(owner) + '</span>' + icon('right'),
         'featureLink goalLink', 'aria-label="所属目标 · ' + owner + '"') : ''}
     ${fs.length === 1 ? featureLink(fs[0]) : x.feature ? '<small>' + x.feature + '</small>' : ''}
     ${fs.length > 1 ? action('item:' + x.id, icon('box') + '查看 ' + fs.length + ' 个功能' + icon('right'), 'featureLink') : ''}
     ${bits.length ? '<div class="cardFoot">' + bits.map((bit) => '<span>' + bit + '</span>').join('') + '</div>' : ''}
     ${total ? `<progress aria-label="${x.title} ${x.archived ? '已完成任务' : '已核验任务'}" value="${completed}" max="${total}"></progress>` : ''}
     ${flag && x.date ? '<small>' + x.date + '</small>' : ''}
+    ${revealButton(x)}
+    ${subtitle && subtitle !== x.title ? '<p>' + mdInline(subtitle) + '</p>' : ''}
+    ${inlinePanel(x, false)}
   </article>`;
 }
 function workBoard(rows, page) {
@@ -171,7 +174,8 @@ function fillWork(rows, page) {
     markPosition();
   }));
   if (strip.scrollWidth > strip.clientWidth) {
-    const first = strip.querySelector('.workCard')?.parentElement;
+    const first = strip.querySelector('.readToggle[aria-expanded=true]')?.closest('.lane') ||
+      strip.querySelector('.workCard')?.parentElement;
     if (first) strip.scrollLeft = first.offsetLeft - cols[0].offsetLeft;
   }
   markPosition();
@@ -184,7 +188,7 @@ function isDecision(m) {
 function decisionTiles(rows, label) {
   if (!rows.length) return '';
   return '<h4>' + label + '</h4>' + rows.map((m) =>
-    action('locate:' + m.id, ico('graph') + `<span><small>${m.ref} · ${m.state}</small><strong>${m.name}</strong></span>` +
+    action('locate:' + m.id, ico('graph') + `<span><small>${m.ref} · ${m.state}</small><strong>${mdInline(m.name)}</strong></span>` +
       icon('arrow'), 'tile decision', 'title="在项目记忆图谱中查看"')
   ).join('');
 }
@@ -192,14 +196,14 @@ function featureTile(f) {
   const group = work.byFeature.get(f.id) || [];
   const count = group.length ? `已完成 ${group.filter(done).length} / ${group.length} 项` : '暂无任务';
   return action('item:' + f.id, ico('box') + `<span><small>${f.state} · ${count}</small>` +
-    `<strong>${featureLabel(f)}</strong></span>` + icon('right'), 'tile featureTile');
+    `<strong>${mdInline(featureLabel(f))}</strong></span>` + icon('right'), 'tile featureTile');
 }
 function featureRows(rows, label) {
   return rows.length ? '<h4>' + label + '</h4>' + rows.map(featureTile).join('') : '';
 }
 function detailLines(rows) {
   return '<dl class="workFacts">' + rows.filter(([, value]) => value).map(([label, value]) =>
-    `<div><dt>${label}</dt><dd>${value}</dd></div>`
+    `<div><dt>${label}</dt><dd>${mdInline(value)}</dd></div>`
   ).join('') + '</dl>';
 }
 function featureDetail(f) {
@@ -207,9 +211,9 @@ function featureDetail(f) {
   const decisions = f.decisionIds.map((id) => by(memory, id));
   const taskOnly = unique(group.flatMap((t) => work.byTask.get(t.id) || []))
     .filter((m) => isDecision(m) && !decisions.includes(m));
-  const counts = group.length ? ` · ${group.filter(done).length} / ${group.length} 项完成` : '';
-  let html = `<div class="spread">${meta(f.ref)}${badge(f.state)}</div><h3>${f.title}</h3>` +
-    (f.goal ? '<p>' + f.goal + '</p>' : '') + (f.scope ? '<h4>功能范围</h4><p>' + f.scope + '</p>' : '') +
+  const count = `${group.filter(done).length} / ${group.length} 项完成`;
+  let html = `<div class="spread">${meta(f.ref)}${badge(f.state)}</div><h3>${mdInline(f.title)}</h3>` +
+    mdBlock(f.goal) + (f.scope ? '<h4>功能范围</h4>' + mdBlock(f.scope) : '') +
     related(f.req ? [f.req] : [], '所属需求');
   if (f.stories.length) {
     html += '<h4>用户故事</h4>' + detailLines(f.stories.map((s) => [s.ref, s.title || '未记录标题']));
@@ -218,13 +222,13 @@ function featureDetail(f) {
     html += '<h4>验收标准</h4>' + detailLines(f.criteria.map((ac) =>
       [[ac.ref, ac.story].filter(Boolean).join(' · ') || '验收项', ac.title]));
   }
-  html += '<h4>执行任务' + counts + '</h4>' +
-    (group.length ? group.map((t) => tile(t.id)).join('') : '<p class="small">尚未读取到这项功能的任务。</p>');
+  html += group.length ? taskList(group, '执行任务', { count }) :
+    '<p class="small">尚未读取到这项功能的任务。</p>';
   if (f.decisions.length) {
     html += '<h4>功能内的设计决策</h4>' + f.decisions.map((d) =>
-      '<div class="localDecision"><strong>' + d.title + '</strong>' +
-      (d.reason ? '<p>' + d.reason + '</p>' : '') +
-      (d.applies ? '<p class="small">适用范围 · ' + d.applies + '</p>' : '') +
+      '<div class="localDecision"><strong>' + mdInline(d.title) + '</strong>' +
+      mdBlock(d.reason) +
+      (d.applies ? '<p class="small">适用范围 · ' + mdInline(d.applies) + '</p>' : '') +
       (d.placement === 'Decision &amp; Design candidate' ? badge('候选决策') : '') + '</div>'
     ).join('');
   }
@@ -241,8 +245,8 @@ function taskReferences(t, refs, label) {
       '<p class="small">' + key + ' · 关联待核对</p>';
   }).join('');
 }
-function taskContext(t) {
-  if (t.note) return t.goal ? '<p>' + t.goal + '</p>' : '';
+function taskContext(t, firstLevel) {
+  if (t.note) return readBody(t, firstLevel);
   const f = by(features, t.featureId);
   const describe = (key, rows) => {
     const matches = rows?.filter((r) => r.ref === key);
@@ -251,17 +255,17 @@ function taskContext(t) {
   const mode = t.mode === 'Agent-ready' ? '可自主执行' : t.mode === 'Human-gated' ? '需人工确认' : '';
   const slice = t.sliceType === 'vertical' ? '端到端功能' : t.sliceType === 'horizontal-foundation' ? '基础任务' : '';
   const stories = (t.stories || []).map((id) => describe(id, f?.stories)).join('、');
-  let html = (t.goal ? '<p>' + t.goal + '</p>' : '') +
+  let html = readBody(t, firstLevel) +
     (f ? featureRows([f], '所属功能') : t.feature ? '<h4>所属功能</h4><p>' + t.feature + '</p>' : '') +
     detailLines([[t.archived ? '原执行方式' : '执行方式', mode], ['用户故事', stories], ['任务类型', slice], ['后续验证', t.provedBy],
       ['前置条件', t.prerequisite]]) +
     taskReferences(t, t.parent, '父任务') + taskReferences(t, t.derived, '拆解来源') +
     taskReferences(t, t.depends, '前置依赖');
   if (t.acceptance?.length) {
-    html += '<h4>关联验收</h4>' + t.acceptance.map((id) => '<p>' + describe(id, f?.criteria) + '</p>').join('');
+    html += '<h4>关联验收</h4>' + t.acceptance.map((id) => mdBlock(describe(id, f?.criteria))).join('');
   }
-  if (t.verification && t.verification !== t.proof) html += '<h4>验证方法</h4><p>' + t.verification + '</p>';
-  if (t.relatedTests) html += '<h4>关联测试</h4><p>' + t.relatedTests + '</p>';
+  if (t.verification && t.verification !== t.proof) html += '<h4>验证方法</h4>' + mdBlock(t.verification);
+  if (t.relatedTests) html += '<h4>关联测试</h4>' + mdBlock(t.relatedTests);
   return html;
 }
 
@@ -271,7 +275,9 @@ function rememberDetail() {
   if (!dlg.open || !detailPath.length) return;
   const parent = detailPath.at(-1);
   parent.top = dlg.scrollTop;
-  parent.focus = document.activeElement?.dataset.do;
+  parent.expanded = openTaskIds(body);
+  const controls = [...body.querySelectorAll('[data-do]')];
+  parent.focus = controls.indexOf(document.activeElement);
 }
 function inspectItem(id, restore = false) {
   if (!restore) {
@@ -285,7 +291,7 @@ function inspectItem(id, restore = false) {
   if (restore) {
     const entry = detailPath.at(-1);
     dlg.scrollTop = entry.top || 0;
-    [...body.querySelectorAll('[data-do]')].find((el) => el.dataset.do === entry.focus)?.focus({ preventScroll: true });
+    body.querySelectorAll('[data-do]')[entry.focus]?.focus({ preventScroll: true });
   }
 }
 function rememberOrigin() {

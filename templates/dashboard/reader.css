@@ -1,0 +1,561 @@
+/* Document reader. The same type and disclosures work inside a card, table or dialog. */
+dialog.reader {
+  width: min(732px, calc(100% - 32px));
+  max-height: min(90dvh, 1000px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--wire) transparent;
+  scroll-padding-top: 116px;
+}
+/* Anchor disclosures so expanding or folding a task never recenters the dialog. */
+dialog.reader:has(.readGroup) {
+  margin-block: 0;
+  inset-block-start: max(5dvh, 50dvh - 500px);
+}
+.reader .dhead {
+  flex-wrap: wrap;
+  padding: 13px 24px 13px 30px;
+  gap: 0;
+  z-index: 3;
+}
+.reader .dhead .square {
+  width: 34px;
+  min-height: 34px;
+}
+.reader .dhead .square:hover {
+  background: var(--segment);
+}
+.reader .dmain {
+  padding: 24px 32px 30px;
+}
+.reader .dmain > h3 {
+  margin: 8px 0 14px;
+  font-size: 25px;
+  letter-spacing: -.025em;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.reader .dmain > h4, .readGroupHead :is(h3, h4) {
+  margin: 24px 0 10px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.reader .dmain .meta, .reader .readMeta {
+  color: var(--mid);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.reader .dmain > .meta.mono {
+  font-size: 11.5px;
+  padding-top: 18px;
+}
+.reader .dmain > .track {
+  margin: 21px 0 8px;
+}
+.reader .track .tiny {
+  color: var(--mid);
+  font-size: 13px;
+}
+.reader .track progress {
+  margin-top: 8px;
+  height: 6px;
+}
+.chapterRail {
+  position: relative;
+  display: flex;
+  flex: 1 0 100%;
+  overflow-x: auto;
+  gap: 22px;
+  padding-right: 8px;
+  scrollbar-width: none;
+  margin-top: 4px;
+}
+.chapterRail::-webkit-scrollbar {
+  display: none;
+}
+.reader .dhead:has(.chapterRail) {
+  padding-bottom: 0;
+}
+.chapterRail button {
+  white-space: nowrap;
+  flex-shrink: 0;
+  max-width: 16em;
+  line-height: 1.4;
+  min-height: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mid);
+  font-size: 13px;
+  font-weight: 500;
+  outline-offset: -3px;
+}
+.chapterRail button[aria-current] {
+  color: var(--pine);
+  box-shadow: inset 0 -2px var(--bright);
+}
+.markdown {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.82;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+.markdown > * + *, .markdown blockquote > * + * {
+  margin-top: .8em;
+}
+.markdown :is(h3, h4, h5, h6), .reader .markdown :is(h3, h4, h5, h6) {
+  color: var(--ink);
+  font-weight: 620;
+  font-size: 1.21em;
+  line-height: 1.5;
+  letter-spacing: -.015em;
+  margin: 1.4em 0 .5em;
+  text-wrap: balance;
+}
+.markdown :is(h3, h4, h5, h6):focus {
+  outline: 0;
+}
+.markdown :is(h5, h6), .reader .markdown :is(h5, h6) {
+  font-size: 1.05em;
+}
+.markdown :is(h3, h4, h5, h6) + * {
+  margin-top: 0;
+}
+.markdown :first-child, .reader .markdown :first-child {
+  margin-top: 0;
+}
+.markdown p, .workCard .markdown p, .dmain .markdown p {
+  display: block;
+  font-size: inherit;
+  white-space: normal;
+  color: inherit;
+  text-wrap: pretty;
+  overflow: visible;
+}
+.markdown :is(ul, ol) {
+  padding-inline-start: 1.45em;
+}
+.markdown li {
+  padding-inline-start: .2em;
+}
+.markdown li + li {
+  margin-top: .35em;
+}
+.markdown ul ul, .markdown li ol {
+  margin-top: .25em;
+}
+.markdown li::marker {
+  color: var(--mid);
+  font-weight: 500;
+}
+.markdown li.checkItem {
+  list-style: none;
+  position: relative;
+}
+.readCheck {
+  position: absolute;
+  inset-inline-end: calc(100% + .32em);
+  inset-block-start: .41em;
+  width: 1.05em;
+  height: 1.05em;
+  border-radius: 50%;
+  border: 1.5px solid var(--mid);
+}
+.readCheck.checked {
+  border: none;
+  color: var(--ok);
+}
+.readCheck.checked .ico {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.markdown blockquote, .inlineRecord blockquote {
+  padding: 11px 15px;
+  background: var(--frost);
+  border-inline-start: 3px solid var(--bright);
+  border-radius: 0 10px 10px 0;
+  font-size: .96em;
+  white-space: normal;
+}
+.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin-block: 1.5em;
+}
+.markdown pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--wash);
+  white-space: pre-wrap;
+}
+.markdown code, .reader :not(.prompt) > code, #content code {
+  font: .91em/1.5 var(--mono);
+  color: var(--ink);
+  border-radius: 5px;
+  padding: .13em .34em;
+  background: color-mix(in srgb, var(--mid) 11%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+.readTable {
+  max-width: 100%;
+  overflow-x: auto;
+  border-radius: 11px;
+  border: 1px solid var(--rule);
+  scrollbar-width: thin;
+}
+.readTable table {
+  font: inherit;
+  font-size: .92em;
+  line-height: 1.6;
+}
+.readTable table :is(th, td) {
+  padding: 9px 13px;
+  min-width: 6em;
+  white-space: normal;
+  vertical-align: top;
+  border: 0;
+}
+.readTable table th {
+  width: auto;
+  font-size: .96em;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--wash);
+}
+.readTable table td {
+  border-top: 1px solid var(--rule);
+}
+.readTable tbody tr, .readTable tbody tr:hover {
+  background: transparent;
+  cursor: text;
+}
+
+.readGroup, .inlineRecord {
+  container-type: inline-size;
+}
+.readGroupHead, .readActions, .readMore, .readRef, .readToggle, .readGroupHead :is(h3, h4) {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.readGroupHead {
+  justify-content: space-between;
+  margin: 16px 0 8px;
+  min-height: 40px;
+}
+.readGroupHead :is(h3, h4), .dmain .readGroupHead :is(h3, h4) {
+  color: var(--ink);
+  font-size: 16px;
+  margin: 0;
+  font-weight: 600;
+}
+.readGroupHead :is(h3, h4) span {
+  color: var(--mid);
+  font-weight: 500;
+  font-size: 13px;
+}
+.readMore, .readToggle, .readRef {
+  color: var(--pine);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.readMore:hover, .readRef:hover, .readToggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.readTasks {
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: clip;
+}
+.readTask + .readTask {
+  border-top: 1px solid var(--rule);
+}
+.readSummary {
+  display: grid;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  align-items: center;
+  grid-template-columns: 26px minmax(0, 1fr) auto 16px;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--ink);
+  font-weight: 580;
+  line-height: 1.5;
+  outline-offset: -3px;
+}
+.readSummary:hover {
+  background: var(--board);
+}
+.readSummary:active {
+  background: var(--wash);
+}
+.readMark {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--mid);
+}
+.readMark.verified {
+  background: var(--success);
+  color: var(--ok);
+}
+.readMark.ongoing {
+  background: var(--sky);
+  color: var(--activity);
+}
+.readSummary > .ico, .readToggle > .ico, .readMore > .ico, .readRef > .ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.readSummary > .ico {
+  color: var(--mid);
+}
+.readSummary[aria-expanded=true] > .ico, .readToggle[aria-expanded=true] > .ico,
+tr:has(.readRow[aria-expanded=true]) > td:last-child > .ico {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .readSummary > .ico, .readToggle > .ico, .tableview tr > td:last-child > .ico {
+    transition: transform .19s var(--soft);
+  }
+}
+.readAnswer {
+  padding: 0 18px 15px 54px;
+}
+.readAnswer .markdown, .inlineRecord .markdown {
+  font-size: 14px;
+  line-height: 1.75;
+}
+.readAnswer .readFact:first-child {
+  margin-top: 0;
+}
+.readAnswer .tile, .inlineRecord .tile {
+  display: flex;
+  margin-block: 6px;
+  width: 100%;
+}
+.readAnswer .readActions {
+  margin-top: 5px;
+  gap: 0 12px;
+}
+.readActions > .readMore {
+  margin-left: auto;
+}
+.readRef {
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.readSource {
+  margin: 0 16px 14px;
+}
+.readFact {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-top: 12px;
+  background: var(--frost);
+  color: var(--pine);
+}
+.readFact.evidence {
+  background: color-mix(in srgb, var(--success) 63%, var(--paper));
+  color: var(--ok);
+}
+.readFact > .ico {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+}
+.readFact > div {
+  flex: 1;
+}
+.readFact > div > strong {
+  display: block;
+  font-size: 13px;
+  color: inherit;
+  margin-bottom: 2px;
+}
+.readFact .markdown {
+  font-size: 14px;
+}
+.readToggle {
+  width: 100%;
+  justify-content: space-between;
+  border-top: 1px solid var(--rule);
+  margin-top: 12px;
+  padding: 8px 0 0;
+}
+.workCard:has(.readToggle[aria-expanded=true]) > p {
+  display: none;
+}
+.workCard:has(.readToggle) .cardFoot {
+  margin-top: 6px;
+  border: none;
+  padding: 0;
+}
+.inlineRecord {
+  cursor: auto;
+  text-align: start;
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--text);
+  max-width: 780px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.inlineRecord > .readMore {
+  margin-top: 8px;
+}
+.inlineRecord .readGroupHead {
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+.inlineRecord > .readActions {
+  margin-top: 6px;
+}
+.tableview tr.recordLine, .tableview tr.recordLine:hover {
+  background: var(--board);
+  cursor: auto;
+}
+.tableview tr.recordLine > td {
+  padding: 18px 24px;
+}
+.tableview tr:has(.readRow[aria-expanded=true]) {
+  background: var(--frost);
+}
+@container (max-width:740px) {
+  .tableview tr.recordLine, .tableview tr.recordLine > td {
+    display: block;
+    padding: 0;
+    width: 100%;
+    border-top: none;
+  }
+  .tableview tr.recordLine {
+    padding: 14px;
+  }
+  .tableview .readRow {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 2px 6px;
+    align-items: center;
+  }
+  .tableview .readRow > span {
+    grid-column: 2;
+  }
+  .tableview .readRow::before {
+    content: '';
+    grid-area: 1 / 1 / span 2;
+    width: 7px;
+    height: 7px;
+    border-right: 1.5px solid var(--mid);
+    border-bottom: 1.5px solid var(--mid);
+    transform: rotate(-45deg);
+  }
+  .tableview .readRow[aria-expanded=true]::before {
+    transform: rotate(45deg);
+  }
+}
+@container (max-width:460px) {
+  .readGroupHead :is(h3, h4), .dmain .readGroupHead :is(h3, h4) {
+    font-size: 14px;
+  }
+  .readSummary {
+    grid-template-columns: 21px minmax(0, 1fr) auto 14px;
+    font-size: 14px;
+    min-height: 54px;
+    gap: 7px;
+    padding: 10px;
+  }
+  .readMark {
+    width: 21px;
+    height: 21px;
+  }
+  .readMark .ico {
+    width: 14px;
+    height: 14px;
+  }
+  .readSummary .pill {
+    font-size: 11px;
+    padding: 2px 7px;
+  }
+  .readSummary .pill:before {
+    display: none;
+  }
+  .readAnswer {
+    padding: 0 12px 8px;
+  }
+  .readFact {
+    padding: 10px;
+    gap: 6px;
+  }
+  .readAnswer .markdown, .inlineRecord .markdown {
+    font-size: 13.5px;
+  }
+}
+@container (max-width:300px) {
+  .readSummary {
+    grid-template-columns: 20px minmax(0, 1fr) 14px;
+    gap: 3px 7px;
+  }
+  .readSummary > .pill {
+    grid-column: 2;
+    padding: 0;
+    font-size: 11.5px;
+    background: none;
+  }
+  .readSummary > .ico, .readMark {
+    grid-row: 1 / span 2;
+  }
+  .readSummary > .ico {
+    grid-column: 3;
+  }
+  .readActions > .readMore {
+    margin: 0;
+  }
+}
+@media (max-width: 620px) {
+  dialog.reader {
+    width: calc(100% - 16px);
+    max-width: none;
+    max-height: 95dvh;
+    border-radius: 20px;
+  }
+  dialog.reader:has(.readGroup) {
+    inset-block-start: 2.5dvh;
+  }
+  .reader .dhead {
+    padding: 10px 16px;
+  }
+  .reader .dmain {
+    padding: 16px;
+  }
+  .detailActions .btn {
+    flex: 1 1 auto;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .reader .dmain > h3 {
+    font-size: 22px;
+  }
+  .chapterRail {
+    gap: 16px;
+  }
+  .reader .dmain > .meta.mono {
+    padding-top: 12px;
+  }
+}

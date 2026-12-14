@@ -208,7 +208,8 @@ class CodexShortcutTests(unittest.TestCase):
         shutil.copyfile(ROOT / "scripts/legacy.py", missing)
         for path in ("references/work.md", "references/project-guidance.md", "references/memory.md",
                      "scripts/board_project.py", "scripts/markdown_links.py", "templates/dashboard/index.html",
-                     "templates/dashboard/graph.js"):
+                     "templates/dashboard/graph.js", "templates/dashboard/reader.js",
+                     "templates/dashboard/reader.css", "templates/dashboard/marked.umd.js"):
             with self.subTest(path=path):
                 (moved / path).unlink()
                 self.assertIn(Path(path).name, self.install(source=moved, success=False))
