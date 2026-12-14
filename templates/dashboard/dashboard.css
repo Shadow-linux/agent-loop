@@ -700,6 +700,10 @@ header .btn {
   font-size: 13px;
   color: #e5f3ff;
   line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .focal .pill {
   background: #ffffff17;
@@ -1803,11 +1807,13 @@ body:has(dialog[open]) {
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--wire) transparent;
+  scrollbar-width: none;
   isolation: isolate;
   background-image: radial-gradient(var(--dot) 0.85px, transparent 0.95px);
   background-size: 18px 18px;
+}
+.kViewport::-webkit-scrollbar {
+  display: none;
 }
 .kPlane {
   position: relative;
@@ -1864,8 +1870,8 @@ body:has(dialog[open]) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--hit);
+  height: var(--hit);
   transform: translate(-50%, -50%);
   border-radius: 50%;
   padding: 0;
@@ -1918,7 +1924,13 @@ body:has(dialog[open]) {
 }
 .kLabel {
   position: absolute;
-  top: calc(50% + var(--diam) / 2 + 5px);
+  top: calc(50% + var(--ly, 0px));
+  left: calc(50% + var(--lx, 0px));
+  transform: translate(-50%, -50%);
+  max-width: var(--labelW);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: max-content;
   color: var(--text);
   padding: 2px 5px;
   white-space: nowrap;
@@ -1943,9 +1955,32 @@ body:has(dialog[open]) {
   font-size: 12px;
   font-weight: 600;
 }
-.kNode.hovering .kLabel {
+.kNode.unlabeled:not(:hover, :focus-visible) .kLabel {
+  visibility: hidden;
+}
+.kNode.unlabeled .kLabel {
+  top: calc(50% + var(--diam) / 2 + 19px);
+  pointer-events: none;
+}
+.kNode.unlabeled:is(:hover, :focus-visible) .kLabel {
   color: var(--shade);
   background: var(--tint);
+  box-shadow: 0 2px 6px #161f3812;
+}
+.kNode.smallOrb .orb {
+  background: var(--shade);
+  border-width: 1px;
+}
+.kNode[data-level='other'].smallOrb .orb {
+  opacity: .72;
+  background: var(--shade);
+}
+.kNode[data-kind='memory'].smallOrb .orb {
+  opacity: 1;
+  box-shadow: 0 0 0 3px var(--rulefill);
+}
+.kNode[data-level='chosen']:not(:hover, :focus-visible) {
+  z-index: 1;
 }
 .kPlane .edgeTag {
   font-size: 11px;
@@ -2554,7 +2589,6 @@ header .crumb {
     0 6px 18px #0066dd40;
 }
 .kNode[aria-pressed='true'] .kLabel {
-  top: calc(50% + var(--diam) / 2 + 12px);
   font-weight: 600;
   font-size: 14px;
   background: var(--active);
@@ -2888,10 +2922,90 @@ header .crumb [data-project] {
 .reflist .btn strong {
   font-size: 15px;
 }
-.kBottom:has(#kPages:not([hidden])) {
-  flex-wrap: wrap;
+.kBottom .loose {
+  font-size: 12px;
+  min-height: 36px;
 }
-.kBottom #kPages .btn {
-  min-height: 32px;
-  width: 32px;
+.kMap {
+  min-width: 0;
+}
+.kInspector .links .rel > span:not(.kp) {
+  overflow-wrap: anywhere;
+}
+.kInspector .bio > p:not(.kWhy) {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+#memoryIndex {
+  scroll-margin-top: 88px;
+}
+.memPaging, .memPaging nav, .memPaging label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.memPaging {
+  border-top: 1px solid var(--rule);
+  padding: 12px 20px;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  font-variant-numeric: tabular-nums;
+  justify-content: space-between;
+}
+.memPaging label {
+  margin-left: auto;
+}
+.memPaging select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--wash);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  padding: 6px;
+  min-height: 34px;
+}
+.memPaging .btn {
+  border: 0;
+  min-height: 34px;
+  width: 34px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.memPaging .btn[aria-current='page'] {
+  background: var(--mint);
+  color: var(--pine);
+  font-weight: 650;
+}
+.memPaging .btn:disabled {
+  opacity: .45;
+  cursor: default;
+}
+@container (max-width: 580px) {
+  .memPaging {
+    padding: 12px;
+    gap: 8px;
+  }
+  .memPaging nav {
+    width: 100%;
+    justify-content: center;
+    padding: 0;
+    gap: 2px;
+  }
+  .memPaging .btn {
+    width: 30px;
+    min-height: 36px;
+  }
+  #memoryIndex .toolbar {
+    gap: 10px;
+  }
+}
+@media (max-width: 760px) {
+  #memoryIndex {
+    scroll-margin-top: 124px;
+  }
+  .maphead {
+    flex-wrap: wrap;
+  }
 }

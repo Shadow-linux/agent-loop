@@ -86,6 +86,32 @@ def _goal(model, base, text):
         yield task, section
 
 
+def _memory_summary(text):
+    """Display dated lines from an optional history section without guessing a lifecycle."""
+    body, history = [], []
+    in_history = False
+    for raw in text.splitlines():
+        if match := re.match(r"^(#{1,2})[ \t]+(.+)", raw):
+            in_history = match[1] == "##" and match[2].strip().casefold() in {"变更记录", "history"}
+            continue
+        if in_history and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
+            # Strip the date before checking for commands at the start of the event.
+            event = note_line(item[2])
+            if not event:
+                continue
+            try:
+                date.fromisoformat(item[1])
+            except ValueError:
+                pass  # Keep ordinary prose, but never place an invalid date on the timeline.
+            else:
+                history.append([item[1], event])
+                continue
+        if line := note_line(raw):
+            body.append(line)
+    history.sort(key=lambda row: row[0])
+    return " ".join(body)[:1800], history
+
+
 def _link_notes(model, rows, definitions):
     targets = {row["path"]: row for row, _ in rows if "req" not in row}
     for row, text in rows:
@@ -140,9 +166,9 @@ def build_project(root: Path):
             if group == "goals":
                 rows.extend(_goal(model, base, text))
             else:
-                desc = " ".join(filter(None, map(note_line, text.splitlines())))[:1800]
+                desc, history = _memory_summary(text)
                 note = dict(**base, desc=desc, state="项目笔记", kind="项目记忆", why="",
-                            history=[[day, "文件最近修改"]], origin=[], uses=[])
+                            history=history, origin=[], uses=[])
                 model["memory"].append(note)
                 rows.append((note, text))
     _link_notes(model, rows, definitions)

@@ -69,8 +69,22 @@ async function run() {
       await click('zoom:reset');
       for (const mode of ['map', 'list', 'history']) {
         await click('view:' + mode);
+        if (mode === 'list') {
+          const recorded = page.locator('tr').filter({ hasText: '重传沿用扫码编号' });
+          assert.match(await recorded.innerText(), /2026-12-10/);
+          assert.equal(await page.locator('td').filter({ hasText: /（文件修改）/ }).count(), 2);
+        }
         await fits();
       }
+      const timelines = page.locator('.timeline');
+      assert.equal(await timelines.count(), 2);
+      assert.match(await timelines.first().locator('li').first().innerText(), /修正：同号/);
+      assert.equal(await timelines.last().locator('li').count(), 2);
+      assert.match(await timelines.last().innerText(), /文件最近修改/);
+      await timelines.last().locator('.event-title').first().click();
+      assert.match(await detail.innerText(), /文件最近修改于/);
+      assert.doesNotMatch(await detail.innerText(), /变更记录/);
+      await page.keyboard.press('Escape');
       await view('tidy');
       await click('commands');
       for (const cmd of ['start', 'check', 'tidy', 'board'])
@@ -109,6 +123,7 @@ async function run() {
       await page.close();
       console.log('PASS offline notebook at ' + width + 'px');
     }
+    await require('./dashboard_memory.cjs')(browser, process.argv[2]);
   } finally {
     await browser.close();
   }

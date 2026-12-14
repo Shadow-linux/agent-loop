@@ -12,6 +12,8 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Two installed copies or a custom shortcut share a name | Report the paths. Do not overwrite, mix, remove or claim the entries are ready. Continue independent work. |
 | A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
 | A task has no ID or the board disagrees with the files | Inspect the actual work. During authorized delivery, repair the note once facts are known. |
+| A large graph has more nodes than memories, or an old task has no links | Explain which types are shown. Search the entire snapshot, including collapsed items. Never add a link just to fill the graph. |
+| A file was touched yesterday but the decision is older | Keep the explicit change and its evidence distinct from the file timestamp. Do not invent an approval or expiry. |
 | The notes claim both exports passed, yet one lacks sound | Keep the correct export. Repair the failed one, check its picture and audio and correct the evidence. |
 | Subtitles are missing while an independent report can ship locally | Finish the report. Say what is missing for subtitles. Do not close or discard the other goal. |
 | A test fails after a change | Diagnose, repair and repeat the affected check. Satisfy applicable project requirements before claiming completion. |

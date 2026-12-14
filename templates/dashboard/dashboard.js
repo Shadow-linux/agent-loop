@@ -205,6 +205,8 @@ const pages = {
 const state = {
   page: data.example ? 'memory' : 'overview',
   mem: firstMemory?.id,
+  memoryPage: 0,
+  memorySize: Number(preference('memorySize', ['10', '20', '50'])),
   view: 'network',
   filter: '全部',
   query: '',
@@ -311,19 +313,18 @@ function anchors(list, missing) {
     '</div>'
   );
 }
-function mapView() {
-  const m = by(memory, state.mem),
-    idx = memory.indexOf(m);
+function mapView(rows) {
+  if (!rows.length) return '<p class="empty muted">没有匹配的记忆脉络。</p>';
+  const m = by(memory, state.mem), idx = rows.indexOf(m);
+  const disabled = rows.length > 1 ? '' : ' disabled';
   return (
-    '<section class="panel"><div class="panelhead maphead spread"><div class="pair">' +
+    '<div class="panelhead maphead spread"><div class="pair">' +
     icon('trace') +
     '<h2>记忆脉络</h2></div><div class="pager row"><span class="mono">' +
-    String(idx + 1).padStart(2, '0') +
-    ' / ' +
-    String(memory.length).padStart(2, '0') +
+    '第 ' + (idx + 1) + ' 条，共 ' + rows.length + ' 条' +
     '</span>' +
-    action('prev', icon('left'), 'btn square', 'aria-label="上一条记忆"') +
-    action('next', icon('right'), 'btn square', 'aria-label="下一条记忆"') +
+    action('prev', icon('left'), 'btn square', 'aria-label="上一条记忆"' + disabled) +
+    action('next', icon('right'), 'btn square', 'aria-label="下一条记忆"' + disabled) +
     '</div></div>' +
     '<div class="board"><svg id="wires" aria-hidden="true"></svg><div class="nodes origin"><h3><span>来自哪里</span></h3>' +
     anchors(m.origin, '暂未找到来源。') +
@@ -341,7 +342,7 @@ function mapView() {
         m.name +
         '</strong><span class="descr">' +
         m.desc +
-        '</span><span class="row pointer">查看变更依据 ' +
+        '</span><span class="row pointer">查看完整内容与依据 ' +
         icon('arrow') +
         '</span>',
       'focal'
@@ -349,7 +350,7 @@ function mapView() {
     '</div>' +
     '<div class="nodes uses"><h3><span>影响哪些任务</span></h3>' +
     anchors(m.uses, '尚未记录任务引用。') +
-    '</div></div></section>'
+    '</div></div>'
   );
 }
 function wires() {
@@ -409,7 +410,7 @@ function tableView(arr, type) {
   const mem = type === 'memory',
     task = type === 'tasks';
   const cols = mem
-    ? ['记忆', '分类', '来源', '关联任务', '最近变更']
+    ? ['记忆', '分类', '来源', '关联任务', '记录日期']
     : task
       ? ['任务', '需求', '进度', '关联记忆', '更新日期']
       : ['需求', '进度', '任务核验', '关联记忆', '更新日期'];
@@ -433,7 +434,7 @@ function tableView(arr, type) {
             x.kind,
             badge(x.state),
             '<span class="linked">' + icon('link') + x.uses.length + ' 项</span>',
-            x.date || '—',
+            x.history.at(-1)?.[0] || (x.note && x.date ? x.date + '（文件修改）' : '—'),
           ]
         : task
           ? [x.req ? nameOf(x.req) : '未关联', badge(stage(x)), links + ' 条', x.date || '—']
@@ -477,12 +478,9 @@ function tableView(arr, type) {
     '</tbody></table>'
   );
 }
-function fillTable() {
-  const el = $('#table');
-  if (!el) return;
-  const which = state.page;
+function filteredRows(which) {
   const all = which === 'memory' ? memory : which === 'needs' ? needs : tasks;
-  const filtered = all.filter((x) => {
+  return all.filter((x) => {
     const s = stage(x);
     if (which !== 'memory' && state.feature && !rowFeatures(x).some((f) => f.id === state.feature)) return false;
     const allowed = state.filter === '全部' ||
@@ -496,6 +494,7 @@ function fillTable() {
       x.kind,
       x.name,
       x.desc,
+      ...(x.history || []).map(([, line]) => line),
       x.scope,
       x.files?.join(' '),
       x.why,
@@ -515,24 +514,70 @@ function fillTable() {
       .toLowerCase();
     return allowed && sourceText(haystack).includes(state.query.trim().toLowerCase());
   });
+}
+
+function memoryPager(total, pages, start) {
+  if (total <= 10) return '';
+  const current = state.memoryPage, size = state.memorySize;
+  const visible = unique([0, current - 1, current, current + 1, pages - 1]).filter(i => i >= 0 && i < pages);
+  const pageNumbers = visible.map((page, i) =>
+    (i && page - visible[i - 1] > 1 ? '<span aria-hidden="true">…</span>' : '') +
+    action('memoryPage:' + page, page + 1, 'btn square pageNumber',
+      'aria-label="第 ' + (page + 1) + ' 页"' + (page === current ? ' aria-current="page"' : ''))
+  ).join('');
+  return '<div class="memPaging"><span class="small">' + (start + 1) + '–' + Math.min(total, start + size) +
+    ' 条，共 ' + total + ' 条</span><label class="small">每页 <select id="memorySize" aria-label="每页记忆条数">' +
+    [10, 20, 50].map(n => '<option' + (size === n ? ' selected' : '') + '>' + n + '</option>').join('') +
+    '</select> 条</label>' + (pages <= 1 ? '' : '<nav aria-label="记忆列表分页">' +
+      action('memoryPage:prev', icon('left'), 'btn square', 'aria-label="上一页"' + (current ? '' : ' disabled')) +
+      pageNumbers +
+      action('memoryPage:next', icon('right'), 'btn square', 'aria-label="下一页"' + (current < pages - 1 ? '' : ' disabled')) +
+    '</nav>') + '</div>';
+}
+
+function fillTable() {
+  const el = $('#table');
+  if (!el) return;
+  const which = state.page, filtered = filteredRows(which);
   if (which === 'memory') {
-    el.innerHTML = tableView(filtered, which);
+    const trace = $('#traceCard');
+    if (trace) {
+      watcher.disconnect();
+      if (filtered.length && !filtered.includes(by(memory, state.mem))) state.mem = filtered[0].id;
+      trace.innerHTML = mapView(filtered);
+      if ($('.board')) {
+        watcher.observe($('.board'));
+        wires();
+      }
+    }
+    const size = state.memorySize;
+    const pages = Math.max(1, Math.ceil(filtered.length / size));
+    state.memoryPage = Math.max(0, Math.min(pages - 1, state.memoryPage));
+    const start = state.memoryPage * size;
+    el.innerHTML = tableView(filtered.slice(start, start + size), which) + memoryPager(filtered.length, pages, start);
     $('#total').textContent = filtered.length;
-  } else {
-    filtered.sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || (b.date || '').localeCompare(a.date || ''));
-    fillWork(filtered, which);
+    $('#announce').textContent = '找到 ' + filtered.length + ' 条记忆' + (pages > 1 ? '，第 ' + (state.memoryPage + 1) + ' 页，共 ' + pages + ' 页' : '');
+    return;
   }
+  filtered.sort((a, b) => Number(!!a.archived) - Number(!!b.archived) || (b.date || '').localeCompare(a.date || ''));
+  fillWork(filtered, which);
   $('#announce').textContent = '显示 ' + filtered.length + ' 条记录';
 }
 function renderHistory() {
-  const rows = memory
-    .flatMap((m) => m.history.map(([date, line]) => ({ date, id: m.id, label: m.name, line })))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  return (
-    '<section class="panel"><div class="spread panelhead"><h2>项目记忆变更</h2><span class="small">按日期倒序</span></div>' +
-    timeline(rows) +
-    '</section>'
-  );
+  const recorded = [], timestamps = [];
+  for (const m of memory) {
+    if (m.note && !m.history.length && m.date) {
+      timestamps.push({ date: m.date, id: m.id, label: m.name, line: '文件最近修改' });
+    }
+    for (const [date, line] of m.history) {
+      recorded.push({ date, id: m.id, label: m.name, line });
+    }
+  }
+  const section = (title, rows) => '<section class="panel"><div class="panelhead pair"><h2>' + title +
+    '</h2><span class="mini">' + rows.length + '</span></div>' +
+    timeline(rows.sort((a, b) => b.date.localeCompare(a.date))) + '</section>';
+  return (recorded.length || !timestamps.length ? section('记忆变更与来源事件', recorded) : '') +
+    (timestamps.length ? section('仅有文件时间', timestamps) : '');
 }
 function timeline(items) {
   if (!items.length) return '<p class="empty muted">暂无可追溯的变更记录。</p>';
@@ -572,21 +617,27 @@ function memView() {
       )
       .join('') +
     '</div>';
+  const tips = {
+    network: '共 ' + memory.length + ' 条记忆。点选节点看关联，拖动画布平移，用 ＋ 或 − 缩放。',
+    map: '逐条追溯记忆的来源和关联任务，箭头切换记忆。',
+    list: '按来源筛选，搜索记忆内容、变更说明或相关任务。',
+    history: '按日期倒序查看变更。文件时间单独列出，方便区分规则变化与文件编辑。',
+  };
   const head = (workOrigin ? action('workBack', icon('left') + '返回' + pages[workOrigin.page][0], 'link workBack') : '') +
-    heading('项目记忆', '追溯每条记忆的依据和使用记录。 ' + action('memoryHelp', '记忆如何更新？', 'link'), toggle);
+    heading('项目记忆', tips[state.view] + ' ' + action('memoryHelp', '使用说明', 'link'), toggle);
   if (!firstNode)
     return (
       head +
       '<section class="panel empty"><h2>尚未收录项目记录</h2><p class="muted">记录需求、任务或决策后，再用 $loop-board 刷新。</p></section>'
     );
-  if (state.view === 'map' && !memory.length)
-    return head + '<section class="panel empty">还没有可以追溯的项目记忆。</section>';
+  if (state.view !== 'network' && !memory.length)
+    return head + '<section class="panel empty">暂时没有项目记忆。图谱中仍能查看已有的需求、任务和证据。</section>';
   if (state.view === 'history') return head + renderHistory();
   if (state.view === 'network') return head + kShell();
   return (
     head +
-    (state.view === 'map' ? mapView() : '') +
-    '<section class="panel"><div class="toolbar"><div class="pair"><h2>记忆索引</h2><span class="mini" id="total"></span></div>' +
+    (state.view === 'map' ? '<section class="panel" id="traceCard"></section>' : '') +
+    '<section class="panel" id="memoryIndex"><div class="toolbar"><div class="pair"><h2 tabindex="-1">记忆索引</h2><span class="mini" id="total"></span></div>' +
     filters(unique(['全部', ...memory.map((m) => m.state)])) +
     search('搜索规则、来源或任务') +
     '</div><div class="tableview" id="table"></div></section>'
@@ -694,7 +745,7 @@ for (const [kind, list] of Object.entries({
       kind,
       row,
       name,
-      short: row.short || clip(name, /[\u3400-\u9fff]/.test(sourceText(name)) ? 9 : 15),
+      short: clip(row.short || name, /[\u3400-\u9fff]/.test(sourceText(row.short || name)) ? 9 : 15),
     });
     adjacency.set(id, []);
   }
@@ -728,133 +779,19 @@ for (const m of memory) {
 }
 for (const t of tasks) if (t.req) edge(t.req, t.id, '拆分为', '所属需求', nameOf(t.req));
 for (const e of relations) edge(e.from, e.to, e.tag, e.back, e.reason, e.style);
-const kState = { id: firstNode, mode: 'global', zoom: 1, custom: false };
+const kState = { id: firstNode, mode: 'global', zoom: 1, loose: false };
 const kNear = (id) => adjacency.get(id) || [];
 const kPeer = (e, id) => (e.from === id ? e.to : e.from);
 const peersOf = (id) => unique(kNear(id).map((edge) => kPeer(edge, id)));
 
-// Traverse each component from a well-connected node. Stable slots keep unrelated
-// nodes still when the inspector changes, including on repeated offline exports.
-function componentOrder() {
-  const seen = new Set(),
-    order = [];
-  const ranked = Array.from(kNodes.keys()).sort((a, b) => kNear(b).length - kNear(a).length);
-  for (const start of ranked) {
-    if (seen.has(start)) continue;
-    const queue = [start];
-    seen.add(start);
-    for (let i = 0; i < queue.length; i++) {
-      const id = queue[i];
-      order.push(id);
-      for (const next of peersOf(id))
-        if (!seen.has(next)) {
-          seen.add(next);
-          queue.push(next);
-        }
-    }
-  }
-  return order;
-}
-
-const stableOrder = componentOrder();
-const orderIndex = new Map(stableOrder.map((id, i) => [id, i]));
-// Keep every node searchable, but bound DOM and routing work even on large archives.
-const pageSize = 63;
-function graphPage(id, local, peers) {
-  const all = local ? peers : stableOrder.filter((key) => key !== id);
-  const pages = Math.max(1, Math.ceil(all.length / pageSize));
-  kState.page = Math.max(0, Math.min(pages - 1, kState.page || 0));
-  const ids = [id, ...all.slice(kState.page * pageSize, (kState.page + 1) * pageSize)];
-  const shown = new Set(ids);
-  const edges = (local ? kNear(id) : kEdges).filter((e) => shown.has(e.from) && shown.has(e.to));
-  const bar = $('#kPages');
-  bar.hidden = pages === 1;
-  bar.querySelector('span').textContent = kState.page + 1 + ' / ' + pages;
-  bar.querySelector('[data-do="slice:prev"]').disabled = kState.page === 0;
-  bar.querySelector('[data-do="slice:next"]').disabled = kState.page + 1 === pages;
-  return { ids, edges, total: all.length + 1 };
-}
-function dimensions(width, height, ids, local) {
-  const count = ids.length;
-  if (count <= 9) {
-    const w = local ? Math.max(width, count > 7 ? 280 : 256) : Math.max(width, 580);
-    const h = local ? height : Math.max(height, 478);
-    const order = local ? ids : [...ids].sort((a, b) => orderIndex.get(a) - orderIndex.get(b));
-    const points = new Map();
-    for (const [i, id] of order.entries()) {
-      if (!i) {
-        points.set(id, [w / 2, h / 2 - 8]);
-        continue;
-      }
-      const angle = (count === 2 ? Math.PI : -Math.PI / 2) + ((i - 1) * Math.PI * 2) / (count - 1);
-      const rx = Math.min(w * 0.388, w / 2 - (w < 450 ? 39 : 75)),
-        ry = h * 0.375;
-      points.set(id, [w / 2 + Math.cos(angle) * rx, h / 2 - 9 + Math.sin(angle) * ry]);
-    }
-    return { width: w, height: h, points };
-  }
-  // Start high-degree records near the middle. Place each following node near
-  // the centroid of its existing neighbours, keeping a free label slot beneath.
-  const columns = Math.ceil(Math.sqrt(count * 1.3)),
-    rows = Math.ceil(count / columns);
-  const w = Math.max(width, columns * 130),
-    h = Math.max(height, rows * 116);
-  const slots = [];
-  for (let r = 0; r < rows; r++)
-    for (let c = 0; c < columns; c++) {
-      const x = ((c + 0.5 + (r % 2 ? 0.1 : -0.1)) * w) / columns;
-      const y = ((r + 0.41 + Math.sin(c * 2.3 + r) * 0.106) * h) / rows;
-      slots.push([x, y]);
-    }
-  const order = local ? ids : [...ids].sort((a, b) => orderIndex.get(a) - orderIndex.get(b));
-  const points = new Map();
-  for (const id of order) {
-    const near = peersOf(id)
-      .filter((key) => points.has(key))
-      .map((key) => points.get(key));
-    const center = near.length
-      ? [0, 1].map((i) => near.reduce((sum, p) => sum + p[i], 0) / near.length)
-      : [w / 2, h / 2];
-    const cost = ([x, y]) => Math.hypot((x - center[0]) * 0.78, y - center[1]);
-    let best = 0;
-    for (let j = 1; j < slots.length; j++) if (cost(slots[j]) < cost(slots[best])) best = j;
-    points.set(id, slots.splice(best, 1)[0]);
-  }
-  return { width: w, height: h, points };
-}
-// Pick a short curve that avoids unrelated node centres. The search is deterministic.
-function curve(p, q, points, ux, uy, zoom, w, h) {
-  const dx = q.x - p.x,
-    dy = q.y - p.y,
-    length = Math.hypot(dx, dy) || 1;
-  const obstacles = [];
-  for (const other of Object.values(points)) {
-    if (other === p || other === q) continue;
-    const x = other.x - p.x,
-      y = other.y - p.y,
-      t = (x * ux + y * uy) / length;
-    if (t <= 0 || t >= 1) continue;
-    obstacles.push([y * ux - x * uy, 2 * t * (1 - t), other.r + 10]);
-  }
-  let pick = 0,
-    score = Infinity;
-  for (const b of [0, 54, -54, 96, -96, 154, -154, 220, -220]) {
-    const bend = b * zoom;
-    const mx = (p.x + q.x) / 2 - uy * bend,
-      my = (p.y + q.y) / 2 + ux * bend;
-    if (mx < 6 || mx > w - 6 || my < 8 || my > h - 8) continue;
-    const bad = obstacles.reduce((sum, [d, k, r]) => sum + Math.max(0, r - Math.abs(d - k * bend)), 0);
-    if (!bad) return bend;
-    if (bad < score) {
-      score = bad;
-      pick = bend;
-    }
-  }
-  return pick;
-}
+const looseTasks = new Set(tasks.filter(t => t.archived && !kNear(t.id).length).map(t => t.id));
+if (looseTasks.size === kNodes.size) kState.loose = true;
+if (!kState.loose && looseTasks.has(kState.id)) kState.id = [...kNodes.keys()].find(id => !looseTasks.has(id));
+const activeGraphNode = kState.id;
 const kBadge = (kind, label) => '<span class="kp" data-kind="' + kind + '">' + label + '</span>';
 const kObserver = new ResizeObserver(() => {
-  if ($('#kViewport')) drawNetwork(false);
+  const view = $('#kViewport');
+  if (view && $('#kPlane').dataset.box !== view.clientWidth + 'x' + view.clientHeight) drawNetwork(false);
 });
 function kShell() {
   const toggle = ['global', 'local']
@@ -870,23 +807,21 @@ function kShell() {
     '</div>' +
     '<div class="netLookup"><label class="find">' +
     icon('search') +
-    '<span class="sr">在图中查找节点</span><input id="kSearch" type="search" placeholder="查找记忆、任务或需求" autocomplete="off" aria-controls="kHits"></label><div id="kHits" class="netHits" hidden></div></div></div></div>' +
-    '<div class="kLayout"><div class="kMap"><div class="kViewport" id="kViewport" role="group" tabindex="0" aria-label="项目关系图，可用方向键平移，选择节点后查看直接关联"><div class="kPlane" id="kPlane"></div></div>' +
+    '<span class="sr">在图中查找节点</span><input id="kSearch" type="search" placeholder="搜索全部节点和证据" autocomplete="off" aria-controls="kHits"></label><div id="kHits" class="netHits" hidden></div></div></div></div>' +
+    '<div class="kLayout"><div class="kMap"><div class="kViewport" id="kViewport" role="group" tabindex="0" aria-label="项目关系图。方向键平移，加减号缩放，0 适配全图，选择节点查看直接关联"><div class="kPlane movable" id="kPlane"></div></div>' +
     '<div class="kBottom"><div class="legend">' +
     Object.entries(kTypes)
       .map(([k, v]) => kBadge(k, v))
       .join('') +
     (memory.some((m) => !m.note) ? kBadge('old', '历史参考') : '') +
     '</div>' +
-    '<div class="row" id="kPages" hidden>' +
-    action('slice:prev', icon('left'), 'btn square', 'aria-label="图谱上一组"') +
-    '<span class="mono"></span>' +
-    action('slice:next', icon('right'), 'btn square', 'aria-label="图谱下一组"') +
-    '</div><div class="zoomBar">' +
+    (looseTasks.size && looseTasks.size !== kNodes.size
+      ? action('loose', '', 'link loose', 'aria-controls="kViewport"') : '') +
+    '<div class="zoomBar">' +
     action('zoom:out', icon('minus'), 'btn square', 'aria-label="缩小图谱"') +
     '<span id="kScale" class="mono">100%</span>' +
     action('zoom:in', icon('plus'), 'btn square', 'aria-label="放大图谱"') +
-    action('zoom:reset', icon('fit'), 'btn square', 'aria-label="还原图谱" title="还原图谱"') +
+    action('zoom:reset', icon('fit'), 'btn square', 'aria-label="适配全图" title="适配全图 (0)"') +
     '</div></div></div><section id="kInspector" class="kInspector" tabindex="0" aria-label="选中节点详情"></section></div></section>'
   );
 }
@@ -917,7 +852,7 @@ function kDetails() {
                 ? '支持'
                 : e.tag
               : e.back;
-      const name = node.kind === 'task' ? node.short : node.name;
+      const name = node.name;
       return (
         '<li>' +
         action(
@@ -965,7 +900,7 @@ function kDetails() {
   inspector.scrollTop = 0;
 }
 function networkStart() {
-  if (!kState.custom) kState.mode = $('#kViewport').clientWidth < 605 || kNodes.size > 64 ? 'local' : 'global';
+  if (looseTasks.has(kState.id)) kState.loose = true;
   kObserver.observe($('#kViewport'));
   kDetails();
   drawNetwork(true);
@@ -973,7 +908,9 @@ function networkStart() {
 function graphSelect(id, focus = false) {
   if (!kNodes.has(id)) return;
   kState.id = id;
-  kState.page = 0;
+  if (looseTasks.has(id)) kState.loose = true;
+  kState.mode = kNear(id).length ? 'local' : 'global';
+  kState.zoom = 1;
   if (kNodes.get(id).kind === 'memory') state.mem = id;
   $('#kHits').hidden = true;
   $('#kSearch').value = '';
@@ -983,13 +920,14 @@ function graphSelect(id, focus = false) {
     { opacity: 0.25, transform: 'translateY(5px)' },
     { opacity: 1, transform: 'none' },
   ]);
-  if (focus) $('#kn-' + id).focus({ preventScroll: true });
+  if (focus) document.getElementById('kn-' + id).focus({ preventScroll: true });
   $('#announce').textContent = '选中 ' + sourceText(nameOf(id)) + '，有 ' + kNear(id).length + ' 条直接关联。';
 }
 function kSearch() {
   const input = $('#kSearch'),
     query = input.value.trim().toLowerCase(),
     hits = $('#kHits');
+  if (!query) { hits.hidden = true; return; }
   const nodes = Array.from(kNodes.values()).filter((n) =>
     sourceText(
       [
@@ -1000,6 +938,8 @@ function kSearch() {
         kTypes[n.kind],
         n.row.desc || '',
         n.row.kind || '',
+        n.row.path || '',
+        sources[n.id]?.[2] || '',
       ].join(' ')
     )
       .toLowerCase()
@@ -1022,283 +962,29 @@ function kSearch() {
   $('#announce').textContent = query ? '找到 ' + nodes.length + ' 个节点' : '';
 }
 
-function drawNetwork(reveal) {
-  const view = $('#kViewport'),
-    plane = $('#kPlane');
-  if (!view || view.clientWidth < 1) return;
-  const previous = reveal ? rememberNodes(plane) : null;
-  const id = kState.id;
-  if (!kState.custom) kState.mode = view.clientWidth < 605 || kNodes.size > 64 ? 'local' : 'global';
-  const local = kState.mode === 'local',
-    near = kNear(id),
-    peers = peersOf(id);
-  const { ids, edges, total } = graphPage(id, local, peers),
-    zoom = kState.zoom;
-  const width = view.clientWidth,
-    height = view.clientHeight;
-  const layout = dimensions(width, height, ids, local);
-  const w = Math.round(layout.width * zoom),
-    h = Math.round(layout.height * zoom);
-  const narrow = w < 480,
-    roomy = w > 1060;
-  plane.classList.toggle('movable', w > width || h > height);
-  plane.style.width = w + 'px';
-  plane.style.height = h + 'px';
-  const points = {};
-  let html = '<svg aria-hidden="true" id="kWires"></svg>';
-  for (const [i, key] of ids.entries()) {
-    const n = kNodes.get(key),
-      [x, y] = layout.points.get(key).map((v) => v * zoom);
-    const level = key === id ? 'chosen' : peers.includes(key) ? 'neighbor' : 'other';
-    const status = n.kind === 'record' ? sources[key][1] : stage(n.row);
-    const size = Math.round(
-      (key === id
-        ? narrow
-          ? 39
-          : roomy
-            ? 58
-            : 50
-        : n.kind === 'memory'
-          ? roomy
-            ? 44
-            : narrow
-              ? 31
-              : 36
-          : level === 'neighbor'
-            ? roomy
-              ? 36
-              : 30
-            : roomy
-              ? 28
-              : 24) * Math.min(1.25, Math.sqrt(zoom))
-    );
-    const label = level === 'other' && w < 820 && zoom === 1
-      ? clip(n.name, 8) : n.short;
-    const mark =
-      n.kind === 'memory'
-        ? n.row.note ? 'graph' : 'clock'
-        : n.kind === 'task'
-          ? status === '有进展'
-            ? 'pulse'
-            : done(n.row)
-              ? 'done'
-              : 'task'
-          : n.kind === 'need'
-            ? 'file'
-            : key.startsWith('ADR')
-              ? 'shield'
-              : 'proof';
-    points[key] = { x, y, r: size / 2 + (i === 0 ? 3 : 0) };
-    const attrs =
-      'id="kn-' +
-      key +
-      '" style="left:' +
-      x +
-      'px;top:' +
-      y +
-      'px;--diam:' +
-      size +
-      'px" data-level="' +
-      level +
-      '" data-kind="' +
-      n.kind +
-      '" data-status="' +
-      status +
-      '" aria-pressed="' +
-      (i === 0) +
-      '" title="' +
-      (n.kind === 'record' ? '' : labelOf(key) + ' · ') +
-      n.name +
-      '" aria-label="' +
-      kTypes[n.kind] +
-      ' ' +
-      labelOf(key) +
-      ' ' +
-      n.name +
-      '，' +
-      status +
-      '"';
-    html += action(
-      'pick:' + key,
-      '<span class="orb">' + icon(mark) + '</span><span class="kLabel">' + label + '</span>',
-      'kNode',
-      attrs
-    );
-  }
-  const wasFocused = document.activeElement?.id;
-  plane.innerHTML = html;
-  const collides = (x, y, a, b, items) =>
-    items.some((k) => Math.abs(x - k.x) < a + k.a + 2 && Math.abs(y - k.y) < b + k.b + 2);
-  const spots = Object.values(points).map((p) => ({ x: p.x, y: p.y, a: p.r + 1, b: p.r + 1 }));
-  for (const key of ids) {
-    const point = points[key],
-      label = $('#kn-' + key + ' .kLabel');
-    if (narrow && label.textContent.length > 7 && key !== id)
-      label.textContent = label.textContent.slice(0, 6) + '…';
-    let a = label.offsetWidth / 2,
-      b = label.offsetHeight / 2;
-    const gap = point.r + b + (key === id ? 9 : 5);
-    let x = Math.max(a + 6, Math.min(w - a - 6, point.x));
-    let y = point.y + gap;
-    if (y + b > h - 3 || collides(x, y, a, b, spots)) y = point.y - gap;
-    if (y - b < 2 || collides(x, y, a, b, spots)) {
-      if (key !== id && !peers.includes(key)) {
-        label.textContent = sourceText(clip(labelOf(key), 7));
-        a = label.offsetWidth / 2;
-      }
-      y = Math.max(b + 2, Math.min(h - b - 2, point.y + gap));
-    }
-    if (collides(x, y, a, b, spots)) {
-      const choices = [
-        [point.x, point.y - gap],
-        [point.x - point.r - a - 6, point.y],
-        [point.x + point.r + a + 6, point.y],
-        [point.x - a * 0.64, point.y + gap],
-        [point.x + a * 0.64, point.y + gap],
-        [point.x - a * 0.64, point.y - gap],
-        [point.x + a * 0.64, point.y - gap],
-      ];
-      for (const [xx, yy] of choices) {
-        if (xx - a >= 3 && xx + a < w - 3 && yy - b >= 3 && yy + b < h - 3 && !collides(xx, yy, a, b, spots)) {
-          x = xx;
-          y = yy;
-          break;
-        }
-      }
-    }
-    label.style.left = 22 + x - point.x - a + 'px';
-    label.style.top = 22 + y - point.y - b + 'px';
-    const n = kNodes.get(key);
-    label.parentElement.setAttribute(
-      'aria-label',
-      label.textContent +
-        '，' +
-        kTypes[n.kind] +
-        ' ' +
-        sourceText(labelOf(n.id)) +
-        '，' +
-        sourceText(n.name) +
-        '，' +
-        label.parentElement.dataset.status
-    );
-    spots.push({ x, y, a, b });
-  }
-  let lines = '',
-    tags = '';
-  const colors = ['var(--graph)', 'var(--past)', 'var(--faint)', 'var(--trace)'];
-  const defs = colors
-    .map(
-      (color, i) =>
-        '<marker id="kar' +
-        i +
-        '" markerWidth="7" markerHeight="7" refX="6.5" refY="3.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 7 3.5 0 7Z" fill="' +
-        color +
-        '"/></marker>'
-    )
-    .join('');
-  for (const edge of edges.slice().sort((a, b) => Number(near.includes(a)) - Number(near.includes(b)))) {
-    const { from, to } = edge,
-      focus = near.includes(edge);
-    const p = points[from],
-      q = points[to];
-    const d = Math.hypot(q.x - p.x, q.y - p.y) || 1,
-      ux = (q.x - p.x) / d,
-      uy = (q.y - p.y) / d;
-    const sx = p.x + ux * (p.r + 1),
-      sy = p.y + uy * (p.r + 1),
-      tx = q.x - ux * (q.r + 3),
-      ty = q.y - uy * (q.r + 3);
-    const bend = local && ids.length <= 9 ? 0 : curve(p, q, points, ux, uy, zoom, w, h);
-    const cx = (sx + tx) / 2 - uy * bend,
-      cy = (sy + ty) / 2 + ux * bend;
-    const ci = (focus ? 0 : 2) + (edge.style ? 1 : 0);
-    lines +=
-      '<path class="wire" marker-end="url(#kar' +
-      ci +
-      ')" stroke="' +
-      colors[ci] +
-      '" stroke-width="' +
-      (focus ? 1.9 : 1.2) +
-      '" opacity="' +
-      (focus ? 1 : 0.83) +
-      '" ' +
-      (edge.style ? 'stroke-dasharray="5 5"' : '') +
-      ' fill="none" d="M' +
-      sx +
-      ' ' +
-      sy +
-      ' Q' +
-      cx +
-      ' ' +
-      cy +
-      ' ' +
-      tx +
-      ' ' +
-      ty +
-      '"/>';
-    if (!focus) continue;
-    const text = edge.tag,
-      a = text.length * (w > 1090 ? 6.3 : 5.6) + 6,
-      b = 10;
-    for (const t of [0.5, 0.38, 0.66, 0.28, 0.75]) {
-      const u = 1 - t;
-      const x = u * u * sx + 2 * u * t * cx + t * t * tx,
-        y = u * u * sy + 2 * u * t * cy + t * t * ty;
-      if (x < a + 2 || x > w - a - 2 || y < b + 2 || y > h - b - 2 || collides(x, y, a, b, spots)) continue;
-      const tone = edge.style ? 'var(--doubt)' : 'var(--pine)',
-        bg = edge.style ? 'var(--gold)' : 'var(--mint)';
-      tags +=
-        '<g transform="translate(' +
-        x +
-        ' ' +
-        y +
-        ')"><rect x="-' +
-        a +
-        '" y="-10" width="' +
-        2 * a +
-        '" height="20" rx="5" fill="' +
-        bg +
-        '"/><text class="edgeTag" fill="' +
-        tone +
-        '">' +
-        text +
-        '</text></g>';
-      spots.push({ x, y, a, b });
-      break;
-    }
-  }
-  $('#kWires').innerHTML = '<defs>' + defs + '</defs>' + lines + tags;
-  document
-    .querySelectorAll('.netTools [data-do^="scope:"]')
-    .forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.do === 'scope:' + kState.mode)));
-  $('#netStats').textContent =
-    (ids.length === total ? ids.length : ids.length + ' / ' + total) + ' 个节点 · ' + edges.length + ' 条关联';
-  $('#kScale').textContent = Math.round(zoom * 100) + '%';
-  $('[data-do="zoom:out"]').disabled = zoom <= 1;
-  $('[data-do="zoom:in"]').disabled = zoom >= 2.5;
-  if (reveal || !plane.dataset.loaded) {
-    const p = points[id];
-    view.scrollLeft = Math.max(0, p.x - width / 2);
-    view.scrollTop = Math.max(0, p.y - height / 2);
-    plane.dataset.loaded = '1';
-  }
-  moveNodes(plane, previous);
-  if (wasFocused && wasFocused.startsWith('kn-'))
-    document.getElementById(wasFocused)?.focus({ preventScroll: true });
-}
 function kScope(mode) {
-  kState.page = 0;
-  kState.custom = true;
   kState.mode = mode;
   kState.zoom = 1;
   drawNetwork(true);
   $('#announce').textContent = (mode === 'global' ? '全局图，' : '只看直接关联，') + $('#netStats').textContent;
 }
-function kZoom(dir) {
-  kState.zoom = dir === 'reset' ? 1 : Math.max(1, Math.min(2.5, kState.zoom + (dir === 'in' ? 0.25 : -0.25)));
-  drawNetwork(true);
-  $('#announce').textContent = '图谱缩放至 ' + $('#kScale').textContent;
-}
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.id !== 'kViewport' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const key = { '+': 'in', '=': 'in', '-': 'out', '0': 'reset' }[e.key];
+  if (key) {
+    e.preventDefault();
+    kZoom(key);
+  }
+});
+
+document.addEventListener('wheel', (e) => {
+  if (!e.target.closest('#kViewport') || !(e.ctrlKey || e.metaKey) || !e.deltaY) return;
+  e.preventDefault();
+  const box = $('#kViewport').getBoundingClientRect();
+  kZoom(Math.exp(Math.max(-.3, Math.min(.3, -e.deltaY / 170))), e.clientX - box.left, e.clientY - box.top);
+}, { passive: false });
+
 let panning = null;
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.closest('.netLookup') && $('#kHits')) {
@@ -1392,8 +1078,14 @@ function related(ids, label) {
   return ids.length ? '<h4>' + label + '</h4>' + unique(ids).map(tile).join('') : '';
 }
 function memoryHelp() {
-  openDetail('记忆如何更新？',
-    '<h3>只留下能改变下次做法的内容</h3>' +
+  openDetail('如何阅读项目记忆',
+    '<h3>图谱里有哪些内容？</h3>' +
+    '<p>这份快照收录 ' + memory.length + ' 条记忆、' + needs.length + ' 项需求、' + tasks.length + ' 项任务和 ' +
+      Object.keys(sources).length + ' 份证据，共 ' + kNodes.size + ' 个节点。连线表示有记录的关系。相邻位置只帮助阅读。</p>' +
+    '<p>全局图按需求和引用聚拢节点，不分页。没有关联的历史任务默认收起，可从图下方展开，搜索也能直接定位。只有这类任务时全部显示。</p>' +
+    '<p>点选有关联的节点进入「只看关联」，切回「全局图」即可看全貌。拖动画布或滑动平移，按住 ⌘ 或 Ctrl 滚动缩放。聚焦画布后可用方向键、加减号和 0 还原。</p>' +
+    '<h4>想找一条规则？</h4><p>「脉络」逐条显示来源与使用记录。「列表」可以筛选和翻页。「变更记录」显示明确写下的变化或来源事件，文件修改时间只作参考。</p>' +
+    '<h3>记忆如何更新？</h3>' +
     '<p>目标笔记记录这次做了什么、结果如何。可以在以后复用的规则和经验才写入项目记忆。</p>' +
     '<h4>怎样判断一条记忆是否适用？</h4>' +
     '<p>从图谱查看来源和关联任务。Codex 对照最新需求、原始文件和实际结果，确认适用范围。旧资料仅供参考。</p>' +
@@ -1428,7 +1120,8 @@ function itemDetail(id) {
           )
           .join('');
     if (m.history.length)
-      html += '<h4>变更记录</h4>' + timeline(m.history.map(([date, label]) => ({ date, label, line: '' })));
+      html += '<h4>变更记录</h4>' + timeline(m.history.slice().sort((a, b) => b[0].localeCompare(a[0])).map(([date, label]) => ({ date, label, line: '' })));
+    if (m.note && m.date) html += '<p class="meta">文件最近修改于 ' + m.date + '</p>';
     html += action('show:' + id, icon('trace') + '查看记忆脉络', 'btn solid');
   } else if (t) {
     html += taskContext(t);
@@ -1581,10 +1274,6 @@ function render(moveFocus = false) {
     '</p>';
   if ($('#search')) $('#search').value = state.query;
   fillTable();
-  if ($('.board')) {
-    watcher.observe($('.board'));
-    wires();
-  }
   if ($('#kViewport')) networkStart();
   glide(beforeNav, activeNav);
   glide(beforeView, activeView);
@@ -1610,14 +1299,20 @@ function go(page, reset = true) {
     state.feature = '';
     state.filter = '全部';
     state.query = '';
+    state.memoryPage = 0;
     state.view = 'network';
   }
   state.page = page in pages && Object.hasOwn(pages, page) ? page : 'memory';
   if (location.hash !== '#' + state.page) history.pushState(null, '', '#' + state.page);
   render(true);
 }
+function alignMemoryPage() {
+  const selected = filteredRows('memory').findIndex(m => m.id === state.mem);
+  state.memoryPage = selected < 0 ? 0 : Math.floor(selected / state.memorySize);
+}
 function choose(id, focus) {
   state.mem = id;
+  alignMemoryPage();
   render();
   if (focus === 'node') {
     $('.focal').focus({ preventScroll: true });
@@ -1626,6 +1321,15 @@ function choose(id, focus) {
   $('#announce').textContent = '正在展示 ' + sourceText(nameOf(id));
 }
 document.addEventListener('change', (e) => {
+  if (e.target.id === 'memorySize') {
+    state.memorySize = Number(e.target.value);
+    remember('memorySize', String(state.memorySize));
+    state.memoryPage = 0;
+    if (state.view === 'map') alignMemoryPage();
+    fillTable();
+    $('#memorySize')?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.id === 'featureFilter') state.feature = e.target.value;
   else if (e.target.id === 'stageFilter') state.filter = e.target.value;
   else return;
@@ -1634,6 +1338,7 @@ document.addEventListener('change', (e) => {
 document.addEventListener('input', (e) => {
   if (e.target.id === 'search') {
     state.query = e.target.value;
+    state.memoryPage = 0;
     fillTable();
   }
 });
@@ -1648,7 +1353,6 @@ document.addEventListener('click', (e) => {
   const control = e.target.closest('[data-do]') || e.target.closest('[data-open]');
   if (!control) return;
   const [type, value] = (control.dataset.do || control.dataset.open).split(':');
-  const index = memory.findIndex((m) => m.id === state.mem);
   switch (type) {
     case 'memoryHelp':
       detailPath = [];
@@ -1703,11 +1407,12 @@ document.addEventListener('click', (e) => {
       state.view = 'map';
       state.filter = '全部';
       state.query = '';
+      alignMemoryPage();
       go('memory', false);
       break;
     case 'locate':
       rememberOrigin();
-      kState.page = 0;
+      kState.mode = kNear(value).length ? 'local' : 'global';
       kState.id = value;
       if (kNodes.get(value).kind === 'memory') state.mem = value;
       kState.zoom = 1;
@@ -1716,9 +1421,14 @@ document.addEventListener('click', (e) => {
     case 'pick':
       graphSelect(value, true);
       break;
-    case 'slice':
-      kState.page += value === 'next' ? 1 : -1;
-      drawNetwork(true);
+    case 'loose':
+      kState.loose = !kState.loose;
+      if (!kState.loose && looseTasks.has(kState.id)) {
+        kState.id = activeGraphNode;
+        if (by(memory, kState.id)) state.mem = kState.id;
+        kDetails();
+      }
+      kScope('global');
       break;
     case 'scope':
       kScope(value);
@@ -1730,10 +1440,21 @@ document.addEventListener('click', (e) => {
       choose(value, 'node');
       break;
     case 'next':
-    case 'prev':
-      choose(memory[(index + (type === 'next' ? 1 : -1) + memory.length) % memory.length].id, type);
+    case 'prev': {
+      const rows = filteredRows('memory'), i = rows.findIndex(m => m.id === state.mem);
+      if (rows.length) choose(rows[(i + (type === 'next' ? 1 : -1) + rows.length) % rows.length].id, type);
       break;
+    }
+    case 'memoryPage': {
+      state.memoryPage = value === 'next' ? state.memoryPage + 1 : value === 'prev' ? state.memoryPage - 1 : Number(value);
+      fillTable();
+      const title = $('#memoryIndex h2');
+      title.focus({ preventScroll: true });
+      $('#memoryIndex').scrollIntoView({ block: 'start' });
+      break;
+    }
     case 'filter':
+      state.memoryPage = 0;
       state.filter = value;
       document
         .querySelectorAll('.filters button')
@@ -1741,6 +1462,7 @@ document.addEventListener('click', (e) => {
       fillTable();
       break;
     case 'clear':
+      state.memoryPage = 0;
       state.feature = '';
       state.query = '';
       state.filter = '全部';
@@ -1761,10 +1483,11 @@ document.addEventListener('click', (e) => {
       break;
     case 'view':
       if (value === 'network' && state.view === 'map') kState.id = state.mem;
-      kState.page = 0;
       state.view = value;
       state.query = '';
       state.filter = '全部';
+      state.memoryPage = 0;
+      if (value === 'map') alignMemoryPage();
       render();
       $('.switch [aria-pressed=true]').focus();
       break;

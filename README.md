@@ -66,6 +66,8 @@ python3 -B scripts/loop.py board --root "/path/to/project" --view memory
 
 Return the printed absolute file link. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](Usage.md#看板).
 
+The [memory views](Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. Regenerate the snapshot with `$loop-board` after updating the skill.
+
 ## Upgrading from 1.x or a preview
 
 Keep the originals. Recognized older requirements, tasks, Features and ADRs are available as historical references. Ask Codex to organize unfinished outcomes and supported decisions as Markdown. The old workflow no longer runs. An earlier preview’s JSON is available to the Agent as original material. It does not become an instruction queue. Existing commitments and explicit project rules still matter.

@@ -38,6 +38,7 @@ python3 -B -m unittest discover -s tests -p 'test_*.py'
 bash -c 'for f in tests/*.sh; do [ ! -f "$f" ] || bash "$f" || exit 1; done'
 find . -name '*.sh' -type f -exec bash -n {} \;
 node --check templates/dashboard/dashboard.js
+node --check templates/dashboard/graph.js
 node --check templates/dashboard/work.js
 sample=$(mktemp -d)
 cp -R examples/notebook/.agent-loop "$sample/"

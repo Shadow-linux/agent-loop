@@ -41,3 +41,5 @@ python3 -B "$LOOP" board --root "$PROJECT" --if-present
 ```
 
 The bundled offline page reads goals, tasks, local links and history. Use `overview`, `needs`, `tasks`, `memory` or `tidy`. Include the exact returned absolute file path in your reply. Refresh an existing page after relevant edits with `--if-present`. Report a failed refresh separately, without replaying the work. Keep snapshots private. The page is for people and does not instruct Codex. Never write scripts or markup from record contents into the template.
+
+For a memory lookup, the [continuous graph](../Usage.md#读懂项目记忆) groups existing links around requirements and memories. Search includes collapsed tasks. Proximity alone is not evidence. The trace follows a single memory, the list pages through filtered results, and the timeline separates explicit changes from file timestamps.

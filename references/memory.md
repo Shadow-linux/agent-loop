@@ -17,3 +17,5 @@ Example `memory/order.md`
 ```
 
 In a goal, link back from the specific task that used the conclusion. The built-in graph draws those links. A link is optional. Use simple relative paths or URL-encode spaces. The dashboard does not follow links to read arbitrary files.
+
+For dated changes, the dashboard can display lines like `- 2026-12-10 修正：同号但内容不同的记录保留原件。` under `## 变更记录` or `## History`. Use the actual date and reason when known. This is optional display formatting. Never infer a change of policy from a file timestamp.

@@ -23,7 +23,7 @@ def render(data: dict) -> str:
 
     shell = bundle("index.html")
     style = bundle("dashboard.css", "work.css")
-    script = bundle("work.js", "dashboard.js")
+    script = bundle("work.js", "graph.js", "dashboard.js")
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
     payload = payload.translate(str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"}))

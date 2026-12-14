@@ -132,6 +132,39 @@ class BoardTests(ProjectTest):
         self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已验证。"])
         self.assertEqual(data["memory"][0]["uses"], [])
 
+    def test_memory_timeline_only_reports_explicit_safe_dated_changes(self):
+        source = self.note("memory/time.md", """# 门店日期
+按门店时区分组。
+2025-01-02 发货
+
+## 变更记录
+- 2026-01-03 形成：按[日报](../goals/report.md)核对。
+- 2026-02-30 不存在
+- 2026-02-03 修正：以收银时间为准。
+- 2026-02-05 密钥：HIDDEN
+- 2026-04-04 python3 HIDDEN_FILE.py
+- 2026-04-05：`git show HIDDEN_COMMIT`
+```text
+2026-03-01 失效：示例
+```
+## 使用范围
+仅限直营门店。
+""")
+        original = source.read_bytes()
+        self.note("memory/old.md", "# 旧说明\n2026-01-01 交付订单\n## History\n没有可确认的日期")
+        self.note("goals/report.md", "# 日报")
+        page, data = self.board()
+        new = next(m for m in data["memory"] if m["ref"] == "time")
+        old = next(m for m in data["memory"] if m["ref"] == "old")
+        self.assertEqual(new["history"], [["2026-01-03", "形成：按日报核对。"], ["2026-02-03", "修正：以收银时间为准。"]])
+        self.assertEqual(new["origin"], [data["needs"][0]["id"]])
+        self.assertIn("仅限直营门店", new["desc"])
+        self.assertNotIn("修正：", new["desc"])
+        self.assertTrue(old["date"])
+        self.assertEqual(old["history"], [])
+        self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
+        self.assertEqual(source.read_bytes(), original)
+
     def test_reference_style_link_belongs_to_the_task_using_it(self):
         self.note("goals/a.md", "# 筛选\n## 查询\n使用[原顺序][order]。\n## 重置\n独立。\n\n"
                   "[order]: ../memory/sort.md\n[unused]: ../memory/unused.md")
