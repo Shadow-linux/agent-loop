@@ -2,7 +2,7 @@
 
 **Current version:** 2.0.0
 
-Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A short task can finish without any setup or record.
+Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A short task needs no manual setup or task log.
 
 > “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
 
@@ -12,19 +12,38 @@ A later session can pick up [plain Markdown notes](references/work.md). Codex co
 
 ## Install for Codex
 
-Use the version branch to select 2.0 explicitly. The default installation channel follows `main` and can lag a version branch until the formal release. Back up any local edits. Keep one discoverable installation of `agent-loop`. Check both `~/.agents/skills` and `~/.codex/skills` for a duplicate or a symbolic link before upgrading. Never delete the source of a link.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. Select the [2.0 branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.0) explicitly while the default channel follows `main`.
+
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.0. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+
+For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
 ```sh
-npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 --global --skill agent-loop --agent codex --yes
+(
+  for base in "$HOME/.agents/skills" "$HOME/.codex/skills" "${CODEX_HOME:-$HOME/.codex}/skills"; do
+    if [ -e "$base/agent-loop" ] || [ -L "$base/agent-loop" ]; then
+      printf 'Agent Loop already exists at %s. Check this copy before upgrading.\n' "$base/agent-loop" >&2
+      exit 1
+    fi
+  done
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 --global --skill agent-loop --agent codex --yes &&
+  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
+)
 ```
 
-The main skill is enough. For four optional shortcuts, use the actual installed path. Installing shortcuts does not edit your project's instructions.
+**Upgrading an existing installation?** First check `~/.agents/skills`, `~/.codex/skills`, custom `$CODEX_HOME/skills` and project skills. Keep a private backup of the original before replacing it. Do not install a second discoverable copy, overwrite unreviewed edits or delete a link target. A manually copied 1.x skill may be invisible to `skills update`. A successful package command alone does not prove which version Codex loads.
+
+Open a fresh Codex session **in the target project**. Try `$agent-loop Set up this project and show my commands` or give it a delivery goal. Codex automatically creates or refreshes the [project guide](references/project-guidance.md#startup) when needed. It keeps local rules, backs up an existing file before changing it and reports the result. Check-only requests stay read-only. Installing the package alone does not edit projects.
+
+### Optional shortcuts
+
+The main skill handles all four actions in plain language. Ask `$agent-loop Install the four optional shortcuts` or run the helper without `--check` from the selected installation.
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
 ```
 
-Open a fresh Codex session. Use `$agent-loop` or ask in plain language. For persistent project guidance, ask Codex to preview and integrate the [short bootstrap](templates/root-AGENTS.md) into the effective project instructions while preserving local rules. Check for overrides. A skill installation alone does not add startup guidance. Installing or moving the skill requires refreshing shortcuts that refer to its location.
+Run the helper from the target project. It checks conventional skill headers in common personal locations and the project's `.agents/skills` and `.codex/skills` directories from the current folder up to the Git root. It resolves linked skill roots. Inside each root it checks direct linked entries without walking linked subtrees. It preserves custom or conflicting entries and reports the paths. Reopen Codex and type `$` to verify discovery. Re-run the helper after an upgrade or move to refresh shortcuts you opted into.
 
 | Shortcut | What Codex does |
 |---|---|

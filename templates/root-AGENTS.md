@@ -4,12 +4,14 @@
 ## Role
 
 Agent Loop helps Codex deliver work in this project. Use the installed `$agent-loop` skill for delivery and recovery when available. Follow local instructions and the user's current request. Choose the method yourself. Inspect actual files, constraints and relevant project memory. Plan, implement, verify, repair, review and hand over the result within scope. A question, plan or status check stays read-only.
+
+On project setup or authorized delivery, use the selected skill's `references/project-guidance.md` to refresh this guide automatically if stale. Keep a recovery copy before editing and preserve local rules, including those inside older sections. Explain the commands on setup or change. Skip this for read-only work or when the request excludes it. Do not install global skills or migrate records as a side effect.
 <!-- agent-loop:managed-end section:bootstrap -->
 
 <!-- agent-loop:managed-start section:workflow-stage-map source:agent-loop-skill block-version:2.0.0-20261214 -->
 ## Working here
 
-- A clear goal can start immediately. Small tasks need no setup. Split only useful outcomes. Continue independent work when one part is waiting.
+- A clear goal can start immediately. Small tasks need no manual setup or task log. Split only useful outcomes. Continue independent work when one part is waiting.
 - Resume by comparing outputs, user decisions and current checks. Notes may be wrong. Repair them within scope. Verify uncertain side effects before retrying. A missing helper or label does not stop ordinary work.
 - Keep useful progress in `goals/` and reusable decisions with their sources in `memory/` under the existing `.agent-loop/` or `agent-loop/` root. Preserve originals. Consult the skill's `references/work.md` and `references/memory.md` as needed. An optional reviewer can help reconcile discrepancies.
 - Review the actual deliverable against the request, resolve drift, recheck affected behavior and provide evidence before claiming completion. Ask only about unresolved choices or missing permission.

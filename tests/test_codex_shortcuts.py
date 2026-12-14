@@ -23,14 +23,127 @@ class CodexShortcutTests(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
                         CODEX_HOME=str(self.home / ".codex"), PYTHONUTF8="1")
 
-    def install(self, *, default=False, source=ROOT, success=True):
+    def invoke(self, *, default=False, source=ROOT, success=True, check=False, cwd=None):
         command = [sys.executable, "-B", str(source / "scripts/install_codex_skills.py")]
         if not default:
             command.extend(["--dest", str(self.dest)])
-        result = subprocess.run(command, cwd=self.home, env=self.env, encoding="utf-8",
+        if check:
+            command.append("--check")
+        result = subprocess.run(command, cwd=cwd or self.home, env=self.env, encoding="utf-8",
                                 capture_output=True, timeout=15)
         self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
-        return result.stderr
+        return result
+
+    def install(self, **options):
+        return self.invoke(**options).stderr
+
+    def test_preview_and_install_describe_real_commands_without_editing_project(self):
+        original = self.home / "AGENTS.md"
+        original.write_bytes(b"team rules\r\n")
+        before = self.invoke(check=True).stdout
+        self.assertFalse(self.dest.exists())
+        self.assertIn("4", before)
+        self.assertIn("install_codex_skills.py", before)
+        after = self.invoke().stdout
+        current = self.invoke(check=True).stdout
+        self.assertNotEqual(before, current)
+        for name in ("agent-loop", *("loop-" + mode for mode in MODES)):
+            self.assertIn("$" + name, after)
+            self.assertIn("$" + name, current)
+        self.assertIn("AGENTS.md", after)
+        self.assertEqual(original.read_bytes(), b"team rules\r\n")
+        self.assertFalse((self.home / ".agent-loop").exists())
+
+    def test_parallel_skill_homes_report_both_paths_before_any_install(self):
+        self.env["CODEX_HOME"] = str(self.home / "alternate-codex")
+        roots = [self.home / ".agents/skills", self.home / "alternate-codex/skills"]
+        for folder in roots:
+            path = folder / "agent-loop/SKILL.md"
+            path.parent.mkdir(parents=True)
+            path.write_text("local", encoding="utf-8")
+        for preview in (True, False):
+            result = self.invoke(default=True, check=preview, success=False)
+            for folder in roots:
+                self.assertIn(str(folder), result.stderr)
+                self.assertEqual(list(folder.iterdir()), [folder / "agent-loop"])
+                self.assertEqual((folder / "agent-loop/SKILL.md").read_bytes(), b"local")
+
+    def test_a_second_shortcut_in_the_old_home_is_not_shadowed(self):
+        own = self.home / ".codex/skills/loop-tidy/SKILL.md"
+        own.parent.mkdir(parents=True)
+        own.write_bytes(b"custom shortcut")
+        self.assertIn("loop-tidy", self.install(default=True, success=False))
+        self.assertEqual(own.read_bytes(), b"custom shortcut")
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_renamed_or_nested_project_skills_are_not_shadowed_from_a_subdirectory(self):
+        project = self.home / "team"
+        cwd = project / "src"
+        cwd.mkdir(parents=True)
+        (project / ".git").write_text("gitdir: ignored", encoding="utf-8")
+        for base, subpath, name in (
+            (project, "alias", "agent-loop"),
+            (project, "tools/loop-check", "loop-check"),
+            (cwd, "other", "loop-board"),
+            (self.home, "team-tools/audit", "loop-tidy"),
+        ):
+            with self.subTest(name=name):
+                path = base / ".agents/skills" / subpath / "SKILL.md"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                content = f'---\nname: "{name}"\ndescription: Local example\n---\n'
+                path.write_text(content, encoding="utf-8")
+                for preview in (True, False):
+                    self.assertIn(str(path.parent), self.install(cwd=cwd, check=preview, success=False))
+                    self.assertFalse(self.dest.exists())
+                self.assertEqual(path.read_text(encoding="utf-8"), content)
+                path.unlink()
+        unrelated = project / ".agents/skills/alias/SKILL.md"
+        unrelated.write_text("---\nname: other\n---\nname: loop-check\n", encoding="utf-8")
+        self.install(cwd=cwd, check=True)
+        self.assertFalse(self.dest.exists())
+
+    def test_indirect_link_in_destination_is_refused_before_directories_are_created(self):
+        other = self.home / "other"
+        other.mkdir()
+        link = self.home / "linked"
+        try:
+            link.symlink_to(other, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        self.dest = link / "subdir/skills"
+        for preview in (True, False):
+            self.install(check=preview, success=False)
+        self.assertEqual(list(other.iterdir()), [])
+
+    def test_nested_metadata_does_not_hide_or_impersonate_the_skill_name(self):
+        skill = self.home / ".agents/skills/team/SKILL.md"
+        skill.parent.mkdir(parents=True)
+        for alias, name, safe in (("team", "loop-check", False), ("loop-check", "team", True)):
+            with self.subTest(name=name):
+                skill.write_text(f"---\nmetadata:\n  name: {alias}\nname: {name}\ndescription: Local\n---\n",
+                                 encoding="utf-8")
+                self.install(check=True, success=safe)
+                self.assertFalse(self.dest.exists())
+
+    def test_project_codex_home_and_linked_skill_aliases_preserve_originals(self):
+        root = self.home / "project"
+        folder = root / ".codex/skills/private"
+        folder.mkdir(parents=True)
+        skill = folder / "SKILL.md"
+        skill.write_bytes(b'---\n"name": "loop-board"\ndescription: team board\n---\n')
+        self.assertIn(str(folder), self.install(cwd=root, success=False))
+        alias = folder.parent / "my-commands"
+        saved = self.home / "modules"
+        folder.rename(saved)
+        try:
+            alias.symlink_to(saved, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("symlinks unavailable")
+        for preview in (True, False):
+            self.assertIn(str(alias), self.install(cwd=root, check=preview, success=False))
+            self.assertFalse(self.dest.exists())
+        self.assertTrue(alias.is_symlink())
+        self.assertEqual(list(saved.iterdir()), [saved / "SKILL.md"])
 
     def test_only_the_controller_is_discoverable_before_opt_in(self):
         for folder in ("templates", "codex", "examples"):
@@ -38,13 +151,24 @@ class CodexShortcutTests(unittest.TestCase):
         for mode in MODES:
             self.assertTrue((ROOT / ("codex/loop-" + mode) / "SKILL.template.md").is_file())
 
-    def test_default_install_routes_each_shortcut_to_its_own_checkout(self):
+    def test_checkout_must_not_silently_mix_with_an_existing_install(self):
         directory = self.home / ".agents/skills"
         stale = directory / "agent-loop/SKILL.md"
         stale.parent.mkdir(parents=True)
         stale.write_bytes(b"older controller")
-        self.install(default=True)
+        self.assertIn(str(stale.parent), self.install(default=True, success=False))
         self.assertEqual(stale.read_bytes(), b"older controller")
+        self.assertEqual(list(directory.iterdir()), [stale.parent])
+
+    def test_default_install_routes_each_shortcut_to_its_own_checkout(self):
+        directory = self.home / ".agents/skills"
+        source = directory / "agent-loop"
+        for folder in ("codex", "references", "scripts", "templates"):
+            shutil.copytree(ROOT / folder, source / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copyfile(ROOT / "SKILL.md", source / "SKILL.md")
+        result = self.invoke(default=True, source=source)
+        self.assertIn("$agent-loop", result.stdout)
+        self.assertEqual((source / "SKILL.md").read_bytes(), (ROOT / "SKILL.md").read_bytes())
         self.assertEqual({p.name for p in directory.iterdir()},
                          {"agent-loop", *("loop-" + mode for mode in MODES)})
         for mode in MODES:
@@ -57,10 +181,10 @@ class CodexShortcutTests(unittest.TestCase):
                 self.assertFalse(any(unicodedata.category(c) == "Cf" for c in body + ui))
                 self.assertNotIn("../../", body)
                 for relative in ("SKILL.md", "references/runtime.md", "references/design.md"):
-                    self.assertIn((ROOT / relative).as_posix(), body)
-                    self.assertTrue((ROOT / relative).is_file())
+                    self.assertIn((source / relative).as_posix(), body)
+                    self.assertTrue((source / relative).is_file())
                 if mode == "board":
-                    self.assertIn((ROOT / "scripts/loop.py").as_posix(), body)
+                    self.assertIn((source / "scripts/loop.py").as_posix(), body)
 
     def test_repeat_is_a_noop_and_relocation_updates_only_managed_files(self):
         self.install()
@@ -113,6 +237,7 @@ class CodexShortcutTests(unittest.TestCase):
         self.install()
         page = self.dest / "loop-check/agents/openai.yaml"
         page.write_bytes(b"my edits")
+        self.assertIn("loop-check", self.install(check=True, success=False))
         self.assertIn("loop-check", self.install(success=False))
         self.assertEqual(page.read_bytes(), b"my edits")
 

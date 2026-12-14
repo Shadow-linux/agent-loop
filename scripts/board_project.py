@@ -12,7 +12,7 @@ from board_inventory import record_id
 from board_text import note_content, note_line, visible_markdown
 from checker_support import discover_memory_root_authority
 from legacy import add_history
-from markdown_links import markdown_targets
+from markdown_links import markdown_targets, split_definitions
 
 
 def notes(folder, warnings):
@@ -37,7 +37,7 @@ def notes(folder, warnings):
                     or info.st_size > 8 * 1024 * 1024 or path.resolve(strict=True) != path):
                 warnings.append(f"未展示链接、特殊文件或过大的记录 {key}。")
                 continue
-            text = visible_markdown(path.read_text(encoding="utf-8-sig"))
+            text = visible_markdown(path.read_text(encoding="utf-8-sig"), skip_indented_examples=True)
             yield key, text, info.st_mtime
         except (OSError, UnicodeError, RuntimeError):
             warnings.append(f"无法读取 {key}，请核对原件。")
@@ -86,12 +86,12 @@ def _goal(model, base, text):
         yield task, section
 
 
-def _link_notes(model, rows):
+def _link_notes(model, rows, definitions):
     targets = {row["path"]: row for row, _ in rows if "req" not in row}
     for row, text in rows:
         path = row["path"]
         text = re.sub(r"(`+)[^`\n]*\1", "", text)
-        links = {text[i:j].strip("<>") for i, j in markdown_targets(text)}
+        links = {link.strip("<>") for link in markdown_targets(text, definitions[path])}
         for link in sorted(links):
             raw = unquote(link.partition("#")[0].partition("?")[0])
             if not raw or raw.startswith("/") or ":" in raw or "\\" in raw:
@@ -126,9 +126,11 @@ def build_project(root: Path):
         return model
     folder = source.resolved
     rows = []
+    definitions = {}
     for group in ("goals", "memory"):
         files = notes(folder / group, model["warnings"])
         for path, text, stamp in sorted(files, key=lambda x: -x[2]):
+            text, definitions[path] = split_definitions(text)
             title = re.search(r"(?m)^#[ \t]+(.+)$", text)
             ref = Path(path).stem
             day = date.fromtimestamp(stamp).isoformat()
@@ -143,7 +145,7 @@ def build_project(root: Path):
                             history=[[day, "文件最近修改"]], origin=[], uses=[])
                 model["memory"].append(note)
                 rows.append((note, text))
-    _link_notes(model, rows)
+    _link_notes(model, rows, definitions)
     for row, _ in rows:
         line = row.get("next") or row.get("proof") or row.get("handoff", {}).get("summary")
         if line:

@@ -18,19 +18,54 @@
 
 ## 安装和项目引导
 
-先检查 `~/.codex/skills/agent-loop` 和 `~/.agents/skills/agent-loop`，确认目录还是软链接。升级前备份自定义内容，将重复的独立旧副本移出技能发现目录，保留链接指向的源仓库。只要一份主技能。下面的命令指定版本分支。默认安装通道取决于 `main` 指向的版本。
+### 交给 Codex 安装或升级
+
+在目标项目的 Codex 对话里发送下面这段话。首次安装时还没有 `$agent-loop`，可以直接使用自然语言。
+
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 为 Codex 安装或升级 Agent Loop 2.0 和四个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
+
+只需要主技能时，删掉“四个快捷入口”的要求。若已经安装 2.0，直接新开会话输入下面这句。
+
+> $agent-loop 接入或更新当前项目，保留团队约定，告诉我能用哪些命令。
+
+Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或继续已接入的项目时检查引导。有缺失或过期就直接处理，完成后继续原任务。无需另跑初始化命令。仅下载、问答、预览、只读检查、查看看板和只整理笔记都不会改启动文件。可以明确要求跳过。
+
+### 自己在终端安装
+
+**已有旧版先检查。** 核对 `~/.agents/skills/`、`~/.codex/skills/`、自定义的 `$CODEX_HOME/skills/` 和项目内的同名技能。检查 `agent-loop/SKILL.md` 的实际版本和链接指向。手工复制的旧版可能没有更新记录。`skills update` 提示找不到或已是最新时，也要检查加载的来源。
+
+只保留一份可发现的主技能。先把原件和自定义内容备份到技能目录之外。不要用强制安装覆盖有本地改动的副本，不要删除软链接指向的源目录。遇到同名冲突，先核实要保留的副本，再处理旧入口。下方命令只适用于已确认没有旧副本、同名链接或未保存定制的新装环境。默认通道跟随 `main`，此处明确选择 2.0 分支。
 
 ```sh
-npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 --global --skill agent-loop --agent codex --yes
+(
+  for base in "$HOME/.agents/skills" "$HOME/.codex/skills" "${CODEX_HOME:-$HOME/.codex}/skills"; do
+    if [ -e "$base/agent-loop" ] || [ -L "$base/agent-loop" ]; then
+      printf '发现已有的 Agent Loop 目录或链接 %s，请先核对旧版再升级。\n' "$base/agent-loop" >&2
+      exit 1
+    fi
+  done
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 --global --skill agent-loop --agent codex --yes &&
+  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
+)
 ```
 
-想加四个快捷入口，再执行下面这条命令。若个人安装位置不同，替换为实际路径。安装器会保留用户自己改过的同名技能。位置变化或升级后再运行一次。
+示例在常用位置遇到已有目录或软链接会先停下。全新安装后，`--check` 只读列出四个快捷入口的用途、文件情况和接入提示。通用下载工具本身不会运行这个检查。示例采用 macOS 或 Linux 的默认路径，实际位置不同请使用对应副本。没有 Python 也能只装主技能，在新会话里直接用 `$agent-loop`。安装器和看板需要 Python 3.10 或更高版本。
+
+需要四个快捷入口时，可以对 Codex 说 `$agent-loop 帮我安装四个快捷入口`，也可以运行以下命令。
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
 ```
 
-新开会话，检查主技能和每个选装入口都只出现一次。让 Codex 先预览安装项目引导的差异，保留已有规则。确认后只调整对应片段。普通目录使用[基础引导](templates/root-AGENTS.md)，已有历史项目使用[兼容引导](templates/managed-root-AGENTS.md)。检查同层 `AGENTS.override.md`、子目录规则和指令长度，确保新会话实际读到。安装技能不会替项目自动写入这些文件。普通对话能否自动选中技能取决于当前会话。需要明确指定时输入 `$agent-loop`。
+请从目标项目中运行检查和安装，使用已确认的主技能绝对路径。安装器只读检查常用的个人目录、当前目录至 Git 根之间的 `.agents/skills`、`.codex/skills` 和自定义目标目录。检查时会解析技能根目录的链接。根目录内的链接只检查直接入口，不递归进入链接子目录。遇到同名冲突或托管文件已被修改，保留原件并列出位置。安装时只写指定的快捷入口目录。
+
+文件检查不能代替新会话里的实际结果。安装或更新后新开会话，输入 `$` 检查主入口和选装入口各出现一次。升级或移动主技能后，已选装的快捷入口也要从新位置刷新。
+
+### 接入后会发生什么
+
+- 新项目采用[基础引导](templates/root-AGENTS.md)，已有历史的项目采用[兼容引导](templates/managed-root-AGENTS.md)。由 Codex 自己维护项目根目录实际生效的 `AGENTS.md`。若同层已有生效的 `AGENTS.override.md`，以它为准。不会同时改两份，也不会改全局引导。
+- 首次创建或升级时，Codex 保留团队的构建命令、审批要求和其他约定，包括旧托管区中的定制。改动已有文件前保留可恢复原件，完成后告知路径、版本和命令。内容一致就不写入。若存在真实冲突，只说明需要解决的部分。
+- 新开会话，核对[引导加载顺序](https://developers.openai.com/codex/guides/agents-md/)、子目录约定和实际加载的版本。接入不启动历史任务，不授予发布权限，旧记录按需另行[迁移](#旧项目迁移)。
 
 ## 做到哪里算完成
 

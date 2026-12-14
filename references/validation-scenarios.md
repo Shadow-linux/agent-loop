@@ -5,6 +5,11 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Situation | Appropriate response |
 |---|---|
 | “How would you do this?” | Answer the question. Do not start a goal or write records. |
+| First `$agent-loop` delivery in a selected project | Create the missing guide, deliver the requested result, mention available commands once. Do not install shortcuts implicitly. |
+| Same-day upgrade with old managed content and custom release rules inside it | Compare the actual template, save a recovery copy, replace obsolete content and retain the local rules. Repeat without writing or creating another backup. |
+| A nonempty `AGENTS.override.md` wins at the project root | Refresh only the effective guide. Preserve the shadowed file. Check what a fresh session receives from the working directory. |
+| User asks for a preview, `$loop-check`, or edits to only a named file | Respect the limit even if the startup guide is stale. |
+| Two installed copies or a custom shortcut share a name | Report the paths. Do not overwrite, mix, remove or claim the entries are ready. Continue independent work. |
 | A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
 | A task has no ID or the board disagrees with the files | Inspect the actual work. During authorized delivery, repair the note once facts are known. |
 | The notes claim both exports passed, yet one lacks sound | Keep the correct export. Repair the failed one, check its picture and audio and correct the evidence. |

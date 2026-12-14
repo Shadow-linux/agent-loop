@@ -123,6 +123,24 @@ class BoardTests(ProjectTest):
         self.assertEqual({n["ref"]: n["uses"] for n in data["memory"]},
                          {"fake": [], "rule": [data["tasks"][0]["id"]]})
 
+    def test_indented_examples_are_neither_work_nor_links(self):
+        self.note("goals/readme.md", "# 使用说明\n\n    已交付：仅示例\n\n## 操作\n\n"
+                  "\t已核验：示例\n    [示范](../memory/example.md)\n\n## 实际\n已核验：已验证。")
+        self.note("memory/example.md", "# 示例规则")
+        _, data = self.board()
+        self.assertFalse(data["needs"][0]["handoff"]["summary"])
+        self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已验证。"])
+        self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_reference_style_link_belongs_to_the_task_using_it(self):
+        self.note("goals/a.md", "# 筛选\n## 查询\n使用[原顺序][order]。\n## 重置\n独立。\n\n"
+                  "[order]: ../memory/sort.md\n[unused]: ../memory/unused.md")
+        self.note("memory/sort.md", "# 顺序")
+        self.note("memory/unused.md", "# 未引用")
+        _, data = self.board()
+        self.assertEqual({n["ref"]: n["uses"] for n in data["memory"]},
+                         {"sort": [data["tasks"][0]["id"]], "unused": []})
+
     def test_private_next_step_is_not_lost_or_disclosed(self):
         for marker in ("", "- ", "1. ", "2) "):
             with self.subTest(marker=marker):
@@ -160,6 +178,8 @@ class BoardTests(ProjectTest):
         self.note("goals/test.md", "# Goal\n")
         page, _ = self.board()
         self.assertEqual(page.parent, self.root / ".git/agent-loop")
+        if os.name == "posix":
+            self.assertEqual(page.stat().st_mode & 0o077, 0)
         page.write_bytes(b"personal HTML")
         self.cli("board", success=False)
         self.assertEqual(page.read_bytes(), b"personal HTML")

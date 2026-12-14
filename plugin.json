@@ -29,6 +29,7 @@
       "Write"
     ],
     "defaultPrompt": [
+      "用 $agent-loop 接入或更新当前项目，保留团队约定，告诉我能用哪些命令。",
       "Continue my current goal through verification and local handoff within the existing scope.",
       "Check progress, evidence and decisions without making any changes."
     ],

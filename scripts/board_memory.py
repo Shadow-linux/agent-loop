@@ -239,7 +239,7 @@ def _citations(value):
                 cursor = label.end()
                 continue
             opening = LINK_OPEN_RE.match(line, cursor)
-            if opening and opening["inline"]:
+            if opening:
                 end = destination_end(line, opening)
                 close = _LINK_END.match(line, end)
                 if not close:

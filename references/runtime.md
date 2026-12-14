@@ -10,6 +10,8 @@ Read the user's current instruction and the project's actual rules. Use the smal
 
 ## Act and adapt
 
+At project setup or the start of an authorized Agent Loop delivery, handle [startup guidance](project-guidance.md#startup) yourself, including stale 1.x instructions. If already current, go straight to the goal. A setup request alone ends with the new usage tips. A setup issue need not stop independent work.
+
 Do the work. Keep a simple mental plan or use short [notes](work.md) when continuity matters. Choose tasks by outcome, not ritual. Combine, split, reorder and retire obsolete implementation steps as facts change. Preserve the user's original requirements. A new acceptance condition comes from the user or applicable project rules.
 
 - For code, reproduce the problem or inspect a baseline where useful. Use representative inputs, focused tests, a build or an actual interaction as appropriate. For prose, review the result and links. For media, preserve sources, render a separate file, inspect duration and streams and review relevant frames, sound and transitions. Disclose checks you could not perform.

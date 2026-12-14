@@ -41,15 +41,20 @@ def note_line(line):
     return text[:480]
 
 
-def visible_markdown(text):
+def visible_markdown(text, *, skip_indented_examples=False):
     """Skip commented text and fenced examples when extracting note summaries."""
     shown, fence = [], None
+    block_start = True
     for line in text.splitlines():
         if fence:
             if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*", line):
                 fence = None
+                block_start = True
         elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
             fence = match[1]
+        elif skip_indented_examples and block_start and re.match(r" {4}| {0,3}\t", line):
+            continue
         else:
             shown.append(line)
+            block_start = not line.strip() or line.startswith("#")
     return re.sub(r"<!--.*?(?:-->|\Z)", "", "\n".join(shown), flags=re.S)

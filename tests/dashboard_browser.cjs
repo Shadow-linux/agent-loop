@@ -75,6 +75,22 @@ async function run() {
       await click('commands');
       for (const cmd of ['start', 'check', 'tidy', 'board'])
         assert.ok((await detail.innerText()).includes('$loop-' + cmd));
+      const examples = detail.locator('.commandExample');
+      assert.equal(await examples.count(), 6);
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true,
+        value: {writeText: async text => { window.lastExample = text; }}}));
+      for (const [i, skill] of ['agent-loop', 'agent-loop', 'loop-start', 'loop-check', 'loop-tidy', 'loop-board'].entries()) {
+        const example = examples.nth(i);
+        await example.locator('button').click();
+        const copied = await page.evaluate(() => window.lastExample);
+        assert.ok(copied.startsWith('$' + skill + ' '));
+        assert.equal(copied, await example.locator('.prompt').textContent());
+      }
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}));
+      await examples.first().locator('button').click();
+      assert.equal(await page.evaluate(() => window.getSelection().toString()), await examples.first().locator('.prompt').textContent());
+      assert.ok(await detail.evaluate(el => el.scrollWidth <= el.clientWidth));
+      await fits();
       await page.keyboard.press('Escape');
       if ([390, 1280].includes(width) && process.env.AXE && fs.existsSync(process.env.AXE)) {
         // Run the local audit in Playwright, keeping the shipped CSP intact.

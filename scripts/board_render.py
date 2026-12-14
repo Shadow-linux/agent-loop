@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import os
 import re
 import stat
 from pathlib import Path
@@ -69,7 +70,7 @@ def export_project(root, *, view="overview", if_present=False):
         atomic_write_bytes(path, html)
     else:
         folder.mkdir(parents=True, exist_ok=True)
-        with path.open("xb") as stream:
+        with open(path, "xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
             stream.write(html)
     return dict(**summarize(model), command="board", board=str(path),
                 url=path.as_uri() + "#" + view, refreshed=True)

@@ -1485,6 +1485,27 @@ function itemDetail(id) {
     html += action('locate:' + id, icon('graph') + '在图谱中定位', 'btn');
   openDetail(titleFor(id), html);
 }
+function commandExample(name, example, label) {
+  return '<div class="commandExample"><div class="prompt"><code>$' + name + '</code> ' + example +
+    '</div>' + action('copyPrompt', '复制', 'btn small', 'aria-label="复制' + label + '示例" aria-live="polite"') + '</div>';
+}
+async function copyPrompt(button) {
+  const source = button.previousElementSibling;
+  try {
+    await navigator.clipboard.writeText(source.textContent);
+    button.textContent = '已复制';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(source);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = '请手动复制';
+  }
+  $('#announce').textContent = button.textContent;
+  clearTimeout(button.feedback);
+  button.feedback = setTimeout(() => { button.textContent = '复制'; }, 2000);
+}
 function commandList() {
   detailPath = [];
   const marks = cmds
@@ -1498,16 +1519,18 @@ function commandList() {
         action('demo:' + i, '查看页面 ' + icon('arrow'), 'btn small') +
         '</div><p class="small">' +
         desc +
-        '</p><div class="prompt"><code>$loop-' +
-        name +
-        '</code> ' +
-        example +
-        '</div></li>'
+        '</p>' + commandExample('loop-' + name, example, verb) + '</li>'
     )
     .join('');
   openDetail(
     'Codex 快捷命令',
-    '<span class="prototype">Codex Skills</span><p style="margin-top:10px">安装四个入口后，在 Codex 对话中选择技能或输入下方示例。页面按钮只切换视图，不会执行命令。</p><ul class="cmds">' +
+    '<h3>首次使用或升级</h3>' +
+      '<p>在目标项目新开 Codex 会话，粘贴下面的示例。Codex 会自动更新项目引导，保留团队规则和旧数据。</p>' +
+      commandExample('agent-loop', '接入或更新当前项目，告诉我能用哪些命令。', '接入项目') +
+      '<h4>四个可选快捷入口</h4>' +
+      '<p>输入 <code>$</code> 查看已安装的技能。只装主技能也可以直接描述目标。想添加快捷入口时，可复制这句话。</p>' +
+      commandExample('agent-loop', '帮我安装四个快捷入口。', '安装快捷入口') +
+      '<p class="small">页面只提供示例和预览，不会安装或执行命令。</p><ul class="cmds">' +
       marks +
       '</ul>'
   );
@@ -1654,6 +1677,9 @@ document.addEventListener('click', (e) => {
     }
     case 'commands':
       commandList();
+      break;
+    case 'copyPrompt':
+      copyPrompt(control);
       break;
     case 'close':
       dlg.close();
