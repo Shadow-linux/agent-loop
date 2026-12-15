@@ -6,6 +6,9 @@ from typing import Iterator
 
 
 LINK_OPEN_RE = re.compile(r"!?\[(?:\\[^\r\n]|[^\[\]\\\r\n])*\]\(\s*")
+# A caption may itself contain a bracketed aside, even for links we do not graph.
+CAPTION_OPEN = re.compile(r"!?\[((?:\\[^\r\n]|[^\[\]\\\r\n]|\[[^\[\]\r\n]*\])*)\]\([ \t]*")
+SOFT_BREAK = re.compile(r"(?<!\n)\n(?![ \t]*(?:\n|#{1,6}\s|>|\||[-+*]\s|\d+[.)]\s))")
 ANGLE_DESTINATION_RE = re.compile(r"<[^>\r\n]+>")
 TITLE = r"""(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\))"""
 DEFINITION = re.compile(
@@ -29,7 +32,18 @@ def split_definitions(text: str) -> tuple[str, dict[str, str]]:
 
     # Keep the example readable while preventing its lines from becoming hints.
     text = CODE_SPAN.sub(lambda m: m[0].replace("\n", " "), text)
-    return DEFINITION.sub(collect, text), targets
+    text = DEFINITION.sub(collect, text)
+
+    def fold_reference(match):
+        # Only a defined link may join lines. Leave separate blocks untouched.
+        ref = REFERENCE.fullmatch(SOFT_BREAK.sub(" ", match[0]))
+        if ref and (ref[2] or ref[1]).strip().casefold() in targets:
+            return ref[0]
+        return match[0]
+
+    if targets and "][" in text:
+        text = re.sub(r"(?<!\\)\[[^\[\]]+\]\[[^\[\]]*\]", fold_reference, text)
+    return text, targets
 
 
 def destination_end(content: str, opening: re.Match[str]) -> int:
@@ -52,6 +66,27 @@ def destination_end(content: str, opening: re.Match[str]) -> int:
             depth -= 1
         cursor += 1
     return cursor
+
+
+def inline_captions(text: str, *, keep_markup=False) -> str:
+    """Strip balanced destinations, optionally keeping labels marked as links."""
+    # Match across soft breaks, but preserve every line outside an actual link.
+    scan = SOFT_BREAK.sub(" ", text) if "\n" in text else text
+    parts = []
+    cursor = start = 0
+    while opening := CAPTION_OPEN.search(scan, cursor):
+        cursor = destination_end(scan, opening)
+        if end := INLINE_END.match(scan, cursor):
+            caption = opening[1]
+            if "](" in caption:  # An image wrapped in a link.
+                caption = inline_captions(caption)
+            parts.extend((text[start:opening.start()], f"[{caption}]()" if keep_markup else caption))
+            start = cursor = end.end()
+    parts.append(text[start:])
+    if keep_markup:
+        return "".join(parts)
+    # Keep concealing older, unescaped paths containing spaces.
+    return re.sub(r"!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)", r"\1", "".join(parts))
 
 
 def markdown_targets(content: str, definitions: dict[str, str]) -> Iterator[str]:

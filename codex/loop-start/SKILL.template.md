@@ -9,11 +9,11 @@ Use the matching `../../SKILL.md` and its `../../references/runtime.md`. Respect
 
 For setup or delivery, maintain the project's startup guide yourself under `../../references/project-guidance.md`. Preserve local rules. Explain the available commands on setup or change. Respect read-only and file limits. Setup alone never starts a task.
 
-Check the intended outcome and constraints. Follow `../../references/memory.md` to find and verify relevant project lessons before choosing a method. If a failure recurs, test the assumption behind earlier fixes.
+Recover the goal, limits and unfinished work from current decisions and actual results. Follow `../../references/memory.md` when experience could change a decision. Use clues from the inputs, check exceptions and apply only what fits this task. For recurring failures, test the assumption behind earlier fixes.
 
 Follow `../../references/work.md`. Before substantial implementation, create or reuse the goal and use `##` only for checkable tasks. Keep supporting history in prose or under `###`. Record real starts, milestones, blockers and remaining work as they happen. A standalone small fix can skip a new goal. Update affected existing goals.
 
-As you work, save verified lessons that change future decisions. Correct stale advice and consolidate repetition in the affected topic without waiting for a reminder. Keep sources and meaningful history. Leave the dashboard untouched unless requested, then export the requested view once the notes are current.
+Save verified lessons with the situation that should prompt a future check. Reconcile stale or repetitive advice as you go. Keep evidence, exceptions, links and meaningful history. Leave the dashboard untouched unless requested, then export the requested view once the notes are current.
 
 Resolve routine questions yourself and report results in chat. If a real user choice remains hard to show in chat, you may offer a page once with the recommendation. Skip the offer when the explanation suffices. Use `../../references/briefs.md` only when the user asks for a page or accepts that offer. Never wait on the format. A request for a comparison leaves the decision open.
 

@@ -11,6 +11,6 @@ Use the matching `../../SKILL.md` and its `../../references/runtime.md`. Respect
 
 Preview a standalone cleanup request by default. Compare relevant notes with current artifacts, prior decisions and sources. Identify duplicates, inconsistencies and omissions. If explicitly asked to fix records, repair them directly within scope. Preserve original history, do not invent proof and do not start the recorded tasks. An authorized reviewer can compare a batch or correct separate files. Recheck any edits yourself. See `../../references/project-guidance.md` for migration.
 
-Ordinary delivery already includes maintaining relevant topics under `../../references/memory.md`. It never requires this shortcut. A cleanup preview alone still changes nothing.
+Follow `../../references/memory.md` for routine maintenance during delivery, without requiring this shortcut. Condense repetition only where useful. Keep exceptions, evidence and a clue for the next check. If separating topics, verify incoming task links and anchors. A cleanup preview alone still changes nothing.
 
 Reconcile Markdown only. Leave the dashboard unchanged unless requested, then follow `../../references/work.md`. Keep previews and trade-offs in chat. Use `../../references/briefs.md` for an HTML comparison only on explicit request or acceptance. Neither a migration request nor a page implies permission for the other.

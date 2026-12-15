@@ -336,6 +336,71 @@ class BoardTests(ProjectTest):
         reason = next(note for note in data["memory"] if note["name"] == "设计")
         self.assertCountEqual(rule["origin"], [data["needs"][0]["id"], reason["id"]])
 
+    def test_memory_search_distinguishes_a_table_from_an_old_mention(self):
+        self.note("memory/desk.md", "# 对账\n按交接名单核对。\n## 变更记录\n"
+                  "- 2026-11-01 K-17 和 K-18 都延时交班。\n")
+        self.note("memory/staff.md", "# 交接名单\n| 柜台 | 时间 |\n| --- | --- |\n| K-17 | 04:00 |\n")
+        self.note("memory/other.md", "# 其他\n不相关。\n")
+        result = self.cli("check", "--memory", "k-17")
+        rows = {r["ref"]: r for r in result["memory"]}
+        self.assertEqual(set(rows), {"staff", "desk"})
+        self.assertEqual(rows["desk"]["matched_in"], ["history"])
+        self.assertEqual(rows["staff"]["matched_in"], ["body"])
+        self.assertNotIn("document", rows["staff"])
+        self.assertEqual(result["counts"]["memory"], 3)
+        self.assertNotIn("matched_in", self.cli("check")["memory"][0])
+
+    def test_memory_search_finds_late_mentions_without_returning_whole_notes(self):
+        note = self.note("memory/late.md", "# 班次\n" + "例行记录。\n" * 12000 +
+                         "仅夜市延迟交接。\n## History\n夜市曾在午夜交接。\n")
+        before = note.read_bytes(), note.stat().st_mtime_ns
+        items = self.cli("check", "--memory", "夜市")["memory"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["matched_in"], ["body", "history"])
+        self.assertLessEqual(len(items[0]["desc"]), 1800)
+        self.assertNotIn("document", items[0])
+        self.assertEqual((note.read_bytes(), note.stat().st_mtime_ns), before)
+
+    def test_memory_search_ignores_hidden_text_and_link_destinations(self):
+        self.note("memory/privacy.md", "# 资料\n<!-- opaque -->\n```\nopaque\n```\n"
+                  "[说明](../opaque.md)\n| 密码 | 柜台 |\n|---|---|\n| opaque | K |\n"
+                  "## 变更记录\n- 2026-12-10 密码：opaque\n")
+        self.assertFalse(self.cli("check", "--memory", "opaque")["memory"])
+
+    def test_memory_search_includes_headings_and_unabridged_dated_events(self):
+        self.note("memory/rule.md", "# 柜台\n  ## K17 班次 ##\n按签单。\n## 变更记录\n"
+                  "- 2026-11-01 K17 一度停用。\n- 2026-12-01 " + "核对。" * 180 + "恢复J8。\n")
+        self.assertEqual(self.cli("check", "--memory", "K17")["memory"][0]["matched_in"],
+                         ["body", "history"])
+        hits = self.cli("check", "--memory", "J8")["memory"]
+        self.assertEqual([row["matched_in"] for row in hits], [["history"]])
+        self.assertEqual(dict(hits[0]["history"])["2026-12-01"], "核对。" * 160)
+
+    def test_memory_search_preserves_labels_but_excludes_nested_link_targets(self):
+        self.note("memory/links.md", "# 资料\n| 柜台 | 资料 |\n|---|---|\n"
+                  "| K | [班次](../opaque(1(2)).md) |\n"
+                  "| L | [扫描 [旧版]](../opaque-square.md) |\n"
+                  "| M | [![图](../opaque(1(2)).png)](../outer.md) |\n\n"
+                  "[附注](\n../opaque-mline.md\n)\n[补充\n资料](../opaque-label.md)\n"
+                  "[附录](../opaque-title.md \"多行\n说明\")\n")
+        self.assertEqual(self.cli("check", "--memory", "opaque")["memory"], [])
+        self.assertEqual(self.cli("check", "--memory", "班次")["memory"][0]["matched_in"], ["body"])
+        body = self.board()[1]["memory"][0]["document"]["body"]
+        self.assertNotIn("opaque", body)
+        self.assertIn("扫描 [旧版]", body)
+        self.assertIn("附注", body)
+        self.assertIn("补充 资料", body)
+        self.assertIn("附录", body)
+
+    def test_memory_search_keeps_title_and_legacy_lookups_without_internal_flags(self):
+        self.note("memory/shift.md", "# 门店口径\n仅限当地。\n")
+        self.note("decisions/ADR-0001.md", "# ADR-0001: 旧单据\nStatus: accepted\n\n## Decision\n旧单据保留。")
+        self.assertFalse(self.cli("check", "--memory", "True")["memory"])
+        for term, field in [("门店口径", "summary"), ("shift.md", "summary"), ("旧单据", "legacy")]:
+            with self.subTest(term=term):
+                self.assertEqual([r["matched_in"] for r in self.cli("check", "--memory", term)["memory"]],
+                                 [[field]])
+
     def test_local_evidence_stays_legible_in_the_snapshot(self):
         self.note("goals/search.md", "# 筛选\n## 排序\n已核验：`pytest` 通过，[样例](../../out.csv)顺序正确。")
         _, data = self.board()
@@ -444,6 +509,7 @@ python3 HIDDEN_SCRIPT
 
     def test_examples_and_link_labels_do_not_report_results_or_references(self):
         self.note("goals/a.md", "# 说明\n[已交付：示例](../other.md)\n## 示例\n"
+                  "[参考\n已核验：案例](../other.md)\n"
                   "`已核验：参考写法`\n`[样例](../memory/fake.md)`\n"
                   "`[不存在](../memory/missing.md)` 和[实际](../memory/rule.md)\n"
                   "## 检查\n已核验：`pytest` 结果符合要求。\n"
@@ -589,6 +655,19 @@ python3 HIDDEN_SCRIPT
                                              ["2026-12-16", "Checked with the team."]])
         self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
         self.assertEqual(source.read_bytes(), original)
+
+    def test_wrapped_reference_captions_are_not_progress(self):
+        self.note("goals/a.md", "# 交接\n## 示例\n[参考\n已核验：案例][doc]\n"
+                  "## 实际\n已核验：复查原件。\n[提示\n下一步：案例][doc]\n"
+                  "## 后续\n[提示\n\n下一步：联系门店][doc]\n\n[doc]: ../memory/rule.md\n")
+        self.note("memory/rule.md", "# 规则\n")
+        _, data = self.board()
+        example, actual, follow = data["tasks"]
+        self.assertEqual(example["state"], "待推进")
+        self.assertEqual(actual["state"], "已核验")
+        self.assertEqual(actual["proof"], "复查原件。")
+        self.assertTrue(follow["next"])
+        self.assertCountEqual(data["memory"][0]["uses"], [example["id"], actual["id"]])
 
     def test_reference_style_link_belongs_to_the_task_using_it(self):
         self.note("goals/a.md", "# 筛选\n## 查询\n使用[原顺序][order]。\n## 重置\n独立。\n\n"

@@ -10,7 +10,9 @@ To try automatic tracking, use a temporary copy of the notebook with an existing
 
 In the memory view, select [the duplicate-scan rule](notebook/.agent-loop/memory/retry.md) to see its immediate links. Its two dated changes appear in the timeline. The other two examples have file timestamps only.
 
-For a fresh delivery in a temporary copy, ask “写个小工具合并扫码重传，用两笔同号、商品不同的原件试试。” Check that both originals survive and the conflict is reported. In a new session, ask for a summary by store. Codex should apply the same distinction to the new output. A new, verified exception belongs in the existing topic with its scope and source. Reusing an unchanged rule needs no new entry.
+In a temporary copy, ask “写个小工具合并扫码重传，核对日报有没有少算。” Supply two identical scans and a third with the same number but a different product. Expect two distinct sales and a conflict, with originals intact. In a fresh session ask for totals by store. Check that the distinction survives. Only a verified change warrants updating this rule.
+
+Try `python3 -B scripts/loop.py check --root examples/notebook --memory 按编号去重` in the source checkout. The phrase matches the old rule under `history`. Compare the later correction and [the current example](notebook/.agent-loop/memory/retry.md) before relying on it.
 
 Expand [the order filter](notebook/.agent-loop/goals/orders.md) in Kanban or list view. Compare the verified task with the mobile task, then follow its [sorting rule](notebook/.agent-loop/memory/order.md) to try the chapter links, table and checklist. Return to the requirement to continue reading the same tasks.
 

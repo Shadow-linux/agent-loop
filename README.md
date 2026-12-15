@@ -1,6 +1,6 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.2
+**Current version:** 2.0.3
 
 Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
@@ -8,15 +8,15 @@ Tell Codex what to deliver. It checks the actual project, chooses the steps, imp
 
 Before substantial work, Codex writes or resumes the [goal and its tasks](references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-Codex checks relevant [project memory](references/memory.md) before choosing how to work. If a bug returns, it tests the assumption behind the previous fix. During delivery, it records a lesson when it will change a future decision or check, corrects obsolete advice and combines repetition in the affected topic. You need no separate reminder or cleanup command.
+Codex checks [project memory](references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
 
 [中文使用手册](Usage.md) · [Visual briefs](references/briefs.md) · [Memory](references/memory.md) · [Existing projects](references/project-guidance.md) · [Changes](CHANGELOG.md)
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.2). For a local preview, use the trusted, unpacked `agent-loop` directory as the source. The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.3). For a local preview, use the trusted, unpacked `agent-loop` directory as the source. The default channel follows `main`.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.2. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.3. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -28,7 +28,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.2 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.3 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```

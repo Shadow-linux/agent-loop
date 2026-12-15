@@ -1,6 +1,11 @@
 """Plain summaries and safe Markdown excerpts for the offline board."""
 import re
 
+if __package__:
+    from .markdown_links import inline_captions
+else:
+    from markdown_links import inline_captions
+
 
 _SENSITIVE = re.compile(
     r"(?i)(?:\b(?:[\w-]{0,48}(?:secret|token|password|api[_ -]?key|credential|host|env|command|url)s?|"
@@ -37,7 +42,8 @@ def note_content(line):
 def _captions(text):
     # Keep captions, never destinations. The separate relationship reader resolves
     # references against known notes without opening any linked file.
-    text = re.sub(r"!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)", r"\1", text)
+    if "](" in text:
+        text = inline_captions(text)
     return re.sub(r"!?\[([^\[\]]+)\]\[[^\[\]]*\]", r"\1", text)
 
 
@@ -61,6 +67,9 @@ def _private(text):
 
 def note_lines(text):
     """Drop private table rows before either summaries or documents can use them."""
+    # A destination can span lines. Keep link syntax until progress hints are parsed.
+    if "](" in text and "\n" in text:
+        text = inline_captions(text, keep_markup=True)
     lines = text.splitlines()
     in_table = hidden = False
     for i, line in enumerate(lines):
@@ -116,7 +125,7 @@ def reading_hint(raw, fallback):
     return parts[1].strip()[:1400]
 
 
-def note_line(line):
+def note_line(line, *, limit=480):
     """Show the prose of a user-authored note, without making Markdown executable."""
     text = note_content(line)
     if not text or text.startswith(("#", "|", "<")):
@@ -128,7 +137,7 @@ def note_line(line):
         if re.match(r"(?:下一步|Next)\s*[:：]\s*\S", text, re.I):
             return "下一步：有后续事项，请查看原始笔记。"
         return ""
-    return text[:480]
+    return text[:limit]
 
 
 def visible_markdown(text, *, skip_indented_examples=False):

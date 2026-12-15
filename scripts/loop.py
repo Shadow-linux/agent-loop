@@ -28,23 +28,31 @@ def arguments(argv):
             cmd.add_argument("--if-present", action="store_true", help="Refresh an existing page only")
         if name == "check":
             group = cmd.add_mutually_exclusive_group()
-            group.add_argument("--memory", help="Search project memory by text")
+            group.add_argument("--memory", help="Find memory notes by visible text, history or summary fields")
             group.add_argument("--task", help="Search tasks by title or reference")
             group.add_argument("--history", action="store_true", help="List recognized historical records")
     return parser.parse_args(argv)
 
 
 def inspect(args, root):
-    model = build_project(root)
+    query = args.memory.casefold() if args.command == "check" and args.memory else None
+    model = build_project(root, memory_query=query)
     result = dict(command=args.command, **summarize(model))
     if args.command == "tidy":
         result.update(changes=model["changes"], written=0)
     elif args.command == "start":
         result["goals"] = [r for r in model["needs"] if r.get("note")]
-    elif args.memory is not None or args.task is not None:
-        group, term = ("memory", args.memory) if args.memory is not None else ("tasks", args.task)
-        result[group] = [row for row in model[group]
-                         if any(term.casefold() in str(v).casefold() for v in row.values())]
+    elif args.memory is not None:
+        result["memory"] = []
+        for row in model["memory"]:
+            if query and not row.get("matched_in"):
+                if not any(query in str(v).casefold() for k, v in row.items() if k not in {"note", "matched_in"}):
+                    continue
+                row["matched_in"] = ["summary" if row.get("note") else "legacy"]
+            result["memory"].append(row)
+    elif args.task is not None:
+        result["tasks"] = [row for row in model["tasks"]
+                           if any(args.task.casefold() in str(v).casefold() for v in row.values())]
     else:
         for group in ("needs", "tasks", "memory"):
             result[group] = [row for row in model[group] if not args.history or not row.get("note")]

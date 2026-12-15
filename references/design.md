@@ -14,7 +14,7 @@ The user sets the outcome. Codex owns the means, including the plan, local imple
 
 ## Evidence
 
-In a project using Agent Loop, authorized delivery includes using and maintaining relevant [project memory](memory.md) and goal notes, without a separate command. Codex can correct supported mistakes and consolidate repeated advice in the affected topic. Preserve originals and references. This does not extend to unrelated cleanup, migration or deleting files. An opt-out, read-only request or file restriction takes precedence.
+Authorized delivery includes maintaining relevant [memory](memory.md) and goals. A familiar phrase invites a check. Only evidence applicable to the current decision justifies using a lesson. Codex may condense or separate confusing guidance within scope, preserving original material, exceptions and references. This excludes unrelated cleanup, migration and deletion. Respect opt-outs, read-only requests and file limits.
 
 The dashboard is an on-demand view. An existing snapshot, a milestone or a finished task never triggers a new export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 

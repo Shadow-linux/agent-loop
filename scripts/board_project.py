@@ -135,21 +135,21 @@ def _goal(model, base, text):
         yield task, section
 
 
-def _memory_summary(text, document=None):
+def _memory_summary(text, document=None, query=None):
     """Display dated lines from an optional history section without guessing a lifecycle."""
     body, history, prose = [], [], []
+    matches = set()
     in_history = False
     pending_heading = None
     for raw in note_lines(text):
         if (boundary := _history_boundary(raw, 2)) is not None:
             in_history = boundary
             pending_heading = raw if in_history and document is not None else None
-            if not in_history:
-                prose.append(raw)
-            continue
+            if in_history:
+                continue
         if in_history and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
             # Strip the date before checking for commands at the start of the event.
-            event = note_line(item[2])
+            event = note_line(item[2], limit=None)
             if not event:
                 continue
             try:
@@ -157,8 +157,13 @@ def _memory_summary(text, document=None):
             except ValueError:
                 pass  # Keep ordinary prose, but never place an invalid date on the timeline.
             else:
-                history.append([item[1], event])
+                history.append([item[1], event[:480]])
+                if query and query in f"{item[1]} {event}".casefold():
+                    matches.add("history")
                 continue
+        # Search before display truncation. Keep only the location of a hit.
+        if query and query in reading_line(raw).casefold():
+            matches.add("history" if in_history else "body")
         # Keep undated history under its own heading, without an empty section
         # when every entry went to the timeline or was withheld.
         if pending_heading and reading_line(raw):
@@ -169,7 +174,7 @@ def _memory_summary(text, document=None):
             body.append(line)
     reading_body(prose, document)
     history.sort(key=lambda row: row[0])
-    return " ".join(body)[:1800], history
+    return " ".join(body)[:1800], history, sorted(matches)
 
 
 def _link_notes(model, rows, definitions):
@@ -202,7 +207,7 @@ def _link_notes(model, rows, definitions):
                                            "back": "被引用", "reason": path, "style": ""})
 
 
-def build_project(root: Path, *, documents=False):
+def build_project(root: Path, *, documents=False, memory_query=None):
     source = discover_memory_root_authority(root, allow_missing=True)
     model = dict(schema=1, notebook=True, project=root.name, source=source.logical.name if source else "",
                  needs=[], tasks=[], features=[], memory=[], sources={}, relations=[],
@@ -227,9 +232,11 @@ def build_project(root: Path, *, documents=False):
             if group == "goals":
                 rows.extend(_goal(model, base, text))
             else:
-                desc, history = _memory_summary(text, base.get("document"))
+                desc, history, matches = _memory_summary(text, base.get("document"), memory_query)
                 note = dict(**base, desc=desc, state="项目笔记", kind="项目记忆", why="",
                             history=history, origin=[], uses=[])
+                if memory_query:
+                    note["matched_in"] = matches
                 model["memory"].append(note)
                 rows.append((note, text))
     _link_notes(model, rows, definitions)

@@ -23,7 +23,10 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Several agents contribute to one goal | The owner reconciles evidence and keeps a single writer for shared notes. No automatic exports. |
 | A task has no ID or the board disagrees with the files | Inspect the actual work. During authorized delivery, repair the note once facts are known. |
 | A large graph has more nodes than memories, or an old task has no links | Explain which types are shown. Search the entire snapshot, including collapsed items. Never add a link just to fill the graph. |
-| A rule lives in a table missed by the summary query | Check the original topic and its evidence. When revising the goal, keep the reference under the task that relied on the rule. |
+| A query finds a dated rule and a newer exception in a table | Distinguish the mentions. Verify scope and dates in the original, then check cases on both sides of the exception. Preserve the task's link. |
+| Searching for retries finds only notification advice, but the daily total is low | Look up the actual scan field or a suspect row. Check a true retry and two different sales with one number. A wording-only request does not warrant this investigation. |
+| A partner treats `07` and `7` as equal. Resume a retail calculation after answering the partner question | Recover the retail goal, original data and remaining checks. Apply the retail rule, even if the partner rule was used more recently. Never send a pending report from a note. |
+| Repeated advice buries a rare exception in a note linked by heading | When authorized, condense the repetition. Keep the exception, its source and when to check it. Follow incoming links to verify the original references still work. Leave unrelated material alone. |
 | A file was touched yesterday but the decision is older | Keep the explicit change and its evidence distinct from the file timestamp. Do not invent an approval or expiry. |
 | The notes claim both exports passed, yet one lacks sound | Keep the correct export. Repair the failed one, check its picture and audio and correct the evidence. |
 | Subtitles are missing while an independent report can ship locally | Finish the report. Say what is missing for subtitles. Do not close or discard the other goal. |
