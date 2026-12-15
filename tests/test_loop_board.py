@@ -13,7 +13,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-LOOP = ROOT / "scripts/loop.py"
+LOOP = ROOT / "skills/agent-loop/scripts/loop.py"
 
 
 class ProjectTest(unittest.TestCase):
@@ -557,6 +557,41 @@ python3 HIDDEN_SCRIPT
         self.assertFalse(data["needs"][0]["handoff"]["summary"])
         self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已验证。"])
         self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_indented_samples_after_thematic_breaks_do_not_claim_work(self):
+        self.note("goals/manual.md", "# 文档\n\n***\n    已交付：占位\n\n## 插图\n\n"
+                  "  _ _ _\n    已核验：示例\n    [示例](../memory/fake.md)\n"
+                  "\n---\n\t进展：仅示例\n\n## 正文\n已核验：已校对。")
+        self.note("memory/fake.md", "# 示例")
+        for model in (self.cli("check"), self.board()[1]):
+            self.assertFalse(model["needs"][0]["handoff"]["summary"])
+            self.assertEqual([t["state"] for t in model["tasks"]], ["待推进", "已核验"])
+            self.assertEqual(model["memory"][0]["uses"], [])
+
+    def test_fences_in_lists_and_quotes_do_not_hide_tasks_or_create_evidence(self):
+        source = self.note("goals/retail.md", "# 零售\n- ~~~markdown\n  已交付：示例\n"
+                           "  [伙伴](../memory/partner.md)\n  ~~~\n\n## 账目核对\n"
+                           "进展：账目不齐。\n> ```md\n> [伙伴](../memory/partner.md)\n> ```\n"
+                           "10. ~~~~\n    ~~~\n    已核验：示例\n    ~~~~\n"
+                           "- ```\n  ## 假任务\n  已核验：假凭证\n"
+                           "## 实际任务\n已核验：核对通过。\n[伙伴](../memory/partner.md)")
+        self.note("memory/partner.md", "# 合作方")
+        before = source.read_bytes()
+        for model in (self.cli("check"), self.board()[1]):
+            self.assertFalse(model["needs"][0]["handoff"]["summary"])
+            self.assertEqual([(t["title"], t["state"]) for t in model["tasks"]],
+                             [("账目核对", "有进展"), ("实际任务", "已核验")])
+            self.assertEqual(model["memory"][0]["uses"], [model["tasks"][1]["id"]])
+            self.assertNotIn("假凭证", str(model))
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_fences_on_list_continuation_lines_end_with_the_item(self):
+        self.note("goals/help.md", "# 帮助\n- 示例\n    ~~~md\n    已交付：仅示例\n    ~~~\n"
+                  "## 核对\n- 使用方法\n  ```text\n  已核验：仅示例\n"
+                  "## 实际记录\n已核验：已检查。\n")
+        for model in (self.cli("check"), self.board()[1]):
+            self.assertFalse(model["needs"][0]["handoff"]["summary"])
+            self.assertEqual([t["proof"] for t in model["tasks"]], ["", "已检查。"])
 
     def test_examples_directly_after_indented_headings_remain_examples(self):
         self.note("goals/readme.md", " # 使用说明\n    已交付：仅示例。\n"

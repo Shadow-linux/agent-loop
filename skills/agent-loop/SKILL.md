@@ -5,7 +5,7 @@ description: Use when setting up or upgrading Agent Loop for Codex, delivering o
 
 # Agent Loop
 
-Version: 2.0.3
+Version: 2.0.4
 
 Own the user's outcome in this Codex session. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
@@ -23,4 +23,4 @@ Own the user's outcome in this Codex session. Check the latest request, project 
 
 Use the [short runtime](references/runtime.md) to guide decisions and [project setup and migration](references/project-guidance.md) for old projects. No workflow engine, background worker, fixed status sequence or mandatory Feature, task ID or ADR.
 
-For usage see [Usage.md](Usage.md). For version questions see [CHANGELOG.md](CHANGELOG.md).
+For usage see [Usage.md](Usage.md). For version history see the [changelog on GitHub](https://github.com/Shadow-linux/agent-loop/blob/main/CHANGELOG.md).

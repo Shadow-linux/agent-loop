@@ -1,22 +1,24 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.3
+**Current version:** 2.0.4
 
 Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
 > “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
 
-Before substantial work, Codex writes or resumes the [goal and its tasks](references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
+Before substantial work, Codex writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-Codex checks [project memory](references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
+Codex checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
 
-[中文使用手册](Usage.md) · [Visual briefs](references/briefs.md) · [Memory](references/memory.md) · [Existing projects](references/project-guidance.md) · [Changes](CHANGELOG.md)
+[中文使用手册](skills/agent-loop/Usage.md) · [Visual briefs](skills/agent-loop/references/briefs.md) · [Memory](skills/agent-loop/references/memory.md) · [Existing projects](skills/agent-loop/references/project-guidance.md) · [Changes](CHANGELOG.md)
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.3). For a local preview, use the trusted, unpacked `agent-loop` directory as the source. The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.4). The default channel follows `main`.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.3. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
+
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.4. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -28,18 +30,18 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.3 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.4 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
 
-**Upgrading an existing installation?** First check `~/.agents/skills`, `~/.codex/skills`, custom `$CODEX_HOME/skills` and project skills. Keep a private backup of the original before replacing it. Do not install a second discoverable copy, overwrite unreviewed edits or delete a link target. A manually copied 1.x skill may be invisible to `skills update`. A successful package command alone does not prove which version Codex loads.
+**Upgrading an existing installation?** First check `~/.agents/skills`, `~/.codex/skills`, custom `$CODEX_HOME/skills` and project skills. Keep a private backup of the original before replacing it. Do not install a second discoverable copy, overwrite unreviewed edits or delete a link target. A manually copied 1.x skill may be invisible to `skills update`. If you installed from a version branch, `skills update` follows that branch. To change releases, tell Codex which branch you want and ask it to replace the selected skill in place. Check the active `SKILL.md` and refresh your optional shortcuts.
 
-Open a fresh Codex session **in the target project**. Try `$agent-loop Set up this project and show my commands` or give it a delivery goal. Codex automatically creates or refreshes the [project guide](references/project-guidance.md#startup) when needed. It keeps local rules, backs up an existing file before changing it and reports the result. Check-only requests stay read-only. Installing the package alone does not edit projects.
+Open a fresh Codex session **in the target project**. Try `$agent-loop Set up this project and show my commands` or give it a delivery goal. Codex automatically creates or refreshes the [project guide](skills/agent-loop/references/project-guidance.md#startup) when needed. It keeps local rules, backs up an existing file before changing it and reports the result. Check-only requests stay read-only. Installing the package alone does not edit projects.
 
 ### Optional shortcuts
 
-The main skill handles all four actions in plain language. Ask `$agent-loop Install the four optional shortcuts` or run the helper without `--check` from the selected installation.
+The main skill handles all four actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or declares all YAML fields inside `{…}`, check its name in Codex first. The helper can miss those aliases. Ask `$agent-loop Install the four optional shortcuts` or run the helper without `--check` from the selected installation.
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
@@ -54,11 +56,11 @@ Run the helper from the target project. It checks conventional skill headers in 
 | `$loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
 
-Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](references/design.md).
+Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
 
 ## When to use a visual comparison
 
-Codex explains results and trade-offs in chat. Ordinary delivery needs no extra page or question. If an important choice is hard to see in a short explanation or table, Codex can offer a [private HTML comparison](references/briefs.md) once with its recommendation. It creates the page only if you ask for it or accept that offer. To request one directly, say “Show me an offline page comparing which orders each team would export.”
+Codex explains results and trade-offs in chat. Ordinary delivery needs no extra page or question. If an important choice is hard to see in a short explanation or table, Codex can offer a [private HTML comparison](skills/agent-loop/references/briefs.md) once with its recommendation. It creates the page only if you ask for it or accept that offer. To request one directly, say “Show me an offline page comparing which orders each team would export.”
 
 Reply in the conversation to decide. If you choose an option directly, Codex skips the extra page. Viewing the comparison never authorizes a choice, implementation or publication. Independent work continues. Read-only checks stay in chat. A brief leaves the dashboard alone. See the [examples](examples/README.md).
 
@@ -71,17 +73,17 @@ The optional shortcut installer, visual brief renderer and dashboard helper use 
 Expand a card or list row to compare tasks, evidence and next steps in place. Select a title for a wider reading view. The bundled Markdown reader preserves headings, lists, quotes and tables in notes. Longer notes have chapter navigation. Links and images appear as captions. The snapshot can contain substantial project text, so keep it private.
 
 ```sh
-python3 -B scripts/loop.py board --root "/path/to/project" --view memory
+python3 -B "$HOME/.agents/skills/agent-loop/scripts/loop.py" board --root "/path/to/project" --view memory
 ```
 
 Ask Codex to open the dashboard or use `$loop-board` whenever you want the latest view. During ordinary delivery, cleanup or migration, Codex maintains Markdown and leaves the dashboard alone. A progress question stays read-only. If the requested deliverable includes the dashboard, Codex exports once after the final notes are ready.
 
-The page shows when it was generated. An unchanged private snapshot keeps its original time. After requesting a fresh export, reload any open tab. Reloading a saved file alone does not read the notes. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](Usage.md#看板).
+The page shows when it was generated. An unchanged private snapshot keeps its original time. After requesting a fresh export, reload any open tab. Reloading a saved file alone does not read the notes. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](skills/agent-loop/Usage.md#看板).
 
-The [memory views](Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. After upgrading, use `$loop-board` to regenerate an old snapshot immediately.
+The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. After upgrading, use `$loop-board` to regenerate an old snapshot immediately.
 
 ## Upgrading from 1.x or a preview
 
 Keep the originals. Recognized older requirements, tasks, Features and ADRs are available as historical references. Ask Codex to organize unfinished outcomes and supported decisions as Markdown. The old workflow no longer runs. An earlier preview’s JSON is available to the Agent as original material. It does not become an instruction queue. Existing commitments and explicit project rules still matter.
 
-The previous controller, worker, archive writers and their implementation-specific test suites remain available in Git history. See [migration and rollback](Usage.md#旧项目迁移) before upgrading projects that rely on them. [1.5.9 source](https://github.com/Shadow-linux/agent-loop/tree/stable-v1.5.9) remains available for historical procedures.
+The previous controller, worker, archive writers and their implementation-specific test suites remain available in Git history. See [migration and rollback](skills/agent-loop/Usage.md#旧项目迁移) before upgrading projects that rely on them. [1.5.9 source](https://github.com/Shadow-linux/agent-loop/tree/stable-v1.5.9) remains available for historical procedures.

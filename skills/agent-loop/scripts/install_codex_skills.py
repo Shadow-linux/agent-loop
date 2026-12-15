@@ -60,23 +60,31 @@ def declared_name(skill):
     with skill.open(encoding="utf-8-sig", errors="replace") as stream:
         if stream.readline().strip() != "---":
             return None
+        root_indent = None
         for line in stream:
             if line.rstrip() == "---":
                 break
-            key, colon, value = line.partition(":")
-            if line[:1].isspace() or not colon or key.strip(" '\"") != "name":
+            content = line.lstrip()
+            if not content or content.startswith("#"):
+                continue
+            # YAML permits the entire mapping to be indented. Ignore nested keys.
+            indent = len(line) - len(content)
+            if root_indent is None:
+                root_indent = indent
+            key, colon, value = content.partition(":")
+            if indent != root_indent or not colon or key.strip(" '\"") != "name":
                 continue
             if not value.strip() or value.lstrip().startswith("#"):
                 # A plain or quoted scalar can start on the next indented line.
                 value = next((part for part in stream
                               if part.strip() and not part.lstrip().startswith("#")), "")
-                if not value[:1].isspace():
+                if not value.startswith(" " * (root_indent + 1)):
                     return None
             value = value.split("#", 1)[0].strip()
             if re.fullmatch(r"[>|][1-9+-]{0,2}", value):
                 # Recognized shortcut names occupy a single indented line.
                 body = next((part for part in stream if part.strip()), "")
-                return body.strip() if body[:1].isspace() else None
+                return body.strip() if body.startswith(" " * (root_indent + 1)) else None
             return value.strip("'\"")
     return None
 

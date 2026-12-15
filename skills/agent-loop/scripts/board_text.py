@@ -140,20 +140,56 @@ def note_line(line, *, limit=480):
     return text[:limit]
 
 
+_CONTAINER = re.compile(r" {0,3}(?:(>) ?|(?:[-+*]|\d{1,9}[.)]) {1,4})")
+_QUOTE = re.compile(r" {0,3}> ?")
+_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
+_BREAK = re.compile(r" {0,3}([*_-])(?:[ \t]*\1){2,}[ \t]*$")
+
+
+def _continuation(line, parents):
+    """Match prior list padding or quote markers, up to the first container that ended."""
+    pos = 0
+    for depth, width in enumerate(parents):
+        if width is None and (quote := _QUOTE.match(line, pos)):
+            pos = quote.end()
+        elif width and line.startswith(" " * width, pos):
+            pos += width
+        else:
+            return pos, depth
+    return pos, len(parents)
+
+
 def visible_markdown(text, *, skip_indented_examples=False):
     """Skip commented text and fenced examples when extracting note summaries."""
-    shown, fence = [], None
+    shown, parents, closing = [], [], None
     block_start = True
     for line in text.splitlines():
-        if fence:
-            if re.fullmatch(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*", line):
-                fence = None
+        if not line.strip():
+            if not closing:
+                shown.append(line)
                 block_start = True
-        elif match := re.match(r" {0,3}(`{3,}|~{3,})", line):
-            fence = match[1]
-        elif skip_indented_examples and block_start and re.match(r" {4}| {0,3}\t", line):
             continue
-        else:
-            shown.append(line)
-            block_start = not line.strip() or HEADING.match(line) is not None
+        expanded = line.expandtabs(4)
+        pos, depth = _continuation(expanded, parents)
+        if depth < len(parents):
+            # A list item or quote can end without an explicit closing fence.
+            del parents[depth:]
+            closing = None
+            block_start = True
+        if closing:
+            if closing.fullmatch(expanded, pos):
+                closing = None
+                block_start = True
+            continue
+        while marker := _CONTAINER.match(expanded, pos):
+            parents.append(None if marker[1] else marker.end() - pos)
+            pos = marker.end()
+        if match := _FENCE.match(expanded, pos):
+            fence = match[1]
+            closing = re.compile(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*")
+            continue
+        if skip_indented_examples and block_start and re.match(r" {4}| {0,3}\t", line):
+            continue
+        shown.append(line)
+        block_start = bool(HEADING.match(line) or _BREAK.match(line) or _QUOTE.match(line))
     return re.sub(r"<!--.*?(?:-->|\Z)", "", "\n".join(shown), flags=re.S)

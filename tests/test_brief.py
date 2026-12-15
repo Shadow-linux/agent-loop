@@ -9,7 +9,7 @@ import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
 sys.path.insert(0, str(ROOT / "scripts"))
 from brief import render_brief, write_brief
 

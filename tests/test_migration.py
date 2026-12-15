@@ -50,6 +50,22 @@ class HistoryTests(ProjectTest):
         self.assertEqual(originals(self.memory), before)
         self.assertTrue(record.exists())
 
+    def test_current_notes_can_cite_an_exact_historical_decision_path(self):
+        self.note("decisions/0035.md", "# ADR-0035: 零售\n## Decision\n按门店核对。")
+        self.note("decisions/other.md", "# ADR-0035: 另一项目\n## Decision\n不相关。")
+        self.note("goals/daily.md", "# 日报\n## 核对\n[依据](../decisions/0035.md#decision)\n"
+                  "## 另一项\n同一个编号 ADR-0035。")
+        self.note("memory/store.md", "# 门店规则\n[来源](../decisions/0035.md)")
+        before = originals(self.memory)
+        for model in (self.cli("check"), self.board()[1]):
+            notes = {item["path"]: item for item in model["memory"]}
+            old = notes["decisions/0035.md"]
+            self.assertEqual(old["state"], "历史参考")
+            self.assertEqual(old["uses"], [model["tasks"][0]["id"]])
+            self.assertEqual(notes["memory/store.md"]["origin"], [old["id"]])
+            self.assertFalse(notes["decisions/other.md"]["uses"])
+        self.assertEqual(originals(self.memory), before)
+
     def test_ambiguous_roots_cannot_silently_overwrite_a_board(self):
         self.note("goals/test.md", "# 目标")
         (self.root / "agent-loop").mkdir()

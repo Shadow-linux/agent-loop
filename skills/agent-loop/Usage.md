@@ -1,4 +1,4 @@
-# Agent Loop 2.0.3 使用手册
+# Agent Loop 2.0.4 使用手册
 
 2.0 只适配 Codex。你提出目标、边界和希望看到的结果，Codex 在本次会话里决定怎样做。它可以自己读项目、拆分工作、动手、检查、修复、复核和交付。关闭会话后没有后台进程继续工作。
 
@@ -20,9 +20,11 @@
 
 ### 交给 Codex 安装或升级
 
-在目标项目的 Codex 对话里发送下面这段话。试用本地候选包时，把下文中的 GitHub 地址换成已核对、已解压的 `agent-loop` 目录绝对路径。首次安装可以直接使用自然语言。
+在目标项目的 Codex 对话里发送下面这段话。试用本地候选包时，把 GitHub 地址换成已核对的技能目录绝对路径。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.3 为 Codex 安装或升级 Agent Loop 2.0.3 和四个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
+从源码手动安装时，只复制 `skills/agent-loop/` 到选定的技能目录下。独立包解压后可直接使用其中的 `agent-loop/`。安装后应能直接打开 `agent-loop/SKILL.md`。源码中的开发文档、测试和示例无需安装，手册中的示例链接指向 GitHub。
+
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.4 为 Codex 安装或升级 Agent Loop 2.0.4 和四个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
 
 只需要主技能时，删掉“四个快捷入口”的要求。若已经安装 2.0，直接新开会话输入下面这句。
 
@@ -34,7 +36,9 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
 
 **已有旧版先检查。** 核对 `~/.agents/skills/`、`~/.codex/skills/`、自定义的 `$CODEX_HOME/skills/` 和项目内的同名技能。检查 `agent-loop/SKILL.md` 的实际版本和链接指向。手工复制的旧版可能没有更新记录。`skills update` 提示找不到或已是最新时，也要检查加载的来源。
 
-只保留一份可发现的主技能。先把原件和自定义内容备份到技能目录之外。不要用强制安装覆盖有本地改动的副本，不要删除软链接指向的源目录。遇到同名冲突，先核实要保留的副本，再处理旧入口。下方命令只适用于已确认没有旧副本、同名链接或未保存定制的新装环境。默认通道跟随 `main`，此处明确选择 2.0 分支。
+**从固定版本升级。** 用 `tree/vX.Y.Z` 安装后，`skills update` 继续查看原分支。要换到新版本，请告诉 Codex 目标分支，让它核对并替换原副本。手动升级时用新的技能目录整体替换，逐个覆盖文件会留下旧版的开发资料。项目中的 `.agent-loop/` 笔记保持原样。
+
+只保留一份可发现的主技能。先把原件和自定义内容备份到技能目录之外。不要用强制安装覆盖有本地改动的副本，不要删除软链接指向的源目录。遇到同名冲突，先核实要保留的副本，再处理旧入口。下方命令只适用于已确认没有旧副本、同名链接或未保存定制的新装环境。默认通道跟随 `main`，下方命令固定到指定的版本分支。
 
 ```sh
 (
@@ -44,12 +48,14 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.3 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.4 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
 
 示例在常用位置遇到已有目录或软链接会先停下。全新安装后，`--check` 只读列出四个快捷入口的用途、文件情况和接入提示。通用下载工具本身不会运行这个检查。示例采用 macOS 或 Linux 的默认路径，实际位置不同请使用对应副本。没有 Python 也能只装主技能，在新会话里直接用 `$agent-loop`。安装器、看板和内置网页报告工具需要 Python 3.10 或更高版本。
+
+自定义技能的目录名与入口名不同时，如果 `SKILL.md` 本身是软链接，或文件头把 YAML 字段写在一对 `{}` 里，检查器可能漏掉同名入口。遇到这类布局，请先在 Codex 输入 ` 核对名称。只使用主技能也能完成四项操作。
 
 需要四个快捷入口时，可以对 Codex 说 `$agent-loop 帮我安装四个快捷入口`，也可以运行以下命令。
 
@@ -99,7 +105,7 @@ Codex 在交付前对照原目标复核产物。风险高时会主动找最容�
 
 在允许更新项目记录的工作中，Codex 把决定写回对应目标，能复用的规则再写入记忆，注明范围、理由和依据。临时报告和一次性授权不充当项目规则。
 
-报告是独立的私有快照，默认不放入仓库，不修改看板。它可能包含项目细节，请留意分享范围。只问进度、只读检查、仅要计划或预览清理时，默认不生成文件。明确要一份说明文件也不会顺带启动开发。内置排版使用 Python 3.10 或以上。不能安全出文件时，Codex 会说明限制，在对话中给出比较。参见[示例](examples/README.md)。
+报告是独立的私有快照，默认不放入仓库，不修改看板。它可能包含项目细节，请留意分享范围。只问进度、只读检查、仅要计划或预览清理时，默认不生成文件。明确要一份说明文件也不会顺带启动开发。内置排版使用 Python 3.10 或以上。不能安全出文件时，Codex 会说明限制，在对话中给出比较。参见[示例](https://github.com/Shadow-linux/agent-loop/blob/main/examples/README.md)。
 
 ## 任务和记忆
 
@@ -116,13 +122,13 @@ Codex 在交付前对照原目标复核产物。风险高时会主动找最容�
 
 无须为每条命令写日志。任务切换、重要结果、阻塞和交接时更新同一份笔记。重新接手时先核实实际文件，失效的结论保留历史说明，再修正当前记录。
 
-[目标笔记](examples/notebook/.agent-loop/goals/orders.md)用一级标题写目标，二级标题只写值得单独跟踪的任务。先写当前进度和结果，再用 `### 变更记录`、`### 历史记录` 或 `### History` 保留旧记录。这一节里的「已核验」「下一步」只供回看，不影响当前进度。简单事项可以只有一段结果。
+[目标笔记](https://github.com/Shadow-linux/agent-loop/blob/main/examples/notebook/.agent-loop/goals/orders.md)用一级标题写目标，二级标题只写值得单独跟踪的任务。先写当前进度和结果，再用 `### 变更记录`、`### 历史记录` 或 `### History` 保留旧记录。这一节里的「已核验」「下一步」只供回看，不影响当前进度。简单事项可以只有一段结果。
 
 ### 哪些经验值得记
 
 **看它会不会改变下一次的做法。** 在允许写项目记录的交付中，Codex 自己查、用、记和整理。一次险些丢数据的错误就值得记。试错过程、临时绕法和进度按需留在任务里。没有新结论就不改记忆。
 
-以[扫码重传](examples/notebook/.agent-loop/memory/retry.md)为例。
+以[扫码重传](https://github.com/Shadow-linux/agent-loop/blob/main/examples/notebook/.agent-loop/memory/retry.md)为例。
 
 - **查用**　改导入时，搜「重试」可能只找到通知规则。Codex 会用样本里的「扫码编号」回查原文，按当前业务范围核实，再用同号同内容、同号不同内容各试一次。只改提示语时，无须翻遍历史。
 - **接续**　中途切换任务再回来，先核对原目标、用户限制、实际成果和剩余工作。合作方把 `07` 和 `7` 当成同号，不能由此推定自营柜台也一样。
@@ -156,12 +162,12 @@ Codex 在交付前对照原目标复核产物。风险高时会主动找最容�
 
 若进展看起来过时，先用 `$loop-check` 只读核对笔记和成果。笔记已更新时，用 `$loop-board` 重建快照。如果记录本身缺失，可以说 `$loop-tidy 根据实际成果补齐当前需求、任务进展和核验依据，保留原始历史，不开始新任务。`
 
-在本仓库目录，用一个临时项目体验看板。
+如需试用示例，请在完整源码仓库根目录运行以下命令。已安装技能的用户可直接在自己的项目中使用 `$loop-board`。
 
 ```sh
 sample=$(mktemp -d)
 cp -R examples/notebook/.agent-loop "$sample/"
-python3 -B scripts/loop.py board --root "$sample" --view memory
+python3 -B skills/agent-loop/scripts/loop.py board --root "$sample" --view memory
 ```
 
 返回结果的 `board` 是完整文件路径，`url` 包含视图锚点。普通 Git 仓库放在 `.git/agent-loop/dashboard.html`，其他目录放在记忆根的 `.local/dashboard.html`。后续初始化 Git 会改变输出位置，用 `$loop-board` 生成并打开新位置的看板即可，旧页不会自动迁入。看板可能包含大段项目原文，请勿提交或公开分享。
@@ -172,7 +178,7 @@ python3 -B scripts/loop.py board --root "$sample" --view memory
 
 - **在原处阅读**　看板点卡片上的「展开」，列表点记录所在行。点任务名展开进展、核验依据、下一步和相关记忆。可以同时打开几条，也可以全部展开或收起。切换看板和列表会保留当前页面的展开项。
 - **集中查看**　点卡片标题或展开区的「需求详情」「任务详情」。需求中默认展开第一项有进展的任务。进入关联记录后，点左上角返回，继续从原来的位置阅读。
-- **阅读长文**　正文支持段落、标题、强调、列表、只读勾选框、引用、行内代码和表格。有至少三个同级主小节时，顶部出现章节导航。可在示例中打开[清空筛选保留原顺序](examples/notebook/.agent-loop/memory/order.md)试用。任务内的小节从三级标题开始，目标笔记中的二级标题仍表示任务。
+- **阅读长文**　正文支持段落、标题、强调、列表、只读勾选框、引用、行内代码和表格。有至少三个同级主小节时，顶部出现章节导航。可在示例中打开[清空筛选保留原顺序](https://github.com/Shadow-linux/agent-loop/blob/main/examples/notebook/.agent-loop/memory/order.md)试用。任务内的小节从三级标题开始，目标笔记中的二级标题仍表示任务。
 
 离线页面只显示链接和图片的说明文字，已识别的项目引用另列为关联记录。不会载入外部图片或执行笔记里的 HTML。导出时会略过注释、围栏示例和识别到的敏感内容，不能保证清除所有隐私信息。单条正文超过约 6.5 万字符时，页面提示查阅原笔记。旧版资料沿用历史摘要。阅读、展开和收起都不会改动笔记。
 
@@ -191,7 +197,7 @@ python3 -B scripts/loop.py board --root "$sample" --view memory
 
 拖动空白处或在触屏上滑动可平移。使用图下方的缩放按钮，或按住 Ctrl / ⌘ 滚动。键盘聚焦画布后，方向键平移，`+` 和 `-` 缩放，`0` 适配全图。缩小时优先显示记忆，选中节点可查看完整名称。
 
-重要变化会留在[记忆笔记](examples/notebook/.agent-loop/memory/retry.md)中。看板识别 `## 变更记录`、`## 历史记录` 和 `## History` 小节，每条用真实日期开头。说明可以自由书写。
+重要变化会留在[记忆笔记](https://github.com/Shadow-linux/agent-loop/blob/main/examples/notebook/.agent-loop/memory/retry.md)中。看板识别 `## 变更记录`、`## 历史记录` 和 `## History` 小节，每条用真实日期开头。说明可以自由书写。
 
 ```markdown
 ## 变更记录

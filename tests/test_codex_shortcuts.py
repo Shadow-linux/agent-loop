@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
 MODES = ("start", "check", "tidy", "board")
 
 
@@ -119,6 +119,21 @@ class CodexShortcutTests(unittest.TestCase):
                     self.assertEqual(local.read_text(encoding="utf-8"), content)
         # In a literal block the quotes are part of the value.
         local.write_text('---\nname: |-\n  "loop-start"\n---\n', encoding="utf-8")
+        self.install(check=True)
+        self.assertFalse(self.dest.exists())
+
+    def test_indented_skill_headers_distinguish_top_level_and_nested_names(self):
+        local = self.home / ".agents/skills/team-audit/SKILL.md"
+        local.parent.mkdir(parents=True)
+        for name in ("loop-check", "agent-loop"):
+            with self.subTest(name=name):
+                content = f"---\n# team skill\n\n  description: Project only\n  name: {name}\n---\n"
+                local.write_text(content, encoding="utf-8")
+                for check in (True, False):
+                    self.assertIn(str(local.parent), self.install(check=check, success=False))
+                    self.assertFalse(self.dest.exists())
+                self.assertEqual(local.read_text(encoding="utf-8"), content)
+        local.write_text("---\n  metadata:\n    name: loop-check\n  name: audit\n---\n", encoding="utf-8")
         self.install(check=True)
         self.assertFalse(self.dest.exists())
 

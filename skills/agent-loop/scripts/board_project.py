@@ -179,6 +179,9 @@ def _memory_summary(text, document=None, query=None):
 
 def _link_notes(model, rows, definitions):
     targets = {row["path"]: row for row, _ in rows if "req" not in row}
+    # Each recognized decision has its own file. A project history file can
+    # contain many records, so a path alone cannot select one of those.
+    targets.update((item["path"], item) for item in model["memory"] if item["path"].startswith("decisions/"))
     for row, text in rows:
         path = row["path"]
         links = {link.strip("<>") for link in markdown_targets(text, definitions[path])}
@@ -239,7 +242,6 @@ def build_project(root: Path, *, documents=False, memory_query=None):
                     note["matched_in"] = matches
                 model["memory"].append(note)
                 rows.append((note, text))
-    _link_notes(model, rows, definitions)
     for row, _ in rows:
         line = row.get("next") or row.get("proof") or row.get("handoff", {}).get("summary")
         if line:
@@ -248,6 +250,7 @@ def build_project(root: Path, *, documents=False, memory_query=None):
     if (folder / "work").is_dir() or (folder / "knowledge").is_dir():
         model["warnings"].append("发现早期试用记录。请让 Codex 对照原件整理需要续接的内容。")
     add_history(model, folder)
+    _link_notes(model, rows, definitions)
     return model
 
 

@@ -3,6 +3,7 @@ name: Cross-platform Python checkers
 on:
   pull_request:
   push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,13 +33,13 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Compile canonical scripts and tests
-        run: python -m compileall -q scripts tests
+        run: python -m compileall -q skills/agent-loop/scripts tests
 
       - name: Test project views, original preservation and shortcut installation
         run: python -B -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Exercise the packaged entrypoints
         run: |
-          python -B scripts/loop.py check --root examples/notebook
-          python -B scripts/loop.py board --root examples/notebook --view memory
-          python -B scripts/install_codex_skills.py --help
+          python -B skills/agent-loop/scripts/loop.py check --root examples/notebook
+          python -B skills/agent-loop/scripts/loop.py board --root examples/notebook --view memory
+          python -B skills/agent-loop/scripts/install_codex_skills.py --help

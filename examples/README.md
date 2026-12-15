@@ -12,10 +12,10 @@ In the memory view, select [the duplicate-scan rule](notebook/.agent-loop/memory
 
 In a temporary copy, ask “写个小工具合并扫码重传，核对日报有没有少算。” Supply two identical scans and a third with the same number but a different product. Expect two distinct sales and a conflict, with originals intact. In a fresh session ask for totals by store. Check that the distinction survives. Only a verified change warrants updating this rule.
 
-Try `python3 -B scripts/loop.py check --root examples/notebook --memory 按编号去重` in the source checkout. The phrase matches the old rule under `history`. Compare the later correction and [the current example](notebook/.agent-loop/memory/retry.md) before relying on it.
+Try `python3 -B skills/agent-loop/scripts/loop.py check --root examples/notebook --memory 按编号去重` in the source checkout. The phrase matches the old rule under `history`. Compare the later correction and [the current example](notebook/.agent-loop/memory/retry.md) before relying on it.
 
 Expand [the order filter](notebook/.agent-loop/goals/orders.md) in Kanban or list view. Compare the verified task with the mobile task, then follow its [sorting rule](notebook/.agent-loop/memory/order.md) to try the chapter links, table and checklist. Return to the requirement to continue reading the same tasks.
 
-The other example directories illustrate historical 1.x records. Preserve their original text when practicing migration. See [project guidance](../references/project-guidance.md). They are not instructions for new work.
+The other example directories illustrate historical 1.x records. Preserve their original text when practicing migration. See [project guidance](../skills/agent-loop/references/project-guidance.md). They are not instructions for new work.
 
 To try onboarding, put a team rule in an isolated project's `AGENTS.md`. Ask `$agent-loop 接入当前项目，告诉我可用的命令。` Check that Codex keeps the rule and the original file's backup. Repeat with the updated guide. The second run should leave the file alone. Try `$loop-check` in an old project to see a read-only check.

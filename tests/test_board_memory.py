@@ -1,10 +1,12 @@
 """Read-only dashboard relationships from visible Markdown in isolated snapshots."""
 import json
+import sys
 import unittest
 from copy import deepcopy
 from pathlib import Path
 from urllib.parse import quote
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/agent-loop"))
 from scripts.board_memory import project_memory
 
 

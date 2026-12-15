@@ -1,6 +1,6 @@
 # Agent Loop Skill
 
-This repository contains the `agent-loop` skill source.
+The only installable skill is [skills/agent-loop/](skills/agent-loop/). The installer copies the directory containing `SKILL.md`. Keep the repository root free of skill entrypoints, and keep examples, tests, CI, maintenance files and release history outside that directory. Paths for skill files below are relative to `skills/agent-loop/`.
 
 ## Repository Purpose
 
@@ -21,7 +21,7 @@ Before deciding where a rule belongs, classify its audience and use the matching
 | User Agent loading and running the distributed Agent Loop skill | `SKILL.md` and `references/` |
 | Guidance copied into a target project's root `AGENTS.md` | `templates/root-AGENTS.md` |
 | Artifacts created inside a target project's `.agent-loop/` workspace | `templates/`, artifact rules, and examples |
-| Human learning what Agent Loop does or how to trigger it | `README.md` and `Usage.md` |
+| Human learning what Agent Loop does or how to trigger it | `README.md` and `skills/agent-loop/Usage.md` |
 | Human asking what changed in a version | `CHANGELOG.md` |
 | Historical proposals and completed validation evidence | `docs/proposal/` and `docs/reports/`; these are not runtime authority |
 
@@ -34,10 +34,10 @@ When testing downstream behavior, state the temporary perspective explicitly, ke
 - `SKILL.md`: concise skill entrypoint loaded by CLI agents.
 - `references/`: detailed operational rules loaded by the skill.
 - `templates/`: document templates written into target projects.
-- `README.md`: human-facing overview and install notes.
+- Repository `README.md`: human-facing overview and install notes.
 - `Usage.md`: human-facing operation guide.
-- `CHANGELOG.md`: version history.
-- `examples/`: example project states and feature artifacts.
+- Repository `CHANGELOG.md`: version history.
+- Repository `examples/`: example project states and feature artifacts.
 - `agents/openai.yaml`: OpenAI/Codex skill metadata.
 
 ## Maintenance Rules
@@ -59,7 +59,7 @@ When testing downstream behavior, state the temporary perspective explicitly, ke
 - Stable release branches use the exact version name, for example `v1.0.1`, not `release/1.0.1`.
 - Only formal stable Git tags use `stable-v<x.y.z>`, for example `stable-v1.5.1`. Human-facing version labels and changelog headings remain `x.y.z` or `vX.Y.Z`, and stable release branches remain `vX.Y.Z`.
 - `main` is the default public installation channel and must resolve to the exact commit of the latest formal stable release; alpha branches never become the default installation source.
-- The maintainer explicitly authorized `main` synchronization for every approved stable release of `Shadow-linux/agent-loop` on 2026-12-15. Unless superseded, after push CI passes on the exact `vX.Y.Z` commit, fast-forward and push `main` to that commit without asking again. Verify both remote refs and the `main` checks before reporting the default channel updated. If the histories diverge, preserve both and resolve the discrepancy with the maintainer. See [release checks](docs/maintenance/full-validation-method.md#发布与默认安装渠道).
+- Standing maintainer decision of 2026-12-15 for `Shadow-linux/agent-loop`: after local acceptance of each approved stable release, verify the published `vX.Y.Z` commit and immediately fast-forward and push `main` to that exact commit. Skip repeat approval and version-branch CI. Verify the remote refs and default download. Keep PR checks and run push CI on `main` only. Report CI separately and investigate actual failures. Preserve divergent history and resolve it with the maintainer. See [release checks](docs/maintenance/full-validation-method.md#发布与默认安装渠道).
 - Keep private mirror names and addresses in local Git configuration or private operational documentation, never in public tracked files. When the human explicitly authorizes a multi-remote push, inspect the configured remotes locally and confirm the exact branch or tag on every requested remote.
 - Do not create or push git tags unless the human explicitly asks for a tag.
 - A human can approve independent decisions in one explicit instruction, including by accepting an itemized plan. Bind each approved action to its exact target, version, refs, remote, prerequisites and reviewed input or explicitly bounded final validated fixes. Account for `main` separately under the standing decision above. Creating and pushing a tag each require explicit approval. Neither a bare release request nor local validation grants unlisted actions. Do not prompt again for a covered action. If scope, destination or risk changes, hold just the affected action for a decision. Never force a release or overwrite an occupied ref.
@@ -125,7 +125,7 @@ Rules:
 
 After edits, run at least:
 
-- `ruby -e 'require "yaml"; YAML.load_file("SKILL.md")'`
+- `ruby -e 'require "yaml"; YAML.load_file("skills/agent-loop/SKILL.md")'`
 - a Markdown fence balance check
 - `git diff --check`
 
