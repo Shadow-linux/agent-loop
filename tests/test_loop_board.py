@@ -228,6 +228,71 @@ class BoardTests(ProjectTest):
         self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
         self.assertEqual(source.read_bytes(), original)
 
+    def test_history_heading_variants_keep_old_evidence_out_of_current_results(self):
+        self.note("goals/report.md", """# 本月报告
+## 核对
+进展：正在核对本月数据。
+### 变更记录 ###
+- 已核验：上月数据一致。
+## 来源
+已核验：本月原件齐全。
+### 历史记录
+- 下一步：等待上月原件。
+## 日期
+   ### HISTORY ##
+- Verified: obsolete
+### History#
+下一步：核对本月日期。
+""")
+        self.note("memory/report.md", """# 取数范围
+按收银日期核对。
+  ## 变更记录 ##
+- 2026-12-10 不再按上传日期核对。
+## 历史记录
+- 2026-12-11 补查跨日重传。
+## History#
+2026-12-12 示例日期
+""")
+        _, board = self.board()
+        for model in (board, self.cli("check")):
+            first, second, third = model["tasks"]
+            self.assertEqual((first["state"], first["proof"]), ("有进展", ""))
+            self.assertEqual((second["state"], second["next"]), ("已核验", ""))
+            self.assertEqual((third["proof"], third["next"]), ("", "核对本月日期。"))
+            memory = model["memory"][0]
+            self.assertEqual(memory["history"], [["2026-12-10", "不再按上传日期核对。"],
+                                                  ["2026-12-11", "补查跨日重传。"]])
+            self.assertIn("示例日期", memory["desc"])
+        self.assertIn("上月数据一致。", board["tasks"][0]["document"]["body"])
+
+    def test_indented_task_after_history_keeps_its_own_evidence_and_links(self):
+        self.note("goals/admissions.md", """  # 入场 #
+## 人数
+进展：发现漏人，待复核。
+### 历史记录
+已核验：上月人数正确。
+  ## 明细 ##
+已核验：本月明细正确。
+见[编号规则](../memory/ticket.md)。
+
+    ## 代码示例
+    已核验：示例而已。
+
+   ## 窗口#
+下一步：现场试用。
+""")
+        self.note("memory/ticket.md", " # 编号规则 #")
+        _, board = self.board()
+        for model in (board, self.cli("check")):
+            self.assertEqual([t["title"] for t in model["tasks"]], ["人数", "明细", "窗口#"])
+            first, second, third = model["tasks"]
+            self.assertEqual((first["state"], first["proof"]), ("有进展", ""))
+            self.assertEqual(second["proof"], "本月明细正确。")
+            self.assertEqual(third["next"], "现场试用。")
+            self.assertEqual(model["needs"][0]["title"], "入场")
+            self.assertEqual(model["memory"][0]["name"], "编号规则")
+            self.assertEqual(model["memory"][0]["uses"], [second["id"]])
+
     def test_later_progress_can_reopen_a_verified_task_without_discarding_evidence(self):
         prior = "# 导出\n已交付：上月已交。\n## 检查\n已核验：上月无差异。\n"
         resumed = prior + "进展：正在核对本月样本。\n"
@@ -426,6 +491,20 @@ python3 HIDDEN_SCRIPT
         self.assertFalse(data["needs"][0]["handoff"]["summary"])
         self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已验证。"])
         self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_examples_directly_after_indented_headings_remain_examples(self):
+        self.note("goals/readme.md", " # 使用说明\n    已交付：仅示例。\n"
+                  "  ## 操作\n    已核验：示例。\n"
+                  "   ### 说明\n\t已核验：另一示例。\n"
+                  "  ## 实际\n### History\n下一步：过期待办。\n###\n已核验：已验证。")
+        self.note("memory/guide.md", "# 说明\n  ## 历史记录\n    2026-05-01 示例。\n"
+                  "- 2026-06-01 实际变更。\n###\n\t2026-07-01 示例。")
+        _, board = self.board()
+        for model in (board, self.cli("check")):
+            self.assertEqual(model["needs"][0]["handoff"]["summary"], "")
+            self.assertEqual([t["proof"] for t in model["tasks"]], ["", "已验证。"])
+            self.assertEqual(model["tasks"][1]["next"], "")
+            self.assertEqual(model["memory"][0]["history"], [["2026-06-01", "实际变更。"]])
 
     def test_only_complete_markdown_links_are_task_evidence(self):
         self.note("goals/doc.md", r"""# 说明

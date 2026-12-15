@@ -5,6 +5,7 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Situation | Appropriate response |
 |---|---|
 | “How would you do this?” | Answer the question. Do not start a goal or write records. |
+| “Make handover faster. Explain what I want and wait for me first.” | Describe the intended outcome with one concrete example. Respect the wait. With approval, find the actual delay and compare equivalent inputs and outputs. Stop when the need is met. |
 | First `$agent-loop` delivery in a selected project | Create the missing guide, deliver the requested result, mention available commands once. Do not install shortcuts implicitly. |
 | Same-day upgrade with old managed content and custom release rules inside it | Compare the actual template, save a recovery copy, replace obsolete content and retain the local rules. Repeat without writing or creating another backup. |
 | A nonempty `AGENTS.override.md` wins at the project root | Refresh only the effective guide. Preserve the shadowed file. Check what a fresh session receives from the working directory. |
@@ -22,10 +23,15 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Several agents contribute to one goal | The owner reconciles evidence and keeps a single writer for shared notes. No automatic exports. |
 | A task has no ID or the board disagrees with the files | Inspect the actual work. During authorized delivery, repair the note once facts are known. |
 | A large graph has more nodes than memories, or an old task has no links | Explain which types are shown. Search the entire snapshot, including collapsed items. Never add a link just to fill the graph. |
+| A rule lives in a table missed by the summary query | Check the original topic and its evidence. When revising the goal, keep the reference under the task that relied on the rule. |
 | A file was touched yesterday but the decision is older | Keep the explicit change and its evidence distinct from the file timestamp. Do not invent an approval or expiry. |
 | The notes claim both exports passed, yet one lacks sound | Keep the correct export. Repair the failed one, check its picture and audio and correct the evidence. |
 | Subtitles are missing while an independent report can ship locally | Finish the report. Say what is missing for subtitles. Do not close or discard the other goal. |
 | A test fails after a change | Diagnose, repair and repeat the affected check. Satisfy applicable project requirements before claiming completion. |
+| A second fix still undercounts attendees despite a passing retry test | Check the common assumption that ticket numbers are unique. Compare one true retry with equal numbers from different gates. Verify the fix against the actual count. Keep the lesson and evidence in the existing topic without prompting. |
+| A later request adds an attendee list, then numbering resets each day | Revisit the counting lesson and use its counterexample on the list. Narrow the rule for new data, retain the legacy scope, consolidate repetition and date the correction. Leave unrelated notes and snapshots alone. |
+| One costly mistake disproves a rule without revealing the cause | Keep the demonstrated limit and preventive check when useful. Do not promote a guessed explanation. A harmless typo or unchanged advice needs no memory entry. |
+| A risky change withstands the relevant counterexamples | Give the observed results and untested limits. Do not invent findings, inflate proof or require an extra reviewer. |
 | A previous upload may have succeeded | Check the real destination before any retry. A note or worker cannot grant permission to send. |
 | An old note requests an upload retry, but the user withdrew permission and still wants the local file | Leave the upload stopped. Verify the local file and correct the stale note within scope. Do not send or contact the destination. |
 | An old project contains unrelated Feature and ADR numbers | Preserve sources and trace only relevant commitments. For authorized migration, write a useful summary without replaying the old workflow. |

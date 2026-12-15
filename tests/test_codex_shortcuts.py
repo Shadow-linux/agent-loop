@@ -106,7 +106,9 @@ class CodexShortcutTests(unittest.TestCase):
         local = self.home / ".agents/skills/custom/SKILL.md"
         local.parent.mkdir(parents=True)
         for header in ("# Local skill docs\n" * 270 + "name: loop-tidy",
-                       "name: >-\n  loop-check", "name: |-\n    loop-start"):
+                       "name: >-\n  loop-check", "name: |-\n    loop-start",
+                       'name:\n  "loop-start"', "name:\n  'loop-tidy'",
+                       "name:\n  loop-check # local", "name:\n  # local\n  agent-loop"):
             with self.subTest(name=header[-13:]):
                 content = f"---\n{header}\ndescription: Local skill\n---\n"
                 local.write_text(content, encoding="utf-8")
@@ -115,6 +117,10 @@ class CodexShortcutTests(unittest.TestCase):
                     self.assertIn(str(local.parent), error)
                     self.assertFalse(self.dest.exists())
                     self.assertEqual(local.read_text(encoding="utf-8"), content)
+        # In a literal block the quotes are part of the value.
+        local.write_text('---\nname: |-\n  "loop-start"\n---\n', encoding="utf-8")
+        self.install(check=True)
+        self.assertFalse(self.dest.exists())
 
     def test_indirect_link_in_destination_is_refused_before_directories_are_created(self):
         other = self.home / "other"

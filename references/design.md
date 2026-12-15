@@ -14,7 +14,9 @@ The user sets the outcome. Codex owns the means, including the plan, local imple
 
 ## Evidence
 
-In a project using Agent Loop, authorized delivery includes maintaining relevant Markdown notes. The owning Codex session does this without a separate task command. An opt-out, read-only request or file restriction takes precedence. The dashboard is an on-demand view. An existing snapshot, a milestone or a finished task never triggers a new export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
+In a project using Agent Loop, authorized delivery includes using and maintaining relevant [project memory](memory.md) and goal notes, without a separate command. Codex can correct supported mistakes and consolidate repeated advice in the affected topic. Preserve originals and references. This does not extend to unrelated cleanup, migration or deleting files. An opt-out, read-only request or file restriction takes precedence.
+
+The dashboard is an on-demand view. An existing snapshot, a milestone or a finished task never triggers a new export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 
 Verify the deliverable that will actually be handed over. Review the latest inputs and output against the user's intent, relevant constraints and applicable decisions. Resolve drift, recheck affected behavior and preserve evidence of the outcome. Mark work complete only when that judgment is supported. Progress text, timestamps, hashes and a dashboard cannot make that judgment.
 

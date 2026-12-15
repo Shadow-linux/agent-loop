@@ -9,13 +9,33 @@ import stat
 from urllib.parse import unquote
 
 from board_inventory import record_id
-from board_text import note_content, note_line, note_lines, reading_body, reading_hint, reading_line, visible_markdown
+from board_text import (
+    HEADING, heading_pattern, note_content, note_line, note_lines,
+    reading_body, reading_hint, reading_line, visible_markdown,
+)
 from checker_support import discover_memory_root_authority
 from legacy import add_history
 from markdown_links import markdown_targets, split_definitions
 
 
-_HISTORY_LABELS = {"变更记录", "history"}
+_TITLE = heading_pattern("#")
+_TASK = heading_pattern("##")
+
+
+def _heading_text(text):
+    """Closing hashes require a separator. 'History#' is a different title."""
+    text = text.rstrip(" \t")
+    bare = text.rstrip("#")
+    return (bare if bare.endswith((" ", "\t")) else text).strip()
+
+
+def _history_boundary(raw, level):
+    """Return None inside a section. Only a peer or higher heading changes it."""
+    heading = HEADING.match(raw)
+    if not heading or len(heading[1]) > level:
+        return None
+    title = _heading_text(heading[2]).casefold()
+    return len(heading[1]) == level and title in {"变更记录", "历史记录", "history"}
 
 
 def notes(folder, warnings):
@@ -52,8 +72,8 @@ def _fields(text, label, document=None):
     prose = []
     in_history = False
     for raw in note_lines(text):
-        if heading := re.match(r"^ {0,3}(#{1,3})[ \t]+(.*)", raw):
-            in_history = heading[1] == "###" and heading[2].strip().casefold() in _HISTORY_LABELS
+        if (boundary := _history_boundary(raw, 3)) is not None:
+            in_history = boundary
         if in_history:
             # A quoted old result belongs in the reader, never in current progress.
             prose.append(raw)
@@ -88,7 +108,7 @@ def _fields(text, label, document=None):
 
 
 def _goal(model, base, text):
-    parts = re.split(r"(?m)^##[ \t]+(.+)$", text)
+    parts = _TASK.split(text)
     key, ref, rid = base["path"], base["ref"], base["id"]
     body, summary, follow, started = _fields(parts[0], "已交付|Delivered", base.get("document"))
     row = dict(**base, title=base["name"], work=ref, goal=body, source=key,
@@ -107,7 +127,7 @@ def _goal(model, base, text):
             row["state"] = "有进展"
         task = dict(id=record_id("T", key, str(number)), ref=f"{ref} · {number}",
                     work=ref, note=True, path=key, date=base["date"], req=rid,
-                    title=note_line(heading) or f"任务 {number}", goal=progress, next=follow,
+                    title=note_line(_heading_text(heading)) or f"任务 {number}", goal=progress, next=follow,
                     state=label, proof=proof, verification=proof, feature="", featureId="")
         if document is not None:
             task["document"] = document
@@ -121,8 +141,8 @@ def _memory_summary(text, document=None):
     in_history = False
     pending_heading = None
     for raw in note_lines(text):
-        if match := re.match(r"^(#{1,2})[ \t]+(.+)", raw):
-            in_history = match[1] == "##" and match[2].strip().casefold() in _HISTORY_LABELS
+        if (boundary := _history_boundary(raw, 2)) is not None:
+            in_history = boundary
             pending_heading = raw if in_history and document is not None else None
             if not in_history:
                 prose.append(raw)
@@ -196,11 +216,11 @@ def build_project(root: Path, *, documents=False):
         files = notes(folder / group, model["warnings"])
         for path, text, stamp in sorted(files, key=lambda x: -x[2]):
             text, definitions[path] = split_definitions(text)
-            title = re.search(r"(?m)^#[ \t]+(.+)$", text)
+            title = _TITLE.search(text)
             ref = Path(path).stem
             day = date.fromtimestamp(stamp).isoformat()
             base = dict(id=record_id("R" if group == "goals" else "M", "note", path),
-                        ref=ref, name=(note_line(title[1]) if title else "") or ref,
+                        ref=ref, name=(note_line(_heading_text(title[1])) if title else "") or ref,
                         path=path, date=day, note=True)
             if documents:
                 base["document"] = {}

@@ -1295,6 +1295,11 @@ body:has(dialog[open]) {
   #shell {
     display: block;
   }
+  #shell:has(.network) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
   aside {
     height: auto;
     position: static;
@@ -1583,6 +1588,21 @@ body:has(dialog[open]) {
     display: none;
   }
 }
+/* Let the graph take the space left by the actual headers, notices and footer. */
+#shell > div:has(.network),
+#main:has(.network),
+#content:has(> .network),
+.network {
+  display: flex;
+  flex-direction: column;
+  flex: auto;
+}
+#content:has(> .network) {
+  padding-bottom: 16px;
+}
+.network + .smallnote {
+  margin-top: 12px;
+}
 .netTools {
   display: flex;
   align-items: center;
@@ -1615,6 +1635,7 @@ body:has(dialog[open]) {
   width: 214px;
 }
 .kLayout {
+  flex: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(280px, 22vw, 352px);
 }
@@ -1627,6 +1648,9 @@ body:has(dialog[open]) {
 .kViewport {
   position: relative;
   flex: 1;
+  min-height: 240px;
+  /* The zoomed plane and inspector scroll inside the row, never size it. */
+  contain: size;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -1880,6 +1904,7 @@ body:has(dialog[open]) {
 .kInspector {
   display: flex;
   flex-direction: column;
+  contain: size;
   border-left: 1px solid var(--rule);
   padding: 20px 20px 12px;
   min-height: 0;
@@ -2028,17 +2053,6 @@ body:has(dialog[open]) {
   gap: 16px;
   flex-wrap: wrap;
 }
-.kLayout {
-  --mapH: clamp(506px, min(63dvh, 41vw), 850px);
-}
-.kViewport {
-  height: var(--mapH);
-  max-height: var(--mapH);
-  flex: none;
-}
-.kInspector {
-  max-height: calc(var(--mapH) + 58px);
-}
 @container (min-width:1460px) {
   .kLabel,
   .kNode[data-level='other'] .kLabel {
@@ -2099,8 +2113,11 @@ body:has(dialog[open]) {
 }
 @container (max-width:960px) {
   .kLayout {
-    display: block;
-    --mapH: 490px;
+    display: flex;
+    flex-direction: column;
+  }
+  .kViewport {
+    min-height: 490px;
   }
   .kInspector {
     display: grid;
@@ -2109,7 +2126,7 @@ body:has(dialog[open]) {
     align-items: start;
     border-top: 1px solid var(--rule);
     border-left: 0;
-    max-height: none;
+    contain: none;
     overflow: visible;
   }
   .kInspector h4 {
@@ -2124,6 +2141,7 @@ body:has(dialog[open]) {
     padding-inline: 16px;
   }
   .kMap {
+    flex: auto;
     border-radius: 0;
   }
 }
@@ -2156,8 +2174,8 @@ body:has(dialog[open]) {
   .legend {
     gap: 10px;
   }
-  .kLayout {
-    --mapH: 474px;
+  .kViewport {
+    min-height: 474px;
   }
   .kNode .kLabel {
     font-size: 11px;
@@ -2217,8 +2235,8 @@ body:has(dialog[open]) {
   .kBottom {
     padding-inline: 6px;
   }
-  .kLayout {
-    --mapH: 418px;
+  .kViewport {
+    min-height: 418px;
   }
   .kNode[data-kind='memory'] .kLabel {
     font-size: 11px;

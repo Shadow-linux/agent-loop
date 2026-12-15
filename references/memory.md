@@ -1,25 +1,36 @@
 # Project memory
 
-Remember what changes a future decision. Use a short Markdown file per topic in `memory/` alongside `goals/`. Nothing needs to be written if no conclusion is reusable.
+**Would this change a future decision, implementation or check?** During authorized delivery, look up, use and maintain that knowledge yourself. Follow [authority](design.md) and the project's [existing notes root](work.md). Respect opt-outs and file limits. Questions, read-only checks and previews never write.
 
-When the user resolves a [choice](briefs.md), save the confirmed rule and why it matters during authorized work. Cite the relevant goal and actual decision. A temporary report alone is a poor source. Preserve alternatives as proposals only. A request to see a comparison is not a decision about its options. Never save a one-off format choice, a preview selection or silence as standing permission.
+## Use what is relevant
 
-At a milestone or handoff, keep progress and checks in the [goal](work.md). If an outcome changes a reusable decision, update that topic and its source in the same batch. Check the revised text against the source. Leave the dashboard out of this check, including any existing HTML. The next [requested snapshot](work.md#dashboard-on-request) picks up the changes. A question or review alone never writes either.
+Before choosing a method, and when a familiar symptom returns, follow relevant task links and search the topic or symptom in `memory/`. Check the original Markdown even when a summary misses it. A table or a later paragraph may hold the answer. Compare the source with today's scope and artifacts. Apply a matching lesson, for example by trying its counterexample first. A note cannot authorize action or prove today's result.
 
-- Keep stable facts, confirmed preferences, important design decisions and recurring failure fixes. Give the scope, why it matters and a checkable source. Save a preference only when the user actually expressed it.
-- Keep one-off progress, clip choices and handoffs with the goal. Skip raw chats, secrets, temporary permissions and guesses. Do not create an ADR just for a number. An important existing ADR can be cited directly.
-- Check the source before relying on it. Update the existing topic when evidence changes. Preserve the previous conclusion and the reason for a meaningful change in a short dated note. Link related goals or other notes with ordinary relative Markdown links. Avoid a duplicate when the same lesson already exists.
-- When sources disagree, compare them to current artifacts and explicit decisions. Correct what the evidence settles. Keep uncertainty visible and avoid relying on the disputed part. Recheck affected work. Ask only if the difference demands a real choice. See [independent review](runtime.md#optional-second-opinion).
-- A file name, imported reference, recent timestamp or tag is never an approval. A record may be corrected, including by an authorized reviewer. Preserve historical originals and current user constraints.
+## Learn from the work
 
-Example `memory/order.md`
+When evidence settles something reusable, update the existing `memory/<topic>.md` promptly, before switching tasks or handing off. Start a short topic only if none fits. This applies even to a small fix that needs no new goal.
+
+- Keep stable facts, confirmed preferences, consequential decisions and lessons from mistakes. A single costly or easy-to-repeat error can qualify. If a correction changes how the team should work, capture it without waiting to be told to remember.
+- For a failure, explain where the assumption breaks, what demonstrated it and what to do or check next time. Cite the source, such as a reproducer, project test, explicit decision or relevant goal. If the evidence only disproves an assumption, record just that limit when useful. Leave theories out.
+- Keep progress, temporary workarounds and useful debugging context in the [goal](work.md). Skip incidental slips, command logs, raw chats, secrets and temporary permissions. An existing ADR can be a source. No new ADR or fixed fields are needed.
+- For a [choice](briefs.md), preserve the user's actual decision and rationale. A report, preview, silence or one-off format choice establishes no preference or permission.
+
+## Tidy as you go
+
+As soon as you find conflicting, stale or repetitive guidance during delivery, reconcile the affected notes. No need to invoke `$loop-tidy`. State the current rule once, distinguish different scopes and replace stale advice with the supported conclusion. For a meaningful change, keep a short explanation with the earlier conclusion, source and date if known. Preserve originals, team edits and valid links. Leave unrelated topics alone. Reusing an unchanged lesson needs no edit.
+
+Where evidence conflicts, flag only the disputed part and do not rely on it. Check the originals and relevant outcomes. Ask only about a real choice the evidence cannot settle. An [independent review](runtime.md#optional-second-opinion) can help. Re-read edited notes against their sources and recheck affected work. Never regenerate the dashboard just to check notes.
+
+Example from `memory/retry.md`
 
 ```markdown
-# 空查询保留输入顺序
-适用于订单列表。清空筛选只移除过滤条件，避免把用户已选行挪走。
-依据是[订单筛选](../goals/orders.md)的清空操作和原表对照。
+# 扫码重传
+同一编号且内容一致才合并。只比编号会丢失冲突记录。
+改动导入逻辑时，先用同号同内容、同号不同内容各试一次。
+依据见[日报核对](../goals/export.md)的重传样本。
+
+## 变更记录
+- 2026-12-10 修正：原先同号就合并，核对原件发现同号也可能是两笔不同记录。
 ```
 
-In a goal, link back from the specific task that used the conclusion. The built-in graph draws those links. A link is optional. Use simple relative paths or URL-encode spaces. The dashboard does not follow links to read arbitrary files.
-
-For dated changes, the dashboard can display lines like `- 2026-12-10 修正：同号但内容不同的记录保留原件。` under `## 变更记录` or `## History`. Use the actual date and reason when known. This is optional display formatting. Never infer a change of policy from a file timestamp.
+Keep a useful link under the task that used the lesson, even when summarizing the whole goal. New links are optional. Use relative Markdown paths or URL-encode spaces. The [requested dashboard](work.md#dashboard-on-request) draws explicit links without opening arbitrary files. A missing link says nothing about actual use. Dated lines under `## 变更记录`, `## 历史记录` or `## History` appear on the timeline. Never infer a policy change from a file timestamp.

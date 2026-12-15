@@ -66,8 +66,14 @@ def declared_name(skill):
             key, colon, value = line.partition(":")
             if line[:1].isspace() or not colon or key.strip(" '\"") != "name":
                 continue
+            if not value.strip() or value.lstrip().startswith("#"):
+                # A plain or quoted scalar can start on the next indented line.
+                value = next((part for part in stream
+                              if part.strip() and not part.lstrip().startswith("#")), "")
+                if not value[:1].isspace():
+                    return None
             value = value.split("#", 1)[0].strip()
-            if not value or re.fullmatch(r"[>|][1-9+-]{0,2}", value):
+            if re.fullmatch(r"[>|][1-9+-]{0,2}", value):
                 # Recognized shortcut names occupy a single indented line.
                 body = next((part for part in stream if part.strip()), "")
                 return body.strip() if body[:1].isspace() else None

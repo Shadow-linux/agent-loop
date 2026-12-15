@@ -14,6 +14,14 @@ _SENSITIVE = re.compile(
 _BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
 
 
+def heading_pattern(marker):
+    """Share Markdown heading boundaries between examples, tasks and history."""
+    return re.compile(r"^ {0,3}" + marker + r"([ \t].*|)$", re.M)
+
+
+HEADING = heading_pattern(r"(#{1,6})")
+
+
 def summary_line(line):
     line = _BULLET.sub("", line.strip()).strip(" *`\t")
     if (not line.strip("-|:： ") or line.startswith(("|", "#", "<")) or line.endswith((":", "："))
@@ -138,5 +146,5 @@ def visible_markdown(text, *, skip_indented_examples=False):
             continue
         else:
             shown.append(line)
-            block_start = not line.strip() or line.startswith("#")
+            block_start = not line.strip() or HEADING.match(line) is not None
     return re.sub(r"<!--.*?(?:-->|\Z)", "", "\n".join(shown), flags=re.S)

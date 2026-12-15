@@ -48,6 +48,29 @@ module.exports = async (browser, source) => {
       assert.equal(await tab.locator('#kWires .wire').count(), 233);
       assert.equal(await tab.locator('#kPages').count(), 0);
       await fits();
+      if (width === 1440) {
+        // Resize the same graph with a long list of links in the side pane.
+        for (const [w, h] of [[2048, 1306], [1280, 720], [1440, 1600], [width, 960]]) {
+          await tab.setViewportSize({ width: w, height: h });
+          await tab.waitForFunction(() => {
+            const view = document.querySelector('#kViewport');
+            return document.querySelector('#kPlane').dataset.box === view.clientWidth + 'x' + view.clientHeight;
+          });
+          const layout = await tab.evaluate(() => {
+            const rect = selector => document.querySelector(selector).getBoundingClientRect();
+            const side = document.querySelector('#kInspector');
+            return {
+              gap: innerHeight - rect('.network').bottom,
+              aligned: Math.abs(rect('.kBottom').bottom - rect('#kInspector').bottom) <= 1,
+              scrollable: side.scrollHeight > side.clientHeight,
+              overflow: document.documentElement.scrollHeight - innerHeight,
+            };
+          });
+          assert.ok(layout.gap >= 0 && layout.gap <= 64, 'graph should leave room only for the footer at ' + w + 'x' + h);
+          assert.ok(layout.aligned && layout.scrollable, 'inspector should scroll within the graph height');
+          assert.equal(layout.overflow, 0, 'graph controls and footer should fit without page scrolling');
+        }
+      }
       await click('loose');
       assert.equal(await nodes(), 140);
       await click('loose');
