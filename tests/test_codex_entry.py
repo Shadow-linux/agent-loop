@@ -16,6 +16,14 @@ class EntryTests(unittest.TestCase):
         self.assertEqual(set(re.findall(r"^([\w-]+):", front, re.M)), {"name", "description"})
         self.assertIn("name: " + meta["name"], front)
         self.assertIn("Version: " + meta["version"], entry)
+        version = meta["version"]
+        for filename, label in [("README.md", f"**Current version:** {version}"),
+                                ("Usage.md", f"# Agent Loop {version} ")]:
+            text = (ROOT / filename).read_text(encoding="utf-8")
+            self.assertIn(label, text)
+            self.assertIn(f"Shadow-linux/agent-loop/tree/v{version}", text)
+        releases = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertRegex(releases, rf"(?m)^## {re.escape(version)} — \d{{4}}-\d{{2}}-\d{{2}}$")
         guides = [ROOT / "templates" / name for name in ("root-AGENTS.md", "managed-root-AGENTS.md")]
         revisions = set()
         for guide in guides:

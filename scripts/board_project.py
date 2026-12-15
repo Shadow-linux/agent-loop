@@ -9,10 +9,13 @@ import stat
 from urllib.parse import unquote
 
 from board_inventory import record_id
-from board_text import note_content, note_line, note_lines, reading_body, reading_hint, visible_markdown
+from board_text import note_content, note_line, note_lines, reading_body, reading_hint, reading_line, visible_markdown
 from checker_support import discover_memory_root_authority
 from legacy import add_history
 from markdown_links import markdown_targets, split_definitions
+
+
+_HISTORY_LABELS = {"变更记录", "history"}
 
 
 def notes(folder, warnings):
@@ -47,25 +50,37 @@ def _fields(text, label, document=None):
     """Display conventions only. Arbitrary prose remains valid."""
     body, hint, follow, progress = [], "", "", False
     prose = []
+    in_history = False
     for raw in note_lines(text):
+        if heading := re.match(r"^ {0,3}(#{1,3})[ \t]+(.*)", raw):
+            in_history = heading[1] == "###" and heading[2].strip().casefold() in _HISTORY_LABELS
+        if in_history:
+            # A quoted old result belongs in the reader, never in current progress.
+            prose.append(raw)
+            continue
+        content = note_content(raw)
+        # A real progress marker still reopens work if its detail is private.
+        if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
+            progress = True
         line = note_line(raw)
         if not line:
             prose.append(raw)
             continue
         # A code example or link caption can quote a hint without asserting it.
-        content = note_content(raw)
-        if m := re.fullmatch(r"(?:下一步|Next)\s*[:：]\s*(.+)", line, re.I):
+        # A code span may wrap the label with or without its colon.
+        content = re.sub(r"^`((?:下一步|Next)(?:\s*[:：])?)`", r"\1", content, flags=re.I)
+        if re.match(r"(?:下一步|Next)\s*[:：]", content, re.I) and (
+                m := re.fullmatch(r"(?:下一步|Next)\s*[:：]\s*(.+)", line, re.I)):
             follow = m[1]
             if document is not None:
-                document["next"] = reading_hint(raw, follow)
+                document["next"] = reading_hint(content, follow)
         elif re.match(rf"(?:{label})\s*[:：]", content, re.I) and (
                 m := re.fullmatch(rf"(?:{label})\s*[:：]\s*(.+)", line, re.I)):
             hint = m[1]
+            progress = False  # Only a later progress note signals resumed work.
             if document is not None:
                 document["proof"] = reading_hint(raw, hint)
         else:
-            if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
-                progress = True
             body.append(line)
             prose.append(raw)
     reading_body(prose, document)
@@ -78,14 +93,17 @@ def _goal(model, base, text):
     body, summary, follow, started = _fields(parts[0], "已交付|Delivered", base.get("document"))
     row = dict(**base, title=base["name"], work=ref, goal=body, source=key,
                handoff=dict(summary=summary), features=[], next=follow,
-               state="已交付" if summary and not follow else "有进展" if started or summary else "待推进")
+               state="已交付" if summary and not (follow or started) else "有进展" if started or summary else "待推进")
     model["needs"].append(row)
     yield row, parts[0]
     for number, (heading, section) in enumerate(zip(parts[1::2], parts[2::2]), 1):
         document = {} if "document" in base else None
         progress, proof, follow, started = _fields(section, "已核验|Verified", document)
-        label = "已核验" if proof and not follow else "有进展" if started or proof else "待推进"
+        label = "已核验" if proof and not (follow or started) else "有进展" if started or proof else "待推进"
         if (started or proof) and row["state"] == "待推进":
+            row["state"] = "有进展"
+        elif row["state"] == "已交付" and (follow or started):
+            # Keep the previous handoff visible when a task explicitly resumes.
             row["state"] = "有进展"
         task = dict(id=record_id("T", key, str(number)), ref=f"{ref} · {number}",
                     work=ref, note=True, path=key, date=base["date"], req=rid,
@@ -101,9 +119,11 @@ def _memory_summary(text, document=None):
     """Display dated lines from an optional history section without guessing a lifecycle."""
     body, history, prose = [], [], []
     in_history = False
+    pending_heading = None
     for raw in note_lines(text):
         if match := re.match(r"^(#{1,2})[ \t]+(.+)", raw):
-            in_history = match[1] == "##" and match[2].strip().casefold() in {"变更记录", "history"}
+            in_history = match[1] == "##" and match[2].strip().casefold() in _HISTORY_LABELS
+            pending_heading = raw if in_history and document is not None else None
             if not in_history:
                 prose.append(raw)
             continue
@@ -119,6 +139,11 @@ def _memory_summary(text, document=None):
             else:
                 history.append([item[1], event])
                 continue
+        # Keep undated history under its own heading, without an empty section
+        # when every entry went to the timeline or was withheld.
+        if pending_heading and reading_line(raw):
+            prose.append(pending_heading)
+            pending_heading = None
         prose.append(raw)
         if line := note_line(raw):
             body.append(line)
@@ -131,7 +156,6 @@ def _link_notes(model, rows, definitions):
     targets = {row["path"]: row for row, _ in rows if "req" not in row}
     for row, text in rows:
         path = row["path"]
-        text = re.sub(r"(`+)[^`\n]*\1", "", text)
         links = {link.strip("<>") for link in markdown_targets(text, definitions[path])}
         for link in sorted(links):
             raw = unquote(link.partition("#")[0].partition("?")[0])

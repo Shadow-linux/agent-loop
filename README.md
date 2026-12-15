@@ -1,20 +1,20 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.0
+**Current version:** 2.0.1
 
-Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A short task needs no manual setup or task log.
+Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
 > “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
 
-A later session can pick up [plain Markdown notes](references/work.md). Codex corrects stale notes by checking the deliverables. Multiple goals can coexist. A missing subtitle file should not keep an independent report from being finished. No state machine, JSON reports, required Feature package or extra task command.
+Before substantial work, Codex writes or resumes the [goal and its tasks](references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. A later session checks actual deliverables and corrects stale notes. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-[中文使用手册](Usage.md) · [Memory](references/memory.md) · [Existing projects](references/project-guidance.md) · [Changes](CHANGELOG.md)
+[中文使用手册](Usage.md) · [Visual briefs](references/briefs.md) · [Memory](references/memory.md) · [Existing projects](references/project-guidance.md) · [Changes](CHANGELOG.md)
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. Select the [2.0 branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.0) explicitly while the default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.1) once published. For a local preview, use the trusted, unpacked `agent-loop` directory as the source. The default channel follows `main`.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.0. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.1. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -26,7 +26,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.0 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.1 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
@@ -47,18 +47,24 @@ Run the helper from the target project. It checks conventional skill headers in 
 
 | Shortcut | What Codex does |
 |---|---|
-| `$loop-start` | Deliver a goal or resume from the work that exists |
+| `$loop-start` | Start or resume delivery, tracking progress as work changes |
 | `$loop-check` | Inspect current results and gaps, without editing |
 | `$loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
 
 Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](references/design.md).
 
+## When to use a visual comparison
+
+Codex explains results and trade-offs in chat. Ordinary delivery needs no extra page or question. If an important choice is hard to see in a short explanation or table, Codex can offer a [private HTML comparison](references/briefs.md) once with its recommendation. It creates the page only if you ask for it or accept that offer. To request one directly, say “Show me an offline page comparing which orders each team would export.”
+
+Reply in the conversation to decide. If you choose an option directly, Codex skips the extra page. Viewing the comparison never authorizes a choice, implementation or publication. Independent work continues. Read-only checks stay in chat. A brief leaves the dashboard alone. See the [examples](examples/README.md).
+
 ## Notes and dashboard
 
-Use the existing `.agent-loop/` or `agent-loop/` directory. Write a goal in `goals/` only if it should outlive the conversation. Use `memory/` for reusable knowledge with an explicit source. See [a small example](examples/notebook/.agent-loop/goals/orders.md). Match the level of verification to the outcome and project obligations. No Python is required to plan, deliver, reconcile or read notes.
+Use the existing `.agent-loop/` or `agent-loop/` directory. Each substantial objective has a short note in `goals/`. Ordinary delivery requests in an enrolled project work without a special command. A question, plan-only request or check does not change notes. Use `memory/` for reusable knowledge with an explicit source. See [a small example](examples/notebook/.agent-loop/goals/orders.md). Match the level of verification to the outcome and project obligations. No Python is required to plan, deliver, reconcile or read notes.
 
-The optional shortcuts installer and dashboard helper use Python 3.10+ with the standard library. The dashboard opens offline. Requirements and tasks default to Kanban with a list toggle. The memory graph follows explicit links. Progress labels only describe notes. A page cannot validate an artifact or authorize an action.
+The optional shortcut installer, visual brief renderer and dashboard helper use Python 3.10+ with the standard library. The dashboard opens offline. Requirements and tasks default to Kanban with a list toggle. The memory graph follows explicit links. Progress labels only describe notes. A page cannot validate an artifact or authorize an action.
 
 Expand a card or list row to compare tasks, evidence and next steps in place. Select a title for a wider reading view. The bundled Markdown reader preserves headings, lists, quotes and tables in notes. Longer notes have chapter navigation. Links and images appear as captions. The snapshot can contain substantial project text, so keep it private.
 
@@ -66,9 +72,11 @@ Expand a card or list row to compare tasks, evidence and next steps in place. Se
 python3 -B scripts/loop.py board --root "/path/to/project" --view memory
 ```
 
-Return the printed absolute file link. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](Usage.md#看板).
+Ask Codex to open the dashboard or use `$loop-board` whenever you want the latest view. During ordinary delivery, cleanup or migration, Codex maintains Markdown and leaves the dashboard alone. A progress question stays read-only. If the requested deliverable includes the dashboard, Codex exports once after the final notes are ready.
 
-The [memory views](Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. Regenerate the snapshot with `$loop-board` after updating the skill.
+The page shows when it was generated. An unchanged private snapshot keeps its original time. After requesting a fresh export, reload any open tab. Reloading a saved file alone does not read the notes. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](Usage.md#看板).
+
+The [memory views](Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. After upgrading, use `$loop-board` to regenerate an old snapshot immediately.
 
 ## Upgrading from 1.x or a preview
 

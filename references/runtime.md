@@ -12,12 +12,16 @@ Read the user's current instruction and the project's actual rules. Use the smal
 
 At project setup or the start of an authorized Agent Loop delivery, handle [startup guidance](project-guidance.md#startup) yourself, including stale 1.x instructions. If already current, go straight to the goal. A setup request alone ends with the new usage tips. A setup issue need not stop independent work.
 
-Do the work. Keep a simple mental plan or use short [notes](work.md) when continuity matters. Choose tasks by outcome, not ritual. Combine, split, reorder and retire obsolete implementation steps as facts change. Preserve the user's original requirements. A new acceptance condition comes from the user or applicable project rules.
+On authorized delivery, maintain [working notes](work.md) as part of the work. Do this for substantive goals, work that will resume, and explicit tracking requests, including ordinary requests with no shortcut. A self-contained trivial change can skip a new note. Still update an affected existing goal. Questions, plan-only and read-only requests stay within scope.
+
+Once the outcome is clear, find or create the goal **before implementation**. Reserve `##` for independently checkable tasks. Use `###` or prose for details such as change history. Record what is underway as it starts. Adjust the plan when facts change, preserving the user's original scope and decisions. A private plan or a chat update alone leaves the project unaware of the work.
+
+Write back at meaningful changes, especially before switching tasks, waiting for input or handing off. Record the actual result, the outstanding work or a blocker and its effect. Keep working on independent parts. Do not wait until the end or log every command. Updating these notes never requires running a dashboard helper.
 
 - For code, reproduce the problem or inspect a baseline where useful. Use representative inputs, focused tests, a build or an actual interaction as appropriate. For prose, review the result and links. For media, preserve sources, render a separate file, inspect duration and streams and review relevant frames, sound and transitions. Disclose checks you could not perform.
 - Satisfy applicable project testing requirements. Add a regression test where it protects real behavior. Do not generate a test to police every instruction or rerun unrelated checks because prose changed.
 - When a check fails, diagnose the cause, repair within scope and repeat the failing case. Change approach if there is no progress. A genuine blocker affects only its dependents. Continue everything else you can do safely.
-- If approval or a real product choice is missing after investigation, ask one focused question with a recommendation. Follow [authority](design.md). No extra workflow confirmations.
+- If a real choice remains, explain the consequences in chat, recommend a path and ask the decision maker. A short table usually suffices. If the trade-off is hard to show inline, you may offer a [private HTML comparison](briefs.md) once in that message. Do not make one without an explicit request or acceptance. Skip the offer if they decide directly or decline. Continue independent work within [authority](design.md).
 
 ## Recover and reconcile
 
@@ -27,10 +31,14 @@ In authorized work, repair misplaced or outdated notes directly, preserving usef
 
 ## Review and hand off
 
-The owning Codex session reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing. Give the output, the checks and results, and any real gaps. Never quietly drop a failed check or use a stale record to claim success. Update useful notes or [memory](memory.md) once, and refresh an existing board when practical. No background execution.
+The owning Codex session reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing.
+
+Before replying, reconcile the goal with the reviewed result, checks, open work and actual delivery location. Update [reusable memory](memory.md) only when justified. Report the deliverable, evidence and real gaps. Never use a stale record to claim success. No background execution.
+
+Report results in chat and supply the deliverables requested. Never add a report or ask about one just because the work was complex. Deliver an explicitly requested HTML report directly without asking again. Leave the [dashboard](work.md#dashboard-on-request) untouched unless requested. For “finish and show me the board”, export it once after updating the notes. A progress question alone calls for an answer from current evidence.
 
 ### Optional second opinion
 
-When authorized and useful, delegate a bounded question to another Agent. Good cases include conflicting sources, a fresh review of a risky outcome and a batch of old notes. Give the original goal, relevant files and evidence, and a clear read-only scope or an exclusive set of notes it may correct. Ask for the discrepancy, source and correction. Keep unrelated work moving.
+Use an authorized second opinion only when an independent check is likely to catch a consequential mistake. Good cases include conflicting sources, a fresh review of a risky outcome and a batch of old notes. Give the original goal, relevant files and evidence, and a clear read-only scope or an exclusive set of notes it may correct. Ask for the discrepancy, source and correction. Keep unrelated work moving.
 
 Inspect its evidence, compare the proposed changes with current files and reconcile conflicts yourself. Only one writer per shared note at a time. A reviewer cannot grant authority, relax a requirement, certify its own edits on your behalf or turn a preview into a write. If no reviewer is available, perform the same comparison directly. Routine work needs no extra round.

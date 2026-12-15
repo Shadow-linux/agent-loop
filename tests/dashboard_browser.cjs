@@ -30,6 +30,16 @@ async function run() {
       const content = page.locator('#content');
       const detail = page.locator('#detail');
       assert.match(await content.innerText(), /交付概览/);
+      const snapshot = page.locator('#snapshot-time');
+      const generated = await snapshot.getAttribute('datetime');
+      assert.ok(Number.isFinite(Date.parse(generated)));
+      assert.match(await snapshot.textContent(), /\d{4}.*\d{2}:\d{2}/);
+      if (width >= 1280) {
+        assert.ok(await snapshot.isVisible());
+        assert.match(await page.locator('.legal').innerText(), /\$loop-board/);
+        await page.reload();
+        assert.equal(await snapshot.getAttribute('datetime'), generated);
+      }
       assert.equal(await theme(), system);
       await click('appearance');
       await click('theme:dark');

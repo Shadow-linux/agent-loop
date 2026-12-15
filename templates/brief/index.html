@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="@@LANG@@">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>@@TITLE@@ · Loop</title>
+  <style>@@CSS@@</style>
+</head>
+<body>
+<a class="skip" href="#main">@@SKIP@@</a>
+<header>
+  <div class="wrap bar">
+    @@BRAND@@
+    <div class="project">@@PROJECT@@</div>
+    <div class="tools" hidden>
+      <div class="switch" role="group" aria-label="@@APPEARANCE@@">
+        <button data-theme="system" title="@@SYSTEM@@" aria-label="@@SYSTEM@@" aria-pressed="true">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg>
+        </button>
+        <button data-theme="light" title="@@LIGHT@@" aria-label="@@LIGHT@@" aria-pressed="false">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.1 2.1m11.4 11.4 2.1 2.1m0-15.6-2.1 2.1M6.3 17.7l-2.1 2.1"/></svg>
+        </button>
+        <button data-theme="dark" title="@@DARK@@" aria-label="@@DARK@@" aria-pressed="false">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.9 13.1A9 9 0 1 1 10.8 3a7.5 7.5 0 0 0 10.1 10.1Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+<main id="main" class="wrap" tabindex="-1">
+  <div class="intro">
+    <p class="context"><b>@@KIND@@</b><time>@@DATE@@</time></p>
+    <h1>@@TITLE@@</h1>
+    @@SUMMARY@@
+  </div>
+  <div class="layout">
+    @@ASIDE@@
+    <article>
+      @@PREVIEW@@
+      @@SECTIONS@@
+    </article>
+  </div>
+</main>
+<footer class="wrap">
+  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6q0 5 8 9 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>
+  @@FOOTER@@
+</footer>
+<script>@@JS@@</script>
+</body>
+</html>

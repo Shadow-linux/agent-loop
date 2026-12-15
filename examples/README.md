@@ -1,5 +1,11 @@
 # Examples
 
+For the three [visual brief examples](briefs.py), run `python3 -IB examples/briefs.py` in a source checkout. Open the printed local files. The first two use invented data. The third replays the scope and gaps of an earlier isolated trial. Switch scenarios, compare all outcomes, or print. The pages are private temporary files. Nothing is submitted or remembered by opening them.
+
+Ask “帮我比较两种导出规则，给出建议让我选，可以留说明材料。” Expect the recommendation in chat. A short table is usually enough. For a complicated interaction the agent may offer a page once. Reply “按勾选导出” to settle the choice without a page, or “做成可切换的网页给我看” to request the comparison without deciding. A simple fix needs neither an offer nor a report. The dashboard stays unchanged.
+
+To try automatic tracking, use a temporary copy of the notebook with an existing dashboard. Ask Codex to implement an unrelated goal with two independently testable outcomes. Look for the new goal and tasks before implementation, real progress while work proceeds, then the checked results. Confirm the original goals are untouched. Verify that the HTML stays byte-for-byte unchanged, even at handoff. Then ask to open the task board. Check the current results, generation time and evidence without changing any notes. Repeat the work without a dashboard to check that no page appears.
+
 [notebook](notebook/.agent-loop/goals/orders.md) contains fictional notes, including a finished export, work in progress and subtitles waiting on a source. Some tasks cite reusable observations in [memory](notebook/.agent-loop/memory/time.md). Copy the sample to a temporary directory before trying the board.
 
 In the memory view, select [the duplicate-scan rule](notebook/.agent-loop/memory/retry.md) to see its immediate links. Its two dated changes appear in the timeline. The other two examples have file timestamps only.

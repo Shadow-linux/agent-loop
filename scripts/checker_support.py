@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import stat
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -89,6 +90,33 @@ def require_supported_python(version: tuple[int, int] | None = None) -> None:
     if current < (3, 10):
         print("usage error: Python 3.10+ is required", file=sys.stderr)
         raise SystemExit(2)
+
+
+def direct_exists(path, *, directory=False):
+    """Refuse links (including broken links and Windows junctions) before following them."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    expected = stat.S_ISDIR(info.st_mode) if directory else (
+        stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+    )
+    if not expected or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError(f"Refusing linked or unexpected path: {path}")
+    return True
+
+
+def direct_destination(dest):
+    """Reject redirects even when the final directory has not been created."""
+    if ".." in dest.parts:
+        raise ValueError(f"Use a direct destination without '..': {dest}")
+    for folder in [*reversed(dest.parents), dest]:
+        # macOS aliases for system locations, including its standard temporary folders.
+        if sys.platform == "darwin" and folder in (Path("/var"), Path("/tmp")):
+            if folder.resolve() == Path("/private") / folder.name:
+                continue
+        direct_exists(folder, directory=True)
+    return dest.resolve()
 
 
 def atomic_write_bytes(path: Path, content: bytes) -> None:

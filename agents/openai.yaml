@@ -1,6 +1,6 @@
 interface:
   display_name: "Agent Loop"
-  short_description: "接入或升级项目引导，自主完成任务、核验结果并维护项目记忆"
+  short_description: "自主交付并维护项目记忆，默认在对话中说明，按需生成看板和网页报告"
   brand_color: "#2563EB"
   default_prompt: "用 $agent-loop 接入或更新当前项目，保留团队约定，告诉我能用哪些命令。"
 

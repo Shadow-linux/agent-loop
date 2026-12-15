@@ -1,5 +1,6 @@
 """Exercise a real CLI in empty, shared and imperfect project directories."""
 import base64
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -41,9 +42,13 @@ class ProjectTest(unittest.TestCase):
         result = self.cli("board", "--view", "memory")
         page = Path(result["board"])
         self.assertEqual(result["url"], page.as_uri() + "#memory")
+        return page, self.read_page(page)
+
+    @staticmethod
+    def read_page(page):
         html = page.read_text(encoding="utf-8")
         payload = re.search(r'<script id="board-data" type="application/json">(.*?)</script>', html)
-        return page, json.loads(payload[1])
+        return json.loads(payload[1])
 
 
 class BoardTests(ProjectTest):
@@ -51,6 +56,86 @@ class BoardTests(ProjectTest):
         for args in (["start"], ["check"], ["tidy"], ["board", "--if-present"]):
             self.cli(*args)
         self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_notes_and_checks_leave_the_snapshot_untouched_until_requested(self):
+        note = self.note("goals/export.md", "# 订单导出\n## 查询\n进展：核对顺序。")
+        page, initial = self.board()
+        self.assertEqual(initial["tasks"][0]["state"], "有进展")
+        prior = page.read_bytes()
+        stamp = page.stat().st_mtime_ns
+        note.write_bytes("# 订单导出\n已交付：核对通过。\n## 查询\n已核验：清空后顺序不变。".encode())
+        self.note("memory/order.md", "# 空查询保留输入顺序")
+        self.cli("start")
+        self.cli("tidy")
+        self.assertEqual(self.cli("check")["tasks"][0]["state"], "已核验")
+        self.assertEqual(page.read_bytes(), prior)
+        self.assertEqual(page.stat().st_mtime_ns, stamp)
+
+        result = self.cli("board", "--view", "tasks")
+        self.assertTrue(result["refreshed"])
+        self.assertEqual(result["url"], page.as_uri() + "#tasks")
+        latest = self.read_page(page)
+        self.assertEqual(latest["needs"][0]["state"], "已交付")
+        self.assertEqual(latest["tasks"][0]["state"], "已核验")
+        self.assertEqual(latest["memory"][0]["name"], "空查询保留输入顺序")
+
+    def test_generation_time_is_embedded_and_unchanged_until_a_new_export(self):
+        note = self.note("goals/a.md", "# 导出")
+        earliest = datetime.now(timezone.utc).replace(microsecond=0)
+        page, _ = self.board()
+        original = page.read_bytes()
+        match = re.search(rb'<time id="snapshot-time" datetime="([^"]+)">', original)
+        self.assertIsNotNone(match)
+        generated = datetime.strptime(match[1].decode(), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+        self.assertLessEqual(earliest, generated)
+        self.assertLessEqual(generated, datetime.now(timezone.utc))
+        # Simulate a prior export without depending on the wall-clock tick.
+        older = original.replace(match[1], b"2020-01-01T01:02:03Z", 1)
+        page.write_bytes(older)
+        self.assertFalse(self.cli("board")["refreshed"])
+        self.assertEqual(page.read_bytes(), older)
+        note.write_bytes("# 导出\n进展：正在核对。".encode())
+        self.assertTrue(self.cli("board")["refreshed"])
+        self.assertNotIn(b"2020-01-01T01:02:03Z", page.read_bytes())
+
+    def test_optional_export_only_writes_an_existing_board_when_contents_change(self):
+        (self.root / ".git").mkdir()
+        plan = "# 订单工具\n## 查询\n清空后保留原顺序。\n## 导出\n给财务 CSV。"
+        note = self.note("goals/orders.md", plan)
+        self.assertFalse(self.cli("board", "--if-present")["refreshed"])
+        self.assertFalse((self.root / ".git/agent-loop").exists())
+        page, initial = self.board()
+        self.assertEqual([t["state"] for t in initial["tasks"]], ["待推进", "待推进"])
+        os.utime(page, (1700000000, 1700000000))
+        stamp = page.stat().st_mtime_ns
+        result = self.cli("board", "--if-present")
+        self.assertFalse(result["refreshed"])
+        self.assertEqual(result["board"], str(page))
+        explicit = self.cli("board", "--view", "tasks")
+        self.assertFalse(explicit["refreshed"])
+        self.assertEqual(explicit["url"], page.as_uri() + "#tasks")
+        self.assertEqual(page.stat().st_mtime_ns, stamp)
+
+        def refresh(text):
+            note.write_bytes(text.encode())
+            update = self.cli("board", "--if-present")
+            self.assertTrue(update["refreshed"])
+            self.assertEqual(update["board"], str(page))
+            self.assertEqual(note.read_bytes(), text.encode())
+            return self.read_page(page)
+
+        start = refresh(plan.replace("清空后保留原顺序。", "进展：正在复现空查询丢序。"))
+        self.assertEqual([t["state"] for t in start["tasks"]], ["有进展", "待推进"])
+        partial = "# 订单工具\n## 查询\n已核验：清空后原顺序不变。\n## 导出\n进展：已写出 CSV。\n下一步：对照中文名称。"
+        middle = refresh(partial)
+        self.assertEqual([t["state"] for t in middle["tasks"]], ["已核验", "有进展"])
+        self.assertEqual(middle["tasks"][1]["next"], "对照中文名称。")
+        delivery = "# 订单工具\n已交付：查询与导出核对通过。\n## 查询\n已核验：清空保序。\n## 导出\n已核验：中文列回读一致。"
+        final = refresh(delivery)
+        self.assertEqual(final["needs"][0]["state"], "已交付")
+        self.assertEqual([t["state"] for t in final["tasks"]], ["已核验", "已核验"])
+        self.assertFalse(final["tasks"][1]["next"])
+        self.assertEqual(len(list(self.memory.rglob("*.md"))), 1)
 
     def test_unrelated_goals_and_free_prose_coexist_without_a_state_protocol(self):
         old = self.note("goals/subtitles.md", "# 字幕\n旧标签：waiting-for-editor\n## 翻译\n下一步：等英文稿。")
@@ -89,6 +174,89 @@ class BoardTests(ProjectTest):
         self.assertEqual([t["state"] for t in data["tasks"]], ["有进展", "待推进"])
         self.assertEqual(data["needs"][0]["state"], "有进展")
 
+    def test_open_followup_keeps_previous_delivery_as_history(self):
+        note = self.note("goals/finance.md", "# 月报\n已交付：上月样本已核对。\n"
+                         "## 本月样本\n下一步：等待财务原件。\n## 日期\n已核验：日期正确。")
+        before = note.read_bytes()
+        _, data = self.board()
+        self.assertEqual(data["needs"][0]["state"], "有进展")
+        self.assertEqual(data["needs"][0]["handoff"]["summary"], "上月样本已核对。")
+        self.assertEqual([t["state"] for t in data["tasks"]], ["待推进", "已核验"])
+        self.assertEqual(note.read_bytes(), before)
+        self.assertEqual(self.cli("check")["needs"][0]["state"], "有进展")
+        for hint, state in [("进展：对照财务原件。", "有进展"), ("已核验：已对照财务原件。", "已交付")]:
+            note.write_bytes(before.replace("下一步：等待财务原件。".encode(), hint.encode()))
+            self.assertEqual(self.cli("check")["needs"][0]["state"], state)
+
+    def test_goal_history_cannot_finish_or_reopen_current_work(self):
+        source = self.note("goals/report.md", """# 本月报告
+已交付：本月报告。
+### 变更记录
+- 已交付：上月报告。
+- 下一步：等待原件。
+
+## 核对
+进展：核对新样本。
+### 变更记录
+#### 旧检查
+- 已核验：旧样本一致。
+- 密钥：HIDDEN
+
+## 发布说明
+已核验：已对照实际输出。
+### History
+- Progress: rewriting
+- Next: check with product
+
+## 变更记录
+### History
+- Verified: superseded
+### 当前核对
+已核验：日期与来源一致。
+""")
+        original = source.read_bytes()
+        page, data = self.board()
+        for model in (data, self.cli("check")):
+            goal = model["needs"][0]
+            self.assertEqual((goal["handoff"]["summary"], goal["next"]), ("本月报告。", ""))
+            first, second, third = model["tasks"]
+            self.assertEqual((first["state"], first["proof"]), ("有进展", ""))
+            self.assertEqual((second["state"], second["next"]), ("已核验", ""))
+            self.assertEqual((third["title"], third["proof"]), ("变更记录", "日期与来源一致。"))
+        self.assertIn("旧样本一致。", data["tasks"][0]["document"]["body"])
+        self.assertIn("Next: check with product", data["tasks"][1]["document"]["body"])
+        self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
+        self.assertEqual(source.read_bytes(), original)
+
+    def test_later_progress_can_reopen_a_verified_task_without_discarding_evidence(self):
+        prior = "# 导出\n已交付：上月已交。\n## 检查\n已核验：上月无差异。\n"
+        resumed = prior + "进展：正在核对本月样本。\n"
+        note = self.note("goals/report.md", resumed)
+        _, data = self.board()
+        self.assertEqual(data["tasks"][0]["proof"], "上月无差异。")
+        self.assertEqual(data["tasks"][0]["state"], "有进展")
+        self.assertEqual(data["needs"][0]["state"], "有进展")
+        note.write_bytes((resumed + "已核验：本月也无差异。\n").encode())
+        self.assertEqual(self.cli("check")["tasks"][0]["state"], "已核验")
+
+    def test_redaction_keeps_resumed_work_open_without_disclosing_details(self):
+        note = self.note("goals/monthly.md", "# 月报\n已交付：上月已交。\n"
+                         "## 本月\n已核验：上月无差异。\n进展：核对 /Users/person/private 样本。\n"
+                         "## 参考\nVerified: Prior month\nProgress: waiting for https://example.org/private\n"
+                         "## 完成\n进展：核对 /home/me/private\n已核验：本月无差异。\n"
+                         "## 示例\n已核验：样例正确。\n`进展：核对 /home/me/private`\n")
+        before = note.read_bytes()
+        page, board = self.board()
+        for model in (board, self.cli("check")):
+            self.assertEqual(model["needs"][0]["state"], "有进展")
+            self.assertEqual([t["state"] for t in model["tasks"]], ["有进展", "有进展", "已核验", "已核验"])
+            self.assertEqual(model["tasks"][0]["proof"], "上月无差异。")
+            self.assertNotIn("/private", json.dumps(model))
+        self.assertNotIn("/private", page.read_text(encoding="utf-8"))
+        self.assertEqual(note.read_bytes(), before)
+        note.write_text("# 月报\n已交付：上月已交。\n进展：核对 /Users/person/private\n", encoding="utf-8")
+        self.assertEqual(self.cli("check")["needs"][0]["state"], "有进展")
+
     def test_graph_tracks_explicit_links_only_and_repair_is_local(self):
         self.note("goals/a.md", "# A\n## 查询\n按[规则](../memory/order%20rules.md)。\n## 另一项\n")
         self.note("memory/order rules.md", "# 空查询\n来源是[说明](../goals/a.md)和[设计](why.md)。")
@@ -107,6 +275,15 @@ class BoardTests(ProjectTest):
         self.note("goals/search.md", "# 筛选\n## 排序\n已核验：`pytest` 通过，[样例](../../out.csv)顺序正确。")
         _, data = self.board()
         self.assertEqual(data["tasks"][0]["proof"], "pytest 通过，样例顺序正确。")
+
+    def test_runner_commands_stay_private_but_the_observed_result_is_visible(self):
+        self.note("goals/report.md", "# 清单\n## 导出\nnpm run check -- HIDDEN_INPUT\n"
+                  "进展：`pnpm run test HIDDEN_RUN`\npytest -q HIDDEN_PATH\n"
+                  "已核验：`pytest` 通过。")
+        page, model = self.board()
+        self.assertNotIn("HIDDEN_", page.read_text(encoding="utf-8"))
+        self.assertNotIn("HIDDEN_", json.dumps(self.cli("check")))
+        self.assertEqual(model["tasks"][0]["proof"], "pytest 通过。")
 
     def test_reading_view_keeps_structure_without_exporting_private_markdown(self):
         source = self.note("memory/rule.md", """# 角色与协作
@@ -204,16 +381,42 @@ python3 HIDDEN_SCRIPT
         self.note("goals/a.md", "# 说明\n[已交付：示例](../other.md)\n## 示例\n"
                   "`已核验：参考写法`\n`[样例](../memory/fake.md)`\n"
                   "`[不存在](../memory/missing.md)` 和[实际](../memory/rule.md)\n"
-                  "## 检查\n已核验：`pytest` 结果符合要求。")
+                  "## 检查\n已核验：`pytest` 结果符合要求。\n"
+                  "`Next: optional example`\n[下一步：案例](../other.md)")
         self.note("memory/fake.md", "# 示例")
         self.note("memory/rule.md", "# 实际")
         _, data = self.board()
         self.assertFalse(data["needs"][0]["handoff"]["summary"])
         self.assertFalse(data["tasks"][0]["proof"])
         self.assertIn("pytest", data["tasks"][1]["proof"])
+        self.assertEqual(data["tasks"][1]["state"], "已核验")
+        self.assertFalse(data["tasks"][1]["next"])
         self.assertEqual(data["changes"], [])
         self.assertEqual({n["ref"]: n["uses"] for n in data["memory"]},
                          {"fake": [], "rule": [data["tasks"][0]["id"]]})
+
+    def test_multiline_code_is_not_a_verification_or_source(self):
+        note = self.note("goals/doc.md", "# 文档\n## 示例\n说明 `示例\n已核验：示例\n"
+                         "[规则](../memory/order.md)\n末行`。\n"
+                         "``包装 `代码`\n进展：示例\n[规则](../memory/order.md)``\n"
+                         "## 真任务\n已核验：`pytest` 通过，见[规则](../memory/order.md)。")
+        self.note("memory/order.md", "# 订单")
+        before = note.read_bytes()
+        _, data = self.board()
+        sample, actual = data["tasks"]
+        self.assertEqual(sample["state"], "待推进")
+        self.assertFalse(sample["proof"])
+        self.assertIn("已核验：示例", sample["document"]["body"])
+        self.assertEqual(actual["proof"], "pytest 通过，见规则。")
+        self.assertEqual(data["memory"][0]["uses"], [actual["id"]])
+        self.assertEqual(note.read_bytes(), before)
+
+    def test_reference_definitions_require_a_valid_destination_and_optional_title(self):
+        self.note("goals/doc.md", "# 文档\n## 示例\n[规则][a]\n\n[a]: ../memory/order.md 不是标题\n"
+                  "## 实际\n[规则][b]\n\n[b]: ../memory/order.md \"原始规则\"\n")
+        self.note("memory/order.md", "# 订单")
+        _, data = self.board()
+        self.assertEqual(data["memory"][0]["uses"], [data["tasks"][1]["id"]])
 
     def test_indented_examples_are_neither_work_nor_links(self):
         self.note("goals/readme.md", "# 使用说明\n\n    已交付：仅示例\n\n## 操作\n\n"
@@ -223,6 +426,27 @@ python3 HIDDEN_SCRIPT
         self.assertFalse(data["needs"][0]["handoff"]["summary"])
         self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已验证。"])
         self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_only_complete_markdown_links_are_task_evidence(self):
+        self.note("goals/doc.md", r"""# 说明
+## 语法示例
+\[示意](../memory/rule.md)
+[未闭合](../memory/rule.md
+[多余文本](../memory/rule.md INVALID)
+## 实际引用
+[含标题](../memory/rule.md "来源")
+## 带空格的路径
+[含空格](<../memory/rule 2.md> '来源')
+## 文件名括号
+[示例](../memory/rule(3).md)
+""")
+        for name in ("rule", "rule 2", "rule(3)"):
+            self.note(f"memory/{name}.md", "# 说明")
+        _, data = self.board()
+        uses = {m["ref"]: m["uses"] for m in data["memory"]}
+        for n, name in enumerate(("rule", "rule 2", "rule(3)"), 1):
+            self.assertEqual(uses[name], [data["tasks"][n]["id"]])
+        self.assertEqual(data["changes"], [])
 
     def test_memory_timeline_only_reports_explicit_safe_dated_changes(self):
         source = self.note("memory/time.md", """# 门店日期
@@ -257,6 +481,36 @@ python3 HIDDEN_SCRIPT
         self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
         self.assertEqual(source.read_bytes(), original)
 
+    def test_memory_keeps_undated_history_separate_from_open_questions(self):
+        source = self.note("memory/waitlist.md", """# 候补约定
+## 留待讨论
+提醒渠道待定。
+
+## 变更记录
+- 2026-12-15 采用同时邀请。
+- 10 月 15 日 整理人误以为顺位邀请已定。
+- 2026-02-30 日期有误，待核对。
+
+## 使用范围
+仅限工坊。
+
+## History
+- 2026-12-16 Checked with the team.
+- 密钥：HIDDEN
+""")
+        original = source.read_bytes()
+        page, data = self.board()
+        record = data["memory"][0]
+        doc = record["document"]["body"]
+        self.assertIn("提醒渠道待定。\n\n## 变更记录\n- 10 月 15 日 整理人误以为顺位邀请已定。", doc)
+        self.assertIn("2026-02-30 日期有误，待核对。\n\n## 使用范围", doc)
+        self.assertNotIn("## History", doc)
+        self.assertNotIn("采用同时邀请", doc)
+        self.assertEqual(record["history"], [["2026-12-15", "采用同时邀请。"],
+                                             ["2026-12-16", "Checked with the team."]])
+        self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
+        self.assertEqual(source.read_bytes(), original)
+
     def test_reference_style_link_belongs_to_the_task_using_it(self):
         self.note("goals/a.md", "# 筛选\n## 查询\n使用[原顺序][order]。\n## 重置\n独立。\n\n"
                   "[order]: ../memory/sort.md\n[unused]: ../memory/unused.md")
@@ -270,9 +524,10 @@ python3 HIDDEN_SCRIPT
         for marker in ("", "- ", "1. ", "2) "):
             with self.subTest(marker=marker):
                 self.note("goals/filter.md", f"# 筛选\n已交付：桌面\n{marker}下一步：核对 /Users/person/private\n"
-                          f"## 清空\n已核验：顺序保留\n{marker}`Next:` https://example.org/private\n")
+                          f"## 清空\n已核验：顺序保留\n{marker}`Next:` https://example.org/private\n"
+                          f"## 对照\n已核验：本地记录\n{marker}`下一步`：核对 /Users/person/private\n")
                 page, data = self.board()
-                for row in (data["needs"][0], data["tasks"][0]):
+                for row in (data["needs"][0], *data["tasks"]):
                     self.assertTrue(row["next"])
                     self.assertEqual(row["state"], "有进展")
                 self.assertNotIn("/private", page.read_text(encoding="utf-8"))
@@ -305,7 +560,11 @@ python3 HIDDEN_SCRIPT
         self.assertEqual(page.parent, self.root / ".git/agent-loop")
         if os.name == "posix":
             self.assertEqual(page.stat().st_mode & 0o077, 0)
+            page.chmod(0o644)
+            self.assertTrue(self.cli("board", "--if-present")["refreshed"])
+            self.assertEqual(page.stat().st_mode & 0o077, 0)
         page.write_bytes(b"personal HTML")
+        self.cli("board", "--if-present", success=False)
         self.cli("board", success=False)
         self.assertEqual(page.read_bytes(), b"personal HTML")
 

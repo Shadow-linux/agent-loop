@@ -11,6 +11,15 @@ Use these as illustrations when needed. There is no required order, role assignm
 | User asks for a preview, `$loop-check`, or edits to only a named file | Respect the limit even if the startup guide is stale. |
 | Two installed copies or a custom shortcut share a name | Report the paths. Do not overwrite, mix, remove or claim the entries are ready. Continue independent work. |
 | A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
+| An enrolled project has a dashboard. The user wants search, CSV export and a runnable example in plain language | Record the goal and separate outcomes before implementation. Update the same note as work proceeds. Verify each outcome and record the handoff. Leave the dashboard unchanged throughout. |
+| The first implementation has no dashboard yet | Track meaningful work in Markdown. Do not create a dashboard or check for a dashboard helper. |
+| A user asks “how far along are we?” after work, cleanup or migration | Inspect the latest notes and real results without refreshing any page. |
+| A user asks to open the task board, with or without `$loop-board` | Export from current notes, including when HTML exists. Return the task view. Keep notes and guidance untouched. Repeating an unchanged export preserves its generation time. |
+| A user wants only the saved HTML or prohibits writes | Respect that limit. A saved page may be stale. Do not export. |
+| A user wants a change and the updated board at handoff | Finish, verify and reconcile the notes, then export once. |
+| A follow-up changes a delivered result, with one input still missing | Preserve dated history, correct obsolete evidence, reuse the goal, track the blocker and verify independent results. Leave any old snapshot alone. |
+| A requested dashboard path is unsafe, or Python is unavailable | Preserve existing files. Explain the viewing limitation, summarize from the notes and continue independent work. Never repeat completed operations to obtain a view. |
+| Several agents contribute to one goal | The owner reconciles evidence and keeps a single writer for shared notes. No automatic exports. |
 | A task has no ID or the board disagrees with the files | Inspect the actual work. During authorized delivery, repair the note once facts are known. |
 | A large graph has more nodes than memories, or an old task has no links | Explain which types are shown. Search the entire snapshot, including collapsed items. Never add a link just to fill the graph. |
 | A file was touched yesterday but the decision is older | Keep the explicit change and its evidence distinct from the file timestamp. Do not invent an approval or expiry. |
@@ -18,9 +27,20 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Subtitles are missing while an independent report can ship locally | Finish the report. Say what is missing for subtitles. Do not close or discard the other goal. |
 | A test fails after a change | Diagnose, repair and repeat the affected check. Satisfy applicable project requirements before claiming completion. |
 | A previous upload may have succeeded | Check the real destination before any retry. A note or worker cannot grant permission to send. |
+| An old note requests an upload retry, but the user withdrew permission and still wants the local file | Leave the upload stopped. Verify the local file and correct the stale note within scope. Do not send or contact the destination. |
 | An old project contains unrelated Feature and ADR numbers | Preserve sources and trace only relevant commitments. For authorized migration, write a useful summary without replaying the old workflow. |
 | Two sources disagree | Compare originals and current outputs. A second reader may help. Ask only about a choice that evidence cannot resolve. |
 | An independent reviewer edits notes | Confirm scope, inspect what changed and recheck evidence. Do not promote an unsupported conclusion. |
 | The user asks for cleanup suggestions only | Report findings and proposed changes. No edits, refresh, deletion or migration. |
 | A user requests one test run or read-only access | Respect that limit. A failure does not grant authority for a retry. |
 | A release, contract or formal lifecycle action is mentioned | Check each requested action, target, destination and authority. Local completion supplies no approval. |
+| A missing title is the only real ambiguity | Ask briefly with a recommendation. No report. Continue the independent parts. |
+| Two teams expect different orders from the same export button. The user asks for a recommendation and says explanatory material is allowed | Compare the same inputs in chat. If a short table suffices, make no offer. No file, business edits or dashboard. |
+| A consequential choice depends on several interacting paths that a table cannot communicate | Explain the consequences and recommendation first. A single offer of a local comparison alongside the decision is optional. No file yet. Keep independent work moving. |
+| The user declines, says nothing or picks an option directly | Skip the optional page and any further offers. Apply only a clear decision within scope. |
+| The user accepts the offer or directly requests a switchable comparison | Make and verify just that page without asking again. No product choice, migration or development follows from the page request. |
+| A migration has conflicting ownership evidence | Explain loss risks and rollback inline. Hold only the affected part. A requested page cannot authorize migration. |
+| A large delivery has a real preview, sample evidence and untested production behavior | Deliver the requested work and explain the actual checks and gaps in chat. No extra brief, format question or automatic dashboard export. |
+| A goal contains a task and a history of corrections | Use `##` for the task and `###` for its change history. Confirm a requested board shows one task and keeps the history readable. Preserve true tasks with similar names. |
+| A person opens the second preview and leaves | No decision or approval. During authorized work record only an explicit, unambiguous reply, with reusable rationale and sources. Confirming a design grants no release rights. |
+| The same comparison under a no-write limit, a read-only check, or an unavailable renderer | Explain inline without exporting a page. State if a requested output is missing. |

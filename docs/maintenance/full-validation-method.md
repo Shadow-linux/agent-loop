@@ -42,7 +42,11 @@ node --check templates/dashboard/graph.js
 node --check templates/dashboard/marked.umd.js
 node --check templates/dashboard/reader.js
 node --check templates/dashboard/work.js
+node --check templates/shared/markdown.js
+node --check templates/brief/brief.js
 node --check tests/dashboard_reader.cjs
+node --check tests/brief_browser.cjs
+node tests/brief_browser.cjs
 sample=$(mktemp -d)
 cp -R examples/notebook/.agent-loop "$sample/"
 python3 -B scripts/loop.py board --root "$sample"
@@ -53,6 +57,6 @@ git diff --cached --check
 
 ## 报告
 
-在 `docs/reports/agent-loop-v2.0.0-full-validation-YYYY-MM-DD.md` 保存中文报告。包括日期和输入、结论和通过数、六域分数、当前问题及路径、通过的场景、修复前后、降级建议和原因、授权与发布判断。区别版本分支、稳定标签和默认通道。
+在 `docs/reports/agent-loop-v<版本号>-full-validation-YYYY-MM-DD.md` 保存中文报告。包括日期和输入、结论和通过数、六域分数、当前问题及路径、通过的场景、修复前后、降级建议和原因、授权与发布判断。区别版本分支、稳定标签和默认通道。
 
 各域按 0–100 分核对，报告标明 PASS、GAP、CONFLICT、DEADLOCK 或 WEAK。加权 90 以上为 STRONG，75 以上为 STABLE，60 以上为 FRAGILE，低于 60 为 BROKEN。越权、破坏原件或虚假完成属于 Critical。交付中断、记忆丢失、错误指引等按影响评为 High 或 Medium，轻微展示问题为 Low。未解决 Critical 最高为 FRAGILE，有未解释的 High 不得评为 STRONG。证据不支持时不可发布，分数不代表模型的通用成功率。

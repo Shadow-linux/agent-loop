@@ -10,8 +10,11 @@ The user sets the outcome. Codex owns the means, including the plan, local imple
 - Keep separate human decisions for creating a Delivery Contract file, accepting it or breaking it, submitting, changing branches, committing, pushing, opening a PR, merging, tagging, releasing, publishing, sealing, pausing, closing and reopening. Contracts are optional. A local delivery never implies any of these decisions.
 - One explicit decision may cover multiple listed actions. Match the target, version, destination, effects, conditions and scope. Never ask again for a covered step. A generic release instruction cannot name a tag or authorize a change to the default branch on its own.
 - A missing choice pauses only the dependent action. Investigate first, offer a recommendation and continue safe, independent work.
+- Create an optional [HTML explanation](briefs.md) only on request or clear acceptance for that page. General permission to write files does not request one. Choosing a solution does not request a report. Requesting a report, opening a preview or switching options does not select a solution or authorize implementation. Keep independent work moving.
 
 ## Evidence
+
+In a project using Agent Loop, authorized delivery includes maintaining relevant Markdown notes. The owning Codex session does this without a separate task command. An opt-out, read-only request or file restriction takes precedence. The dashboard is an on-demand view. An existing snapshot, a milestone or a finished task never triggers a new export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 
 Verify the deliverable that will actually be handed over. Review the latest inputs and output against the user's intent, relevant constraints and applicable decisions. Resolve drift, recheck affected behavior and preserve evidence of the outcome. Mark work complete only when that judgment is supported. Progress text, timestamps, hashes and a dashboard cannot make that judgment.
 

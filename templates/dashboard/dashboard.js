@@ -120,22 +120,6 @@ function icon(name) {
 }
 document.querySelectorAll('[data-icon]').forEach((n) => (n.innerHTML = icon(n.dataset.icon)));
 
-// Encode every display string once at the HTML boundary, including quoted attributes.
-// IDs are independently validated by the exporter. Free text is never a selector or URL.
-const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escaped = (s) => s.replace(/[&<>"']/g, (character) => entities[character]);
-const sourceText = (s) =>
-  String(s).replace(
-    /&(?:amp|lt|gt|quot|#39);/g,
-    (token) =>
-      ({
-        '&amp;': '&',
-        '&lt;': '<',
-        '&gt;': '>',
-        '&quot;': '"',
-        '&#39;': "'",
-      })[token]
-  );
 const data = JSON.parse($('#board-data').textContent, (_, value) =>
   typeof value === 'string' ? escaped(value) : value
 );
@@ -152,7 +136,7 @@ const cmds = [
   [
     'start',
     '开始或继续',
-    '说出目标和需要保留的内容，或继续上次的工作。',
+    '说出目标。Codex 会把进展和核验依据写进项目笔记。',
     '对照上次的笔记和实际文件，完成剩余工作并检查结果。',
     'overview',
   ],
@@ -173,12 +157,16 @@ const cmds = [
   [
     'board',
     '打开看板',
-    '用当前项目记录生成离线看板，可以指定想查看的部分。',
+    '从最新项目笔记生成离线快照，可以指定要查看的部分。',
     '打开项目记忆，查看规则与任务的关联。',
     'memory',
   ],
 ];
 document.querySelectorAll('[data-project]').forEach((el) => (el.textContent = sourceText(data.project)));
+const snapshotTime = $('#snapshot-time');
+snapshotTime.textContent = new Date(snapshotTime.dateTime).toLocaleString('zh-CN', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+});
 $('[data-root]').textContent = sourceText(data.source || '未建立项目记录');
 if (data.example) {
   document.querySelectorAll('.prototype').forEach((el) => (el.textContent = '示例数据'));
@@ -1263,7 +1251,7 @@ function render(moveFocus = false) {
     icon('shield') +
     (data.example
       ? '示例项目 · 所有交互仅影响本页'
-      : '本地只读快照 · 内容来自项目笔记和历史资料，用 $loop-board 刷新') +
+      : '离线快照 · 刷新页面只会重读此文件。用 $loop-board 获取最新记录。') +
     '</p>';
   if ($('#search')) $('#search').value = state.query;
   fillTable();

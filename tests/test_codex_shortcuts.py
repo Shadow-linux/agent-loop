@@ -102,6 +102,20 @@ class CodexShortcutTests(unittest.TestCase):
         self.install(cwd=cwd, check=True)
         self.assertFalse(self.dest.exists())
 
+    def test_user_skill_names_after_long_headers_or_in_yaml_blocks_are_not_shadowed(self):
+        local = self.home / ".agents/skills/custom/SKILL.md"
+        local.parent.mkdir(parents=True)
+        for header in ("# Local skill docs\n" * 270 + "name: loop-tidy",
+                       "name: >-\n  loop-check", "name: |-\n    loop-start"):
+            with self.subTest(name=header[-13:]):
+                content = f"---\n{header}\ndescription: Local skill\n---\n"
+                local.write_text(content, encoding="utf-8")
+                for check in (True, False):
+                    error = self.install(check=check, success=False)
+                    self.assertIn(str(local.parent), error)
+                    self.assertFalse(self.dest.exists())
+                    self.assertEqual(local.read_text(encoding="utf-8"), content)
+
     def test_indirect_link_in_destination_is_refused_before_directories_are_created(self):
         other = self.home / "other"
         other.mkdir()
@@ -185,6 +199,10 @@ class CodexShortcutTests(unittest.TestCase):
                     self.assertTrue((source / relative).is_file())
                 if mode == "board":
                     self.assertIn((source / "scripts/loop.py").as_posix(), body)
+                if mode in ("start", "tidy"):
+                    self.assertNotIn((source / "scripts/loop.py").as_posix(), body)
+                    self.assertIn((source / "references/work.md").as_posix(), body)
+                    self.assertIn((source / "references/briefs.md").as_posix(), body)
 
     def test_repeat_is_a_noop_and_relocation_updates_only_managed_files(self):
         self.install()
@@ -207,14 +225,25 @@ class CodexShortcutTests(unittest.TestCase):
         self.assertIn("legacy.py", self.install(source=moved, success=False))
         shutil.copyfile(ROOT / "scripts/legacy.py", missing)
         for path in ("references/work.md", "references/project-guidance.md", "references/memory.md",
+                     "references/briefs.md", "scripts/offline.py", "templates/shared/brand.html", "templates/shared/base.css",
+                     "templates/shared/markdown.js", "templates/shared/markdown.css",
                      "scripts/board_project.py", "scripts/markdown_links.py", "templates/dashboard/index.html",
                      "templates/dashboard/graph.js", "templates/dashboard/reader.js",
                      "templates/dashboard/reader.css", "templates/dashboard/marked.umd.js"):
             with self.subTest(path=path):
                 (moved / path).unlink()
-                self.assertIn(Path(path).name, self.install(source=moved, success=False))
+                try:
+                    error = self.install(source=moved, success=False)
+                finally:
+                    shutil.copyfile(ROOT / path, moved / path)
+                self.assertIn(Path(path).name, error)
+                self.assertNotIn("Traceback", error)
                 self.assertEqual(page.stat().st_mtime_ns, before)
-                shutil.copyfile(ROOT / path, moved / path)
+        optional = "templates/brief/brief.js"
+        (moved / optional).unlink()
+        self.assertIn("缺少独立报告资源", self.invoke(source=moved, check=True).stdout)
+        self.assertEqual(page.stat().st_mtime_ns, before)
+        shutil.copyfile(ROOT / optional, moved / optional)
         self.install(source=moved)
         project = self.home / "目标目录"
         project.mkdir()

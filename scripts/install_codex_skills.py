@@ -5,16 +5,16 @@ import argparse
 import hashlib
 import os
 import re
-import stat
-import sys
 from pathlib import Path
 
-from checker_support import atomic_write_bytes, configure_utf8_stdio, require_supported_python
+from checker_support import (
+    atomic_write_bytes, configure_utf8_stdio, direct_destination, direct_exists, require_supported_python,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
 SHORTCUTS = {
-    "loop-start": "开始或继续任务，检查并交付成果",
+    "loop-start": "开始或继续任务，记录进展，核验并交付",
     "loop-check": "只读核对进度和缺口",
     "loop-tidy": "预览整理建议。明确要求后再修正笔记或迁移旧数据",
     "loop-board": "打开任务看板和记忆关系图",
@@ -23,48 +23,21 @@ FILES = ("SKILL.md", "agents/openai.yaml")
 RECEIPT = ".agent-loop-shortcut.sha256"
 
 
-def exists(path, *, directory=False):
-    """Refuse links (including broken links and Windows junctions) before following them."""
-    try:
-        info = path.lstat()
-    except FileNotFoundError:
-        return False
-    expected = stat.S_ISDIR(info.st_mode) if directory else (
-        stat.S_ISREG(info.st_mode) and info.st_nlink == 1
-    )
-    if not expected or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-        raise ValueError(f"Refusing linked or unexpected path: {path}")
-    return True
-
-
 def receipt(files):
     return hashlib.sha256(b"\0".join(files[name] for name in FILES)).hexdigest().encode()
 
 
 def installed(target):
-    if not exists(target, directory=True):
+    if not direct_exists(target, directory=True):
         return {}
-    if not exists(target / "agents", directory=True) or not all(
-        exists(target / name) for name in (*FILES, RECEIPT)
+    if not direct_exists(target / "agents", directory=True) or not all(
+        direct_exists(target / name) for name in (*FILES, RECEIPT)
     ):
         raise ValueError(f"已保留未托管或不完整的入口 {target}。请先备份并核对原件。")
     files = {name: (target / name).read_bytes() for name in FILES}
     if (target / RECEIPT).read_bytes() != receipt(files):
         raise ValueError(f"已保留本地修改过的入口 {target}。请先备份并核对差异。")
     return files
-
-
-def destination(dest):
-    """Reject redirects even when the final directory has not been created."""
-    if ".." in dest.parts:
-        raise ValueError(f"Use a direct destination without '..': {dest}")
-    for folder in [*reversed(dest.parents), dest]:
-        # macOS aliases for system locations, including its standard temporary folders.
-        if sys.platform == "darwin" and folder in (Path("/var"), Path("/tmp")):
-            if folder.resolve() == Path("/private") / folder.name:
-                continue
-        exists(folder, directory=True)
-    return dest.resolve()
 
 
 def skill_roots(dest):
@@ -82,6 +55,26 @@ def skill_roots(dest):
     return dict.fromkeys(p.resolve() for p in roots)
 
 
+def declared_name(skill):
+    """Read the top-level name, including a one-line YAML block scalar."""
+    with skill.open(encoding="utf-8-sig", errors="replace") as stream:
+        if stream.readline().strip() != "---":
+            return None
+        for line in stream:
+            if line.rstrip() == "---":
+                break
+            key, colon, value = line.partition(":")
+            if line[:1].isspace() or not colon or key.strip(" '\"") != "name":
+                continue
+            value = value.split("#", 1)[0].strip()
+            if not value or re.fullmatch(r"[>|][1-9+-]{0,2}", value):
+                # Recognized shortcut names occupy a single indented line.
+                body = next((part for part in stream if part.strip()), "")
+                return body.strip() if body[:1].isspace() else None
+            return value.strip("'\"")
+    return None
+
+
 def entries(root):
     """Inspect conventional skill headers without executing skills or traversing linked trees."""
     names = {"agent-loop", *SHORTCUTS}
@@ -96,21 +89,9 @@ def entries(root):
             skill = folder / "SKILL.md"
             if skill.is_symlink() or not skill.is_file():
                 continue
-            with skill.open("rb") as stream:
-                header = stream.read(4096).decode("utf-8-sig", errors="replace").splitlines()
-            if not header or header[0].strip() != "---":
-                continue
-            for line in header[1:]:
-                if line.rstrip() == "---":
-                    break
-                if line[:1].isspace():
-                    continue
-                key, colon, value = line.partition(":")
-                if colon and key.strip(" '\"") == "name":
-                    name = value.split("#", 1)[0].strip().strip("'\"")
-                    if name in names and name != folder.name:
-                        yield name, folder
-                    break
+            name = declared_name(skill)
+            if name in names and name != folder.name:
+                yield name, folder
 
 
 def check_homes(dest):
@@ -128,16 +109,19 @@ def check_homes(dest):
 
 
 def install(dest, *, check=False):
-    dest = destination(dest)
+    dest = direct_destination(dest)
     main_found = check_homes(dest)
     scripts = ("loop board_inventory board_memory board_project board_render board_text checker_support "
-               "legacy markdown_links stage_barrier")
-    references = "runtime design project-guidance work memory"
+               "legacy markdown_links offline stage_barrier")
+    references = "runtime design project-guidance work memory briefs"
     assets = ("index.html", "dashboard.css", "work.css", "reader.css", "dashboard.js", "work.js",
-              "graph.js", "marked.umd.js", "reader.js")
+              "graph.js", "reader.js", "marked.umd.js")
+    shared = ("base.css", "brand.html", "markdown.css", "markdown.js")
+
     for path in ("SKILL.md", "templates/root-AGENTS.md", "templates/managed-root-AGENTS.md",
                  *(f"scripts/{name}.py" for name in scripts.split()),
                  *(f"references/{name}.md" for name in references.split()),
+                 *(f"templates/shared/{name}" for name in shared),
                  *(f"templates/dashboard/{name}" for name in assets)):
         if not (ROOT / path).is_file():
             raise ValueError(f"Incomplete Agent Loop source: {ROOT / path}")
@@ -183,6 +167,13 @@ def install(dest, *, check=False):
     else:
         print("常用目录未检测到 $agent-loop 主技能。请核对安装位置，安装方法见 Usage.md。")
     print("安装器只写指定的快捷入口目录。接入时 Codex 会自动维护 AGENTS.md，旧数据迁移需另行提出。")
+    print("接入后直接说需求，Codex 会把进展写入 Markdown。需要最新看板时用 $loop-board，或直接说“打开项目看板”。")
+    brief_files = ("scripts/brief.py", "templates/brief/index.html", "templates/brief/brief.css",
+                   "templates/brief/brief.js")
+    if all((ROOT / name).is_file() for name in brief_files):
+        print("方案默认在对话中比较。你明确要求或同意后，Codex 才会生成独立网页。看网页不代表选定方案。")
+    else:
+        print("这份安装缺少独立报告资源，可在对话中比较方案。")
 
 
 def main():

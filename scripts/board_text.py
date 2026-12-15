@@ -36,6 +36,9 @@ def _captions(text):
 def _private(text):
     # Check the readable text as well as the decorated line. A quote, heading,
     # checklist or bold marker must not hide a command or a private field.
+    # Runner names in prose are useful evidence. Invocation arguments are private.
+    if re.search(r"\b(?:p?npm\s+(?:run|exec)\b|pytest\s+(?:[-./~]|tests?/))", text, re.I):
+        return True
     visible = re.sub(r"\b(?:pytest|npm|pnpm)\b", "", text)
     if _SENSITIVE.search(visible):
         return True
@@ -68,16 +71,22 @@ def note_lines(text):
         yield line
 
 
+def reading_line(raw):
+    """Return only the Markdown that the offline reader can display."""
+    line = _captions(raw.rstrip())
+    stripped = line.lstrip()
+    if stripped.startswith("<") or re.match(r"^#(?:[ \t]|$)", stripped) or _private(line):
+        return ""
+    return line
+
+
 def reading_body(lines, document):
     """Keep Markdown layout only in the board. Omit examples, comments and private data."""
     if document is None:
         return
     shown, length = [], 0
     for raw in lines:
-        line = _captions(raw.rstrip())
-        stripped = line.lstrip()
-        if stripped.startswith("<") or re.match(r"^#(?:[ \t]|$)", stripped) or _private(line):
-            line = ""
+        line = reading_line(raw)
         if not line and (not shown or not shown[-1]):
             continue
         if length + len(line) > 65536:

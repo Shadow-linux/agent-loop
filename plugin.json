@@ -1,6 +1,6 @@
 {
   "name": "agent-loop",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex.",
   "author": {
     "name": "Shadow-linux",
@@ -20,7 +20,7 @@
   "interface": {
     "displayName": "Agent Loop",
     "shortDescription": "Autonomous Delivery for Codex",
-    "longDescription": "Give Codex a goal. It inspects the current work, chooses a plan, implements, verifies, repairs and hands over the result. Save only useful context in Markdown. Resume from actual evidence and reconcile outdated notes. The optional dashboard makes goals, tasks and memory links visible offline.",
+    "longDescription": "Give Codex a goal. It keeps tasks, progress and checked results in Markdown. Get recommendations in chat. Codex makes a private HTML brief only if you ask for one or accept an offer for that page. Resume from real evidence and preserve reusable decisions. Ask for the offline dashboard to see the current notes.",
     "developerName": "Shadow-linux",
     "category": "Coding",
     "capabilities": [
