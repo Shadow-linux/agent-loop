@@ -246,7 +246,6 @@ function taskReferences(t, refs, label) {
   }).join('');
 }
 function taskContext(t, firstLevel) {
-  if (t.note) return readBody(t, firstLevel);
   const f = by(features, t.featureId);
   const describe = (key, rows) => {
     const matches = rows?.filter((r) => r.ref === key);

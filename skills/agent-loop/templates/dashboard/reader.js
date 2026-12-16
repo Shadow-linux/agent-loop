@@ -9,15 +9,28 @@ function recordFacts(row) {
   const fact = (kind, mark, label, content) =>
     '<div class="readFact ' + kind + '">' + icon(mark) + '<div><strong>' + label + '</strong>' +
     mdBlock(content) + '</div></div>';
-  return (proof ? fact('evidence', 'done', row.handoff ? '交付记录' : '核验依据', proof) : '') +
-    (next && (row.note || next !== row.verification)
-      ? fact('follow', 'arrow', row.archived ? '原记录' : '下一步', next) : '');
+  const pending = next && (row.note || next !== row.verification)
+    ? fact('follow', 'arrow', row.archived ? '原记录' : '下一步', next) : '';
+  const partial = row.note && row.state === '有进展';
+  const label = row.handoff ? (partial ? '上次交付' : '交付记录') : (partial ? '已有核验依据' : '核验依据');
+  const evidence = proof ? fact(partial ? 'evidence partial' : 'evidence', partial ? 'proof' : 'done', label, proof) : '';
+  return row.note ? pending + evidence : evidence + pending;
+}
+
+// Use the exporter's section boundaries. Sanitized headings can differ from the source.
+function workReading(row, firstLevel) {
+  const facts = recordFacts(row);
+  if (!row.note) return ('req' in row ? taskContext(row, firstLevel) : readBody(row, firstLevel)) + facts;
+  const old = mdBlock(row.document?.history, firstLevel);
+  return facts + readBody(row, firstLevel) +
+    (old ? '<details class="readHistory"><summary>' + icon('clock') + '变更记录' + icon('down') +
+      '</summary>' + old + '</details>' : '');
 }
 
 // Multiple tasks may remain open for comparison. Build long task bodies on first
 // expansion, so a large archive doesn't have to parse every document up front.
 function taskReading(t, firstLevel) {
-  const html = taskContext(t, firstLevel) + recordFacts(t);
+  const html = workReading(t, firstLevel);
   const links = (work.byTask.get(t.id) || []).map(m =>
     action('item:' + m.id, icon(isDecision(m) ? 'shield' : 'graph') + mdInline(m.name), 'readRef')
   ).join('');
@@ -90,7 +103,7 @@ function revealButton(row, title) {
 }
 function inlineBody(row) {
   if (by(tasks, row.id)) return taskReading(row, 3);
-  return readBody(row, 3) + recordFacts(row) +
+  return workReading(row, 3) +
     (row.rule ? '<blockquote>' + mdInline(row.rule) + '</blockquote>' : '') +
     taskList(taskGroups.get(row.id) || [], '任务记录', { inlineId: row.id }) +
     action('item:' + row.id, '需求详情' + icon('arrow'), 'readMore');

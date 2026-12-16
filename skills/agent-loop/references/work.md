@@ -8,13 +8,17 @@ Inspect the real project and use its existing `.agent-loop/` or legacy `agent-lo
 
 | When | What to write |
 |---|---|
-| Outcome understood | **Before implementation**, find the matching `goals/<topic>.md` or create it. Capture the `#` goal, scope and expected result. Reserve `##` for independently checkable tasks. Describe what success looks like. A single outcome can stay at goal level. |
+| Outcome understood | **Before implementation**, find the matching `goals/<topic>.md` or create it. Capture the `#` goal, scope and expected result. Reuse the matching task for revisions, checks and retries. Add a `##` only for a distinct outcome worth tracking separately. A single outcome can stay at goal level. |
 | Work starts | Put `进展：` or `Progress:` on a separate line for the part actually underway. Leave future work as plain text. A plan alone is not progress. |
 | A result, blocker or scope change matters | Edit the relevant section now. State what changed, any failed check and what remains (`下一步：` or `Next:`). If the finding changes future work, update and tidy the affected [memory](memory.md) now. Keep independent work moving. Before waiting or handing off, leave enough to resume. |
-| A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Lead with the observed result. Put commands on separate lines. The board omits recognized command lines and private details. Check the snapshot before sharing. Remove resolved next steps and outdated progress. |
+| A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Lead with the observed result. Put commands on separate lines. The board omits recognized command lines and private details. Check the snapshot before sharing. Clear only resolved next steps and stale progress, including any duplicate at goal level. |
 | The requested outcome is reviewed and delivered | Put `已交付：` or `Delivered:` above the first task with the actual output and evidence. Check that any lesson used or corrected still fits the result. |
 
-In goal files, the dashboard reads every `##` as a task. Put current results before `### 变更记录`, `### 历史记录` or `### History`. The reader keeps that section as history, including any old progress labels, until the next heading of the same or higher level. When updating an affected note, fix an accidental task heading without losing history. Keep genuine tasks intact. Memory files have their own [history convention](memory.md).
+Would omitting the work break the agreed result? If so, do it and verify it now where possible. Keep outstanding checks and blockers in `下一步：` even after a partial handoff. Consolidate related items and move superseded results to history. Never defer a requirement just to show completion.
+
+For clearly separate future work, use plain prose or an optional `### 后续工作` section. Link an existing goal if useful. A later idea needs no new card or `Next:` marker.
+
+In goal files, the dashboard reads every `##` as a task. Put current results before `### 变更记录`, `### 历史记录` or `### History`. The reader folds that section, including old progress labels, until the next heading of the same or higher level. When updating an affected note, fix an accidental task heading without losing history. Keep genuine tasks intact. Memory files have their own [history convention](memory.md).
 
 Use these display hints for applicable facts. They are not a required sequence. Write one current hint per fact, without bullets, dates or emphasis before the label. Put dates, details or previous observations on separate lines. A failed check never earns a success hint. If prior success no longer holds, preserve its history as dated prose and correct stale hints on both task and goal. On resume, compare the actual files first. Never manufacture intermediate steps or replace the original request.
 
@@ -25,6 +29,9 @@ Use these display hints for applicable facts. They are not a required sequence. 
 ## 匹配与还原
 沿用[空查询规则](../memory/order.md)。
 已核验：清空关键词后，三笔订单顺序与原表相同，已选行保留。
+
+### 后续工作
+本期只使用本地数据。接入远程分页时再核对跨页勾选。
 
 ### 变更记录
 早期原型按名称重排。现按原始顺序显示，避免勾选位置跳动。

@@ -66,17 +66,25 @@ def notes(folder, warnings):
             warnings.append(f"无法读取 {key}，请核对原件。")
 
 
+def _with_previous(value, previous):
+    """Keep the last hint first, without dropping parallel checks on the same card."""
+    if not previous:
+        return value
+    combined = value + "\n" + previous
+    return combined if len(combined) <= 1400 else combined[:1399] + "…"
+
+
 def _fields(text, label, document=None):
     """Display conventions only. Arbitrary prose remains valid."""
     body, hint, follow, progress = [], "", "", False
-    prose = []
+    prose, history = [], []
     in_history = False
     for raw in note_lines(text):
         if (boundary := _history_boundary(raw, 3)) is not None:
             in_history = boundary
         if in_history:
-            # A quoted old result belongs in the reader, never in current progress.
-            prose.append(raw)
+            # Preserve boundaries before redaction removes headings or flattens links.
+            history.append("" if boundary else raw)
             continue
         content = note_content(raw)
         # A real progress marker still reopens work if its detail is private.
@@ -91,19 +99,21 @@ def _fields(text, label, document=None):
         content = re.sub(r"^`((?:下一步|Next)(?:\s*[:：])?)`", r"\1", content, flags=re.I)
         if re.match(r"(?:下一步|Next)\s*[:：]", content, re.I) and (
                 m := re.fullmatch(r"(?:下一步|Next)\s*[:：]\s*(.+)", line, re.I)):
-            follow = m[1]
+            follow = _with_previous(m[1], follow)
             if document is not None:
-                document["next"] = reading_hint(content, follow)
+                document["next"] = _with_previous(reading_hint(content, m[1]), document.get("next"))
         elif re.match(rf"(?:{label})\s*[:：]", content, re.I) and (
                 m := re.fullmatch(rf"(?:{label})\s*[:：]\s*(.+)", line, re.I)):
-            hint = m[1]
+            hint = _with_previous(m[1], hint)
             progress = False  # Only a later progress note signals resumed work.
             if document is not None:
-                document["proof"] = reading_hint(raw, hint)
+                document["proof"] = _with_previous(reading_hint(raw, m[1]), document.get("proof"))
         else:
             body.append(line)
             prose.append(raw)
     reading_body(prose, document)
+    if history and document is not None:
+        reading_body(history, document, field="history")
     return " ".join(body)[:1400], hint, follow, progress
 
 

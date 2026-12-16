@@ -60,10 +60,16 @@ async function run() {
         await click('layout:board');
         await fits();
       }
+      await page.fill('#search', '按名称排序');
+      assert.equal(await page.locator('.workCard .cardTitle').innerText(), '匹配与还原');
       await page.fill('#search', '匹配与还原');
       assert.equal(await page.locator('.workCard').count(), 1);
       await page.locator('.cardTitle').click();
       assert.match(await detail.innerText(), /12 笔/);
+      assert.match(await detail.innerText(), /跨页勾选/);
+      assert.doesNotMatch(await detail.innerText(), /按名称排序/);
+      await detail.locator('details summary').click();
+      assert.match(await detail.innerText(), /按名称排序/);
       assert.match(await detail.innerText(), /清空筛选保留原顺序/);
       await detail.locator('[data-do^="locate:"]').click();
       await page.locator('.kNode').first().waitFor();

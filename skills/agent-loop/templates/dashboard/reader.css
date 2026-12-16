@@ -7,7 +7,7 @@ dialog.reader {
   scroll-padding-top: 116px;
 }
 /* Anchor disclosures so expanding or folding a task never recenters the dialog. */
-dialog.reader:has(.readGroup) {
+dialog.reader:has(.readGroup, .readHistory) {
   margin-block: 0;
   inset-block-start: max(5dvh, 50dvh - 500px);
 }
@@ -234,6 +234,46 @@ tr:has(.readRow[aria-expanded=true]) > td:last-child > .ico {
   background: color-mix(in srgb, var(--success) 63%, var(--paper));
   color: var(--ok);
 }
+.readFact.partial {
+  background: var(--base);
+  color: var(--mid);
+}
+.readFact + .markdown {
+  margin-top: 18px;
+}
+.readHistory {
+  margin-top: 16px;
+  border-block: 1px solid var(--rule);
+}
+.readHistory summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  font-size: 14px;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  outline-offset: -3px;
+}
+.readHistory summary::-webkit-details-marker {
+  display: none;
+}
+.readHistory summary:hover {
+  color: var(--pine);
+}
+.readHistory summary .ico:last-child {
+  margin-left: auto;
+  width: 15px;
+}
+.readHistory[open] summary .ico:last-child {
+  transform: rotate(180deg);
+}
+.readHistory > .markdown {
+  font-size: 14px;
+  padding: 4px 0 16px;
+}
 .readFact > .ico {
   width: 16px;
   height: 16px;
@@ -393,7 +433,7 @@ tr:has(.readRow[aria-expanded=true]) > td:last-child > .ico {
     max-height: 95dvh;
     border-radius: 20px;
   }
-  dialog.reader:has(.readGroup) {
+  dialog.reader:has(.readGroup, .readHistory) {
     inset-block-start: 2.5dvh;
   }
   .reader .dhead {

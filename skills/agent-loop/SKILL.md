@@ -5,14 +5,14 @@ description: Use when setting up or upgrading Agent Loop for Codex, delivering o
 
 # Agent Loop
 
-Version: 2.0.4
+Version: 2.0.5
 
 Own the user's outcome in this Codex session. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
 **First use and upgrades.** For project setup or delivery with Agent Loop selected for this project, follow [project guidance](references/project-guidance.md#startup). Codex creates or refreshes the project's effective `AGENTS.md` itself when needed. Keep local rules and a recovery copy. On setup or change, tell the user what changed and how to use `$agent-loop` and the four optional shortcuts. Do not wait for a second setup request. Read-only or narrowly scoped work stays within its limits.
 
 - Before a consequential choice, use current inputs to find [relevant experience](references/memory.md). Check its scope and source. Carry forward only what changes the approach or verification.
-- During authorized delivery, own the [working notes](references/work.md). Before substantial work, create or reuse one `goals/*.md` per objective. Reserve `##` for checkable tasks and `###` for supporting detail. Record actual starts, meaningful results, blockers and verified handoff. A small fix can skip a new goal unless requested. Update affected goals.
+- During authorized delivery, own the [working notes](references/work.md). Before substantial work, create or reuse one `goals/*.md` per objective. Reuse the matching task. Reserve `##` for distinct outcomes and `###` or prose for details and later ideas. Record actual starts, results, blockers and verified handoff. Small fixes need no new goal unless requested. Update affected goals.
 - Maintain affected memory as you work. For verified lessons, including costly mistakes, explain when to check again. Condense repetition without losing exceptions, history or sources. Leave sound notes alone.
 - Only [export a dashboard](references/work.md#dashboard-on-request) when the user asks for one. Keep its snapshot untouched otherwise.
 - Give results, evidence and recommendations in chat. If an explanation or table makes the choice clear, leave it there. Only when a consequential difference is still hard to see may you offer a page once alongside the recommendation. Create a separate [HTML brief](references/briefs.md) only on request or clear acceptance for that page. Never wait on the format.

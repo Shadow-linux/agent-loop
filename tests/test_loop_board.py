@@ -188,6 +188,33 @@ class BoardTests(ProjectTest):
             note.write_bytes(before.replace("下一步：等待财务原件。".encode(), hint.encode()))
             self.assertEqual(self.cli("check")["needs"][0]["state"], state)
 
+    def test_one_task_keeps_all_current_checks_apart_from_later_work(self):
+        file = self.note("goals/ui.md", """# 权限原型
+## 成员菜单
+已核验：管理员入口正确。
+Verified: 只读菜单正确。
+下一步：正式报表尚未提供。
+Next: 实屏复核。
+### 后续工作
+另期接入分页。
+### 变更记录
+下一步：旧稿复查。
+""")
+        _, board = self.board()
+        task_id = board["tasks"][0]["id"]
+        for model in (board, self.cli("check")):
+            task, = model["tasks"]
+            self.assertEqual(task["state"], "有进展")
+            self.assertEqual(task["next"].splitlines(), ["实屏复核。", "正式报表尚未提供。"])
+            self.assertEqual(task["proof"].splitlines(), ["只读菜单正确。", "管理员入口正确。"])
+        self.assertEqual(board["tasks"][0]["document"]["next"], task["next"])
+        text = file.read_text(encoding="utf-8")
+        file.write_text(text.replace("下一步：正式报表尚未提供。\nNext: 实屏复核。",
+                                     "已核验：实屏和正式报表均已对照。"), encoding="utf-8")
+        finished, = self.board()[1]["tasks"]
+        self.assertEqual((finished["id"], finished["state"], finished["next"]), (task_id, "已核验", ""))
+        self.assertIn("另期接入分页", finished["document"]["body"])
+
     def test_goal_history_cannot_finish_or_reopen_current_work(self):
         source = self.note("goals/report.md", """# 本月报告
 已交付：本月报告。
@@ -223,8 +250,10 @@ class BoardTests(ProjectTest):
             self.assertEqual((first["state"], first["proof"]), ("有进展", ""))
             self.assertEqual((second["state"], second["next"]), ("已核验", ""))
             self.assertEqual((third["title"], third["proof"]), ("变更记录", "日期与来源一致。"))
-        self.assertIn("旧样本一致。", data["tasks"][0]["document"]["body"])
-        self.assertIn("Next: check with product", data["tasks"][1]["document"]["body"])
+        self.assertIn("旧样本一致。", data["tasks"][0]["document"]["history"])
+        self.assertIn("Next: check with product", data["tasks"][1]["document"]["history"])
+        self.assertNotIn("旧样本一致。", data["tasks"][0]["document"]["body"])
+        self.assertEqual(data["needs"][0]["document"]["body"], "")
         self.assertNotIn("HIDDEN", page.read_text(encoding="utf-8"))
         self.assertEqual(source.read_bytes(), original)
 
@@ -263,7 +292,30 @@ class BoardTests(ProjectTest):
             self.assertEqual(memory["history"], [["2026-12-10", "不再按上传日期核对。"],
                                                   ["2026-12-11", "补查跨日重传。"]])
             self.assertIn("示例日期", memory["desc"])
-        self.assertIn("上月数据一致。", board["tasks"][0]["document"]["body"])
+        self.assertIn("上月数据一致。", board["tasks"][0]["document"]["history"])
+
+    def test_history_uses_original_headings_even_if_the_reader_redacts_them(self):
+        self.note("goals/review.md", """# 本期核对
+## 权限
+已核验：已看过原型。
+下一步：实屏复查。
+### 历史记录
+#### 早期版本
+旧稿。
+### 令牌：HIDDEN_VALUE
+本期的公开说明。
+### [History](other.txt)
+链接标题后也是当前说明。
+### 后续工作
+正式接入时验证服务端。
+""")
+        page, board = self.board()
+        task, = board["tasks"]
+        self.assertEqual((task["state"], task["next"]), ("有进展", "实屏复查。"))
+        self.assertEqual(task["document"]["history"], "#### 早期版本\n旧稿。")
+        for text in ("本期的公开说明", "链接标题后也是当前说明", "正式接入时验证服务端"):
+            self.assertIn(text, task["document"]["body"])
+        self.assertNotIn("HIDDEN_VALUE", page.read_text(encoding="utf-8"))
 
     def test_indented_task_after_history_keeps_its_own_evidence_and_links(self):
         self.note("goals/admissions.md", """  # 入场 #
@@ -500,12 +552,17 @@ python3 HIDDEN_SCRIPT
         self.assertTrue(item["document"]["body"].endswith("## 末节\n最后的条件。"))
 
     def test_reader_truncates_only_the_body_and_keeps_later_tasks(self):
-        self.note("goals/draft.md", "# 文稿\n" + ("一段内容。\n\n" * 10000) + "\n## 审阅\n下一步：读一遍。")
+        self.note("goals/draft.md", "# 文稿\n" + ("一段内容。\n\n" * 10000) +
+                  "\n## 审阅\n下一步：读一遍。\n### History\n" + "旧" * 66000 + "\n### 现稿\n标题已更新。")
         _, data = self.board()
         document = data["needs"][0]["document"]
         self.assertTrue(document["truncated"])
         self.assertLessEqual(len(document["body"]), 65536)
-        self.assertEqual(data["tasks"][0]["document"]["next"], "读一遍。")
+        task = data["tasks"][0]["document"]
+        self.assertEqual(task["next"], "读一遍。")
+        self.assertIn("标题已更新", task["body"])
+        self.assertTrue(task["truncated"])
+        self.assertLessEqual(len(task["history"]) + len(task["body"]), 65536)
 
     def test_examples_and_link_labels_do_not_report_results_or_references(self):
         self.note("goals/a.md", "# 说明\n[已交付：示例](../other.md)\n## 示例\n"

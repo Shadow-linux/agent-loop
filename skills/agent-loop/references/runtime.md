@@ -15,7 +15,7 @@ At project setup or the start of an authorized Agent Loop delivery, handle [star
 
 On authorized delivery, maintain [working notes](work.md) as part of the work. Do this for substantive goals, work that will resume, and explicit tracking requests, including ordinary requests with no shortcut. A self-contained trivial change can skip a new note. Still update an affected existing goal. Questions, plan-only and read-only requests stay within scope.
 
-When tracking is warranted, find or create the goal **before implementation**. Reserve `##` for independently checkable tasks. Use `###` or prose for details such as change history. Record what is underway as it starts. Adjust the plan when facts change, preserving the user's original scope and decisions. A private plan or a chat update alone leaves the project unaware of the work.
+When tracking is warranted, find or create the goal **before implementation**. Reuse the task for the same outcome, including fixes and rechecks. Reserve `##` for independently deliverable results. Use `###` or prose for supporting details, later ideas and history. Record what is underway as it starts. Adapt the plan while preserving the user's scope and decisions. A private plan or chat update alone leaves the project unaware of the work.
 
 Write back meaningful results, remaining work and blockers as they arise. If you find stale or duplicate advice or learn something that changes future decisions, [reconcile the affected topic](memory.md) yourself, before switching tasks, waiting or handing off. Continue independent work. No command log or dashboard refresh is needed.
 
@@ -35,7 +35,7 @@ In authorized work, repair misplaced or outdated notes directly, preserving usef
 
 The owning Codex session reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing.
 
-Reconcile the goal and relevant memory with the reviewed result, checks, open work and actual delivery location. Report what was observed and what remains untested. Distinguish a reproduced defect from a plausible risk. Finding no issue in the cases checked is valid. No quota for risks or findings. No background execution.
+Reconcile the goal and relevant memory with the reviewed result, checks, open work and actual delivery location. Clear resolved steps yourself. Keep every unmet part of the agreed result visible, even when blocked. Report observations and remaining gaps. Distinguish a reproduced defect from a plausible risk. Finding no issue in the cases checked is valid. No quota for risks or findings. No background execution.
 
 Report results in chat and supply the deliverables requested. Never add a report or ask about one just because the work was complex. Deliver an explicitly requested HTML report directly without asking again. Leave the [dashboard](work.md#dashboard-on-request) untouched unless requested. For “finish and show me the board”, export it once after updating the notes. A progress question alone calls for an answer from current evidence.
 

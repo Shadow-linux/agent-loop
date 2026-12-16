@@ -1,6 +1,6 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.4
+**Current version:** 2.0.5
 
 Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
@@ -14,11 +14,11 @@ Codex checks [project memory](skills/agent-loop/references/memory.md) when past 
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.4). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.5). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.4. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.5. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -30,7 +30,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.4 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.5 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
@@ -70,7 +70,7 @@ Use the existing `.agent-loop/` or `agent-loop/` directory. Each substantial obj
 
 The optional shortcut installer, visual brief renderer and dashboard helper use Python 3.10+ with the standard library. The dashboard opens offline. Requirements and tasks default to Kanban with a list toggle. The memory graph follows explicit links. Progress labels only describe notes. A page cannot validate an artifact or authorize an action.
 
-Expand a card or list row to compare tasks, evidence and next steps in place. Select a title for a wider reading view. The bundled Markdown reader preserves headings, lists, quotes and tables in notes. Longer notes have chapter navigation. Links and images appear as captions. The snapshot can contain substantial project text, so keep it private.
+Keep revisions and checks on the same task. Leave unmet commitments in its next step. Mention separately planned work in prose or link its existing goal. Expand a card or list row to see outstanding work and evidence first, with history folded. Select a title for a wider reading view. The Markdown reader preserves headings, lists, quotes and tables. Longer notes have chapter navigation. Links and images appear as captions. Keep the snapshot private.
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/loop.py" board --root "/path/to/project" --view memory

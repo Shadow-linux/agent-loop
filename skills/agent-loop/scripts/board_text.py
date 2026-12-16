@@ -97,23 +97,25 @@ def reading_line(raw):
     return line
 
 
-def reading_body(lines, document):
+def reading_body(lines, document, *, field="body"):
     """Keep Markdown layout only in the board. Omit examples, comments and private data."""
     if document is None:
         return
+    # Reserve the shared excerpt budget for current work before older changes.
+    budget = 65536 - len(document.get("body", ""))
     shown, length = [], 0
     for raw in lines:
         line = reading_line(raw)
         if not line and (not shown or not shown[-1]):
             continue
-        if length + len(line) > 65536:
+        if length + len(line) > budget:
             if not shown:
-                shown.append(line[:65536])
+                shown.append(line[:budget])
             document["truncated"] = True
             break
         length += len(line) + 1
         shown.append(line)
-    document["body"] = "\n".join(shown).strip()
+    document[field] = "\n".join(shown).strip()
 
 
 def reading_hint(raw, fallback):

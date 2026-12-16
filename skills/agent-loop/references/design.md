@@ -18,6 +18,6 @@ Authorized delivery includes maintaining relevant [memory](memory.md) and goals.
 
 The dashboard is an on-demand view. An existing snapshot, a milestone or a finished task never triggers a new export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 
-Verify the deliverable that will actually be handed over. Review the latest inputs and output against the user's intent, relevant constraints and applicable decisions. Resolve drift, recheck affected behavior and preserve evidence of the outcome. Mark work complete only when that judgment is supported. Progress text, timestamps, hashes and a dashboard cannot make that judgment.
+Verify the deliverable that will actually be handed over. Review the latest inputs and output against the user's intent, relevant constraints and applicable decisions. Resolve drift, recheck affected behavior and preserve evidence of the outcome. A partial handoff leaves unmet requirements open. A separately planned future integration need not delay a verified prototype. Progress text, timestamps, hashes and a dashboard cannot establish completion.
 
 Historical project rules that still bind the work remain in force. Keep human source material and accepted decisions intact. If source instructions conflict, resolve authority before changing what depends on them. Do not let formatting or an old workflow label become a substitute for checking what happened.

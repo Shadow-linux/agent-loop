@@ -11,7 +11,7 @@ For setup or delivery, maintain the project's startup guide yourself under `../.
 
 Recover the goal, limits and unfinished work from current decisions and actual results. Follow `../../references/memory.md` when experience could change a decision. Use clues from the inputs, check exceptions and apply only what fits this task. For recurring failures, test the assumption behind earlier fixes.
 
-Follow `../../references/work.md`. Before substantial implementation, create or reuse the goal and use `##` only for checkable tasks. Keep supporting history in prose or under `###`. Record real starts, milestones, blockers and remaining work as they happen. A standalone small fix can skip a new goal. Update affected existing goals.
+Follow `../../references/work.md`. Before substantial implementation, create or reuse the goal. Reuse the current task for fixes and checks. Reserve `##` for distinct outcomes. Keep later ideas in prose and superseded entries under `### History` or `### 变更记录`. Record real starts, milestones, blockers and unmet commitments as they arise. A standalone small fix can skip a new goal. Update affected existing goals.
 
 Save verified lessons with the situation that should prompt a future check. Reconcile stale or repetitive advice as you go. Keep evidence, exceptions, links and meaningful history. Leave the dashboard untouched unless requested, then export the requested view once the notes are current.
 

@@ -483,6 +483,7 @@ function filteredRows(which) {
       x.name,
       x.desc,
       x.document?.body,
+      x.document?.history,
       x.document?.proof,
       x.document?.next,
       ...(x.history || []).map(([, line]) => line),
@@ -929,6 +930,7 @@ function kSearch() {
         kTypes[n.kind],
         n.row.desc || '',
         n.row.document?.body || '',
+        n.row.document?.history || '',
         n.row.kind || '',
         n.row.path || '',
         sources[n.id]?.[2] || '',
@@ -1108,7 +1110,7 @@ function itemDetail(id) {
       html += '<h4>变更记录</h4>' + timeline(m.history.slice().sort((a, b) => b[0].localeCompare(a[0])).map(([date, label]) => ({ date, label, line: '' })));
     if (m.note && m.date) html += '<p class="meta">文件最近修改于 ' + m.date + '</p>';
   } else if (t) {
-    html += taskContext(t) + recordFacts(t);
+    html += workReading(t);
     const used = work.byTask.get(t.id) || [];
     html +=
       related(t.req ? [t.req] : [], '所属需求') +
@@ -1118,7 +1120,7 @@ function itemDetail(id) {
     if (t.recordedState)
       html += '<p class="small">原始状态 ' + t.recordedState + (t.archived ? ' · 历史记录' : '') + '</p>';
   } else if (r) {
-    html += readBody(r) + recordFacts(r);
+    html += workReading(r);
     if (r.rule)
       html +=
         '<h4>' +
