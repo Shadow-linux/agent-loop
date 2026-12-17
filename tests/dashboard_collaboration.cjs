@@ -30,9 +30,15 @@ module.exports = async function collaboration(browser) {
     await page.setViewportSize({width, height: 810});
     await page.emulateMedia({ colorScheme: width < 900 ? 'dark' : 'light' });
     await page.goto(pathToFileURL(result.board).href);
-    if (width <= 960) await page.locator('[data-do=commands]:visible').first().click();
+    assert.match(await page.locator('.collabEntry').textContent(), /Agent Team/);
+    if (width <= 960) {
+      await page.locator('[data-do=commands]:visible').first().click();
+      const teamCommand = page.locator('.cmds li').filter({hasText: '$loop-team'});
+      assert.equal(await teamCommand.locator('b').innerText(), 'Agent Team');
+    }
     await page.locator('[data-do=collaboration]:visible').first().click();
-    assert.equal(await page.getByRole('switch', { name: '子 Agent 协作' }).count(), 0);
+    assert.equal(await page.locator('.collabPanel h3').innerText(), 'Agent Team');
+    assert.equal(await page.locator('.collabPanel').getByRole('switch').count(), 0);
     assert.ok((await page.locator('.collabPanel').innerText()).includes(path.basename(root)));
     const badge = page.locator('[data-collab-mode]');
     const label = {on: '已开启', off: '已关闭', unset: '未设置', unknown: '待核对'}[mode];

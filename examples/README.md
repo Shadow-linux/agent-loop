@@ -20,7 +20,7 @@ The other example directories illustrate historical 1.x records. Preserve their 
 
 To try onboarding, put a team rule in an isolated project's `AGENTS.md`. Ask `$agent-loop 接入当前项目，告诉我可用的命令。` Check that Codex keeps the rule and the original file's backup. Repeat with the updated guide. The second run should leave the file alone. Try `$loop-check` in an old project to see a read-only check.
 
-In that same isolated project, send `$loop-team` to read the preference. Open **子 Agent 协作** on the dashboard, check the timestamp and copy `$loop-team on`. Neither action changes the guide. Send the command in that project chat, reload the page and check the green **已开启** badge. In a fresh session ask for independent checks of the daily totals and order filtering. Compare the evidence against the originals. If delegation is unavailable, expect an explanation and local checks. Send `$loop-team off` and check the orange **已关闭** badge. The team rule survives both changes. Repeat without a dashboard and check that none is created.
+In that same isolated project, send `$loop-team` to read the preference. Open **Agent Team** on the dashboard, check the timestamp and copy `$loop-team on`. Neither action changes the guide. Send the command in that project chat, reload the page and check the green **已开启** badge. In a fresh session ask for independent checks of the daily totals and order filtering. Compare the evidence against the originals. If delegation is unavailable, expect an explanation and local checks. Send `$loop-team off` and check the orange **已关闭** badge. The team rule survives both changes. Repeat without a dashboard and check that none is created.
 
 ## Checking a handoff
 

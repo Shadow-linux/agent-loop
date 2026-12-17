@@ -19,7 +19,7 @@ SHORTCUTS = {
     "loop-check": "只读核对进度和缺口",
     "loop-tidy": "预览整理建议。明确要求后再修正笔记或迁移旧数据",
     "loop-board": "打开任务看板和记忆关系图",
-    "loop-team": "查看子 Agent 协作偏好。加 on 开启，off 关闭，更新已有看板",
+    "loop-team": "查看 Agent Team 偏好。加 on 开启，off 关闭，更新已有看板",
 }
 FILES = ("SKILL.md", "agents/openai.yaml")
 RECEIPT = ".agent-loop-shortcut.sha256"

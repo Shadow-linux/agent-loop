@@ -164,7 +164,7 @@ const cmds = [
   ],
   [
     'team',
-    '子 Agent 协作',
+    'Agent Team',
     '单独发送查看状态。加 on 开启，off 关闭。设置只对发送命令的项目生效。',
     '',
     'collaboration',
@@ -1193,7 +1193,7 @@ function collaborationPanel() {
       '<p class="small">在此项目的原会话中粘贴并发送，完成后刷新页面。</p>';
   }
   openDetail('项目协作设置',
-    '<section class="collabPanel"><div class="spread"><div><h3>子 Agent 协作</h3>' +
+    '<section class="collabPanel"><div class="spread"><div><h3>Agent Team</h3>' +
       '<p class="small">' + data.project + ' · ' + snapshotTime.textContent + ' 快照</p></div>' +
       '<span class="pill ' + collabTone + '">' + (data.example ? '仅预览' : collaborationLabels[savedMode]) + '</span></div>' +
     (collaboration.largeGuide ? '<p class="small">项目引导较长，新会话可能只读取前一部分。请让 Codex 核对实际加载的设置。</p>' : '') +

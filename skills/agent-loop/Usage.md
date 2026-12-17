@@ -13,7 +13,7 @@
 | 预览整理 | `$loop-tidy 找出重复笔记、过时结论和断开的引用，先别改。` |
 | 自主整理 | `$loop-tidy 按现有成果直接修正笔记，保留原始证据和范围。` |
 | 打开看板 | `$loop-board 看看项目记忆和关联任务。` |
-| 子 Agent 协作 | `$loop-team` 查看，`$loop-team on` 开启，`$loop-team off` 关闭 |
+| Agent Team | `$loop-team` 查看，`$loop-team on` 开启，`$loop-team off` 关闭 |
 
 项目已接入后，直接说需求即可，不必加 `$task`、提醒记进度或另跑整理命令。多个目标可以并行，缺少素材只影响相关工作。询问进度、只要方案或只读检查不会改动记录。
 
@@ -177,9 +177,11 @@ python3 -B skills/agent-loop/scripts/loop.py board --root "$sample" --view memor
 
 `board --if-present` 只更新已有快照。切换协作偏好时 `$loop-team` 会使用它，日常交付不会调用。`start`、`check` 和 `tidy` 副命令只读，日常工作可完全不调用它们。`$loop-tidy` 需要写入时由 Codex 直接修改笔记。
 
-### 子 Agent 协作
+<a id="子-agent-协作"></a>
 
-在目标项目的原会话里发送一条命令即可。已安装旧版四个入口的用户，升级主技能后请[更新快捷入口](#安装和项目引导)，新开一次会话确认能找到 `$loop-team`。
+### Agent Team
+
+Agent Team 用于设置当前项目的子 Agent 协作偏好。在目标项目的原会话里发送一条命令即可。已安装旧版四个入口的用户，升级主技能后请[更新快捷入口](#安装和项目引导)，新开一次会话确认能找到 `$loop-team`。
 
 | 命令 | 效果 |
 |---|---|
@@ -187,7 +189,7 @@ python3 -B skills/agent-loop/scripts/loop.py board --root "$sample" --view memor
 | `$loop-team on` 或 `$loop-team 开启` | 开启项目协作，更新已有看板 |
 | `$loop-team off` 或 `$loop-team 关闭` | 关闭项目协作，更新已有看板 |
 
-**从看板复制**。左下角「子 Agent 协作」旁的绿色标签表示已开启，橙色表示已关闭。点开后复制命令，回到这个项目的会话粘贴并发送。命令只作用于发送它的项目。复制不会切换设置，也不会打开新会话。
+**从看板复制**。左下角「Agent Team」旁的绿色标签表示已开启，橙色表示已关闭。点开后复制命令，回到这个项目的会话粘贴并发送。命令只作用于发送它的项目。复制不会切换设置，也不会打开新会话。
 
 Codex 保存并核实设置后，刷新已打开的页面即可。没有看板时，切换命令不会创建看板。需要时用 `$loop-board` 生成。旧版页面的带码请求仍会自动核对来源，项目或引导不符时不会写入。
 
