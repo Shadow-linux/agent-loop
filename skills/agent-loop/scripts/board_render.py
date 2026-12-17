@@ -60,6 +60,9 @@ def export_project(root, *, view="overview", if_present=False):
     if if_present and existing is None:
         return dict(command="board", refreshed=False)
     model = build_project(root, documents=True)
+    if not source and folder.name == ".local":
+        # The first export creates this notes directory. Record it on that first page too.
+        model["source"] = folder.parent.name
     model["collaboration"] = project_collaboration(root)
     html = render(model).encode("utf-8")
     result = dict(**summarize(model), collaboration=model["collaboration"], command="board", board=str(path),

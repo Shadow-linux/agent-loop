@@ -1,6 +1,6 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.6
+**Current version:** 2.0.7
 
 Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
@@ -14,11 +14,11 @@ Codex checks [project memory](skills/agent-loop/references/memory.md) when past 
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.6). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.6. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.7. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -30,7 +30,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.6 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
@@ -41,7 +41,7 @@ Open a fresh Codex session **in the target project**. Try `$agent-loop Set up th
 
 ### Optional shortcuts
 
-The main skill handles all four actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or declares all YAML fields inside `{…}`, check its name in Codex first. The helper can miss those aliases. Ask `$agent-loop Install the four optional shortcuts` or run the helper without `--check` from the selected installation.
+The main skill handles all five actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or declares all YAML fields inside `{…}`, check its name in Codex first. The helper can miss those aliases. Ask `$agent-loop Install the five optional shortcuts` or run the helper without `--check` from the selected installation.
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
@@ -55,6 +55,7 @@ Run the helper from the target project. It checks conventional skill headers in 
 | `$loop-check` | Inspect current results and gaps, without editing |
 | `$loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
+| `$loop-team` | Check project collaboration, or use `on` / `off` to set it and refresh an existing dashboard |
 
 Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
 
@@ -84,7 +85,9 @@ The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the n
 
 ### Project collaboration
 
-Open **子 Agent 协作** in the sidebar or command menu. The switch drafts a request. Open it in Codex or copy it to the intended project, review it and send it. Codex checks the project and guide revision, preserves local rules, saves the choice in the effective root guide and refreshes the snapshot. Reload the page and start a fresh project session. A saved project preference can be shared with the team through that guide. No browser preference or background service is required.
+Send `$loop-team` in the project chat to check its saved preference. Send `$loop-team on` or `$loop-team off` to change it and update an existing dashboard. With just the main skill, ask `$agent-loop enable subagent collaboration for this project`. Add “refresh the dashboard” for an updated snapshot.
+
+The **子 Agent 协作** badge shows the last recorded preference. Open it to copy the command for the opposite setting. Paste it into your original project chat. Only the project where you send the command is affected. Copying alone does nothing. After Codex saves the setting, reload the dashboard. New sessions read the effective root guide, which may be shared with the team.
 
 With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#子-agent-协作).
 

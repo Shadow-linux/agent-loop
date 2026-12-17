@@ -171,6 +171,14 @@ def standalone_line(before, after):
     return boundary(before) and boundary(after) and not re.fullmatch(r" {0,3}-+[ \t]*", after)
 
 
+def _tag_boundary(tag):
+    """Preserve markup boundaries without treating attributes as project evidence."""
+    token = tag[0]
+    if tag.string[tag.end(2)].isspace() and ("=" in token or "\n" in token):
+        return tag.string[tag.start():tag.end(2)] + ("/>" if token.endswith("/>") else ">")
+    return token
+
+
 def _markup_token(text, match, *, raw=False):
     """Consume a literal, comment, link or tag without interpreting its contents twice."""
     start, stop = match.span()
@@ -183,11 +191,12 @@ def _markup_token(text, match, *, raw=False):
         if span := CODE_SPAN.match(text, start, end if end >= 0 else len(text)):
             return span.end(), span[0].replace("\n", " "), None
     elif match[0] == "[" and (link := inline_link(text, start)):
-        # Link titles can quote both HTML delimiters and example references.
-        dest, stop = link
-        return stop, text[start:dest] + ")", None
+        # Strip attributes inside the caption only. Angle-bracket destinations are paths.
+        caption, dest, stop = link
+        label = _TAG.sub(_tag_boundary, text[start:caption])
+        return stop, label + text[caption:dest] + ")", None
     elif match[0] == "<" and (tag := _TAG.match(text, start)):
-        return tag.end(), tag[0], tag
+        return tag.end(), _tag_boundary(tag), tag
     return stop, match[0], None
 
 

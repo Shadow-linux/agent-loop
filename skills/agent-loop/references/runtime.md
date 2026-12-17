@@ -11,7 +11,7 @@ Keep the latest request, project rules and what would demonstrate success in vie
 
 ## Project collaboration
 
-At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project switch](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it.
+At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project preference](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it. The optional `$loop-team` shortcut checks the preference without edits. Its `on` and `off` commands set the preference in the current project and refresh an existing dashboard. Never run tasks to demonstrate the setting.
 
 With `Agent Loop collaboration: on` the project requests subagents for useful independent investigations, separate implementation work or an independent check. Consider what else the change could affect. Delegate when parallel work or a fresh perspective materially helps. Keep short jobs, a serial dependency chain or intertwined edits with the lead. No quota, no recursive fan-out.
 

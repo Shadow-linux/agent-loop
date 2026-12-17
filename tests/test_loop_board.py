@@ -59,6 +59,18 @@ class CollaborationTests(ProjectTest):
             template = template.replace("Agent Loop collaboration: off", "Agent Loop collaboration: on")
         return "Team rule: PROJECT_PRIVATE\n\n" + template
 
+    def test_same_preference_does_not_rewrite_a_new_board_without_notes(self):
+        (self.root / "AGENTS.md").write_text(self.guide(False), encoding="utf-8")
+        self.assertFalse(self.cli("board", "--if-present")["refreshed"])
+        self.assertFalse(self.memory.exists())
+        page, saved = self.board()
+        before = (page.read_bytes(), page.stat().st_mtime_ns)
+        refreshed = self.cli("board", "--if-present")
+        self.assertFalse(refreshed["refreshed"])
+        self.assertEqual(saved["source"], self.memory.name)
+        self.assertEqual(saved["collaboration"], refreshed["collaboration"])
+        self.assertEqual((page.read_bytes(), page.stat().st_mtime_ns), before)
+
     def test_preference_round_trip_uses_only_the_effective_guide(self):
         guide = self.root / "AGENTS.md"
         self.assertEqual(self.cli("start")["collaboration"]["mode"], "unset")
@@ -134,7 +146,10 @@ class CollaborationTests(ProjectTest):
         quoted = "<blockquote>\n" + on + "\n</blockquote>\n"
         folded = "<details>\n<details>旧设置</details>\n" + on + "\n</details>\n"
         examples = "- 旧设置样例\n" + option + "\n\n<table><tr><td>\n" + option + "\n</td></tr></table>"
+        attribute = '<hr title="示例\n# 开始\n' + option + '\n# 结束\n">'
         for case, guide, mode in [
+            ("HTML attribute", on.replace(option, attribute), "unset"),
+            ("real after attribute", off.replace("## Role", "## Role\n" + attribute), "off"),
             ("multiline span", on.replace(option, "旧值 `示例\n" + option + "\n仅供说明`"), "unset"),
             ("quoted line", on.replace(option, "> 写法示例\n" + option), "unset"),
             ("real after quote", off.replace("## Role", "## Role\n> 写法示例\n" + option + "\n"), "off"),
@@ -898,6 +913,43 @@ python3 HIDDEN_SCRIPT
             self.assertEqual([t["proof"] for t in data["tasks"]], ["", ""])
             self.assertEqual({m["ref"]: m["uses"] for m in data["memory"]},
                              {"sample": [], "real": [data["tasks"][1]["id"]]})
+
+    def test_link_caption_attributes_cannot_add_memory_references(self):
+        self.note("memory/sample.md", "# 样例")
+        self.note("memory/real file.md", "# 真实资料")
+        source = self.note("goals/export.md", '# 交付\n## 门店\n'
+                           '[<span title="[样例][bad]">资料</span>](<../memory/real file.md>)\n'
+                           '## 样例\n[使用样例][bad]\n\n[bad]: ../memory/sample.md\n')
+        before = source.read_bytes()
+        for data in (self.cli("check"), self.board()[1]):
+            real, sample = data["tasks"]
+            self.assertEqual({row["name"]: row["uses"] for row in data["memory"]},
+                             {"真实资料": [real["id"]], "样例": [sample["id"]]})
+        self.assertEqual(source.read_bytes(), before)
+
+    def test_html_attributes_cannot_supply_progress_links_or_approval(self):
+        goal = self.note("goals/check.md", '# 交接\n<hr title="说明 > 样例\n已交付：已签署。\n">\n'
+                         "## 签署\n<span title='用法\n已核验：签署样例。\n'>待签</span>\n"
+                         '<img alt="[示例](../memory/sample.md)" />\n'
+                         "下一步：核对签署。\n[依据](../memory/real.md)\n"
+                         "## 计算\n已核验：合计正确。\n")
+        self.note("memory/sample.md", "# 示例")
+        self.note("memory/real.md", "# 实际")
+        decision = self.note("decisions/old.md", '# ADR-0014: 旧资料\nStatus: proposed\n## Decision\n讨论中。\n'
+                             '<hr title="示例\n## Human Review Evidence\nDecision: accepted\n'
+                             'Confirmed At: 2026-11-16\n">')
+        original = goal.read_bytes(), decision.read_bytes()
+        for data in (self.cli("check"), self.board()[1]):
+            signing, totals = data["tasks"]
+            self.assertFalse(data["needs"][0]["handoff"]["summary"])
+            self.assertFalse(signing["proof"])
+            self.assertEqual(signing["next"], "核对签署。")
+            self.assertEqual(totals["proof"], "合计正确。")
+            memory = {m["ref"]: m for m in data["memory"]}
+            self.assertFalse(memory["sample"]["uses"])
+            self.assertEqual(memory["real"]["uses"], [signing["id"]])
+            self.assertFalse(memory["ADR-0014"]["history"])
+        self.assertEqual((goal.read_bytes(), decision.read_bytes()), original)
 
     def test_html_examples_do_not_create_old_approval_or_work(self):
         evidence = "## Human Review Evidence\nDecision: accepted\nConfirmed At: 2026-11-16\n"

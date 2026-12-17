@@ -69,11 +69,11 @@ def destination_end(content: str, opening: re.Match[str]) -> int:
 
 
 def inline_link(text: str, pos: int):
-    """Return the destination end and the end of a complete link at this offset."""
+    """Return the caption, destination and whole-link end offsets for a complete link."""
     if opening := CAPTION_OPEN.match(text, pos):
         dest = destination_end(text, opening)
         if closing := INLINE_END.match(text, dest):
-            return dest, closing.end()
+            return opening.end(1), dest, closing.end()
     return None
 
 

@@ -103,17 +103,18 @@ async function run() {
       await page.keyboard.press('Escape');
       await view('tidy');
       await click('commands');
-      for (const cmd of ['start', 'check', 'tidy', 'board'])
+      for (const cmd of ['start', 'check', 'tidy', 'board', 'team'])
         assert.ok((await detail.innerText()).includes('$loop-' + cmd));
       const examples = detail.locator('.commandExample');
-      assert.equal(await examples.count(), 6);
+      assert.equal(await examples.count(), 7);
       await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true,
         value: {writeText: async text => { window.lastExample = text; }}}));
-      for (const [i, skill] of ['agent-loop', 'agent-loop', 'loop-start', 'loop-check', 'loop-tidy', 'loop-board'].entries()) {
+      for (const [i, skill] of ['agent-loop', 'agent-loop', 'loop-start', 'loop-check', 'loop-tidy', 'loop-board', 'loop-team'].entries()) {
         const example = examples.nth(i);
         await example.locator('button').click();
         const copied = await page.evaluate(() => window.lastExample);
-        assert.ok(copied.startsWith('$' + skill + ' '));
+        if (skill === 'loop-team') assert.equal(copied, '$loop-team');
+        else assert.ok(copied.startsWith('$' + skill + ' '));
         assert.equal(copied, await example.locator('.prompt').textContent());
       }
       await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}));

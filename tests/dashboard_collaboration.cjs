@@ -1,4 +1,4 @@
-// Exercise an offline project round trip. Intercept the draft, never launch an app.
+// Exercise a real snapshot. The page only copies commands, never changes the project.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -11,8 +11,8 @@ module.exports = async function collaboration(browser) {
   const root = path.join(tmp, '订单 & 导出 #1');
   const skill = path.resolve(__dirname, '../skills/agent-loop');
   const guide = path.join(root, 'AGENTS.md');
-  const cli = cmd => JSON.parse(execFileSync(process.env.PYTHON || 'python3',
-    ['-B', path.join(skill, 'scripts/loop.py'), cmd, '--root', root], {encoding: 'utf8'}));
+  const cli = (cmd, ...args) => JSON.parse(execFileSync(process.env.PYTHON || 'python3',
+    ['-B', path.join(skill, 'scripts/loop.py'), cmd, '--root', root, ...args], {encoding: 'utf8'}));
   const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
   page.setDefaultTimeout(4000);
   const errors = [];
@@ -22,65 +22,81 @@ module.exports = async function collaboration(browser) {
     Object.defineProperty(navigator, 'clipboard', { value: {writeText: text => {window.copied = text;}} });
     Object.defineProperty(window, 'localStorage', { get() { throw Error('disabled'); } });
   });
-  const control = page.getByRole('switch', { name: '子 Agent 协作' });
   const draft = page.locator('#collabResponse');
+  const status = page.locator('.collabPanel .pill');
   const enter = async (mode, width) => {
     const result = cli('board');
     assert.equal(result.collaboration.mode, mode);
     await page.setViewportSize({width, height: 810});
     await page.emulateMedia({ colorScheme: width < 900 ? 'dark' : 'light' });
     await page.goto(pathToFileURL(result.board).href);
-    if (width < 900) await page.locator('[data-do=commands]:visible').first().click();
+    if (width <= 960) await page.locator('[data-do=commands]:visible').first().click();
     await page.locator('[data-do=collaboration]:visible').first().click();
-    assert.equal(await control.getAttribute('aria-checked'), String(mode === 'on'));
+    assert.equal(await page.getByRole('switch', { name: '子 Agent 协作' }).count(), 0);
+    assert.ok((await page.locator('.collabPanel').innerText()).includes(path.basename(root)));
+    const badge = page.locator('[data-collab-mode]');
+    const label = {on: '已开启', off: '已关闭', unset: '未设置', unknown: '待核对'}[mode];
+    assert.equal(await badge.textContent(), label);
+    assert.equal(await status.textContent(), label);
+    const colors = el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor];
+    const palette = await badge.evaluate(colors);
+    assert.deepEqual(palette, await status.evaluate(colors));
+    assert.notEqual(palette[1], 'rgba(0, 0, 0, 0)');
+    if (mode === 'on' || mode === 'off') {
+      const [red, green] = palette[0].match(/\d+/g).map(Number);
+      assert.ok(mode === 'on' ? green > red : red > green);
+    }
+    if (width > 960) {
+      assert.ok(await badge.isVisible());
+      assert.ok(await page.locator('aside').evaluate(el => el.scrollWidth <= el.clientWidth));
+      assert.ok(await page.locator('.collabEntry').evaluate(el =>
+        [el, ...el.children].every(child => child.scrollWidth <= child.clientWidth)));
+    }
+    assert.equal(await draft.locator('a').count(), 0);
     return result;
   };
   try {
     fs.mkdirSync(root);
     const original = fs.readFileSync(path.join(skill, 'templates/root-AGENTS.md'), 'utf8');
-    for (const [mode, width] of [['unset', 1280], ['on', 320], ['off', 1280]]) {
+    for (const [mode, width] of [['unset', 1280], ['on', 1280], ['off', 320]]) {
       const result = await enter(mode, width);
       const target = mode === 'on' ? 'off' : 'on';
-      await control.press('Space');
-      assert.equal(await control.getAttribute('aria-checked'), String(target === 'on'));
-      assert.match(await draft.innerText(), /待应用/);
+      const expected = '$loop-team ' + target;
+      assert.doesNotMatch(await draft.innerText(), /新会话|核对码|loop\.py/);
+      assert.equal(await draft.locator('button').count(), 1);
+      assert.ok(await draft.locator('.prompt').isVisible());
+      assert.equal(await draft.locator('.prompt').innerText(), expected);
+      await draft.getByRole('button', {name: /复制/}).press('Enter');
+      assert.equal(await page.evaluate(() => window.copied), expected);
       assert.equal(await page.locator('#detail').evaluate(d => d.scrollWidth <= d.clientWidth), true);
-      const url = new URL(await draft.locator('a').getAttribute('href'));
-      assert.equal(url.protocol, 'codex:');
-      assert.equal(url.hostname, 'new');
-      assert.equal(url.searchParams.get('path'), root.split(path.sep).join('/'));
-      await draft.locator('[data-do=copyPrompt]').click();
-      const copied = await page.evaluate(() => window.copied);
-      assert.equal(copied, url.searchParams.get('prompt'));
-      assert.ok(copied.startsWith('$agent-loop ') && copied.includes(result.collaboration.key));
-      assert.ok(copied.includes('check --collaboration'));
-      assert.ok(copied.includes('保存为 ' + target));
+      assert.deepEqual(cli('check', '--collaboration').collaboration, result.collaboration);
       assert.deepEqual(cli('start').collaboration, result.collaboration);
-      await control.press('Enter');
-      assert.equal(await draft.locator('a').count(), 0);
       await page.keyboard.press('Escape');
       // Simulate the authorized Codex edit, separately from page interaction.
-      if (mode !== 'off') fs.writeFileSync(guide, original.replace('collaboration: off', 'collaboration: ' + target));
+      if (mode !== 'off') {
+        fs.writeFileSync(guide, original.replace('collaboration: off', 'collaboration: ' + target));
+        assert.notEqual(cli('check', '--collaboration').collaboration.key, result.collaboration.key);
+      }
     }
-    // The regular Git path works too. A same-named copy can only copy the original request.
+    // A copied snapshot still offers only the plain command for the receiving project.
     fs.mkdirSync(path.join(root, '.git'));
-    const git = await enter('off', 1280);
-    await control.click();
-    assert.equal(new URL(await draft.locator('a').getAttribute('href')).searchParams.get('path'),
-      root.split(path.sep).join('/'));
+    const git = await enter('off', 961);
+    assert.equal(await draft.locator('.prompt').textContent(), '$loop-team on');
     const other = path.join(tmp, 'copy', path.basename(root), '.git', 'agent-loop', 'dashboard.html');
     fs.mkdirSync(path.dirname(other), {recursive: true});
     fs.copyFileSync(git.board, other);
     await page.goto(pathToFileURL(other).href);
     await page.locator('.collabEntry').click();
-    await control.click();
-    assert.equal(await page.evaluate(() => localWorkspace()), '');
     assert.equal(await draft.locator('a').count(), 0);
-    assert.ok((await draft.locator('.prompt').innerText()).includes(git.collaboration.key));
+    // Clipboard denied. The manual selection must match exactly.
+    await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(Error('denied')); });
+    await draft.getByRole('button', {name: /复制/}).click();
+    await draft.locator('.prompt').waitFor({state: 'visible'});
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), '$loop-team on');
     await page.reload();
     await page.locator('.collabEntry').click();
-    assert.equal(await control.getAttribute('aria-checked'), 'false');
-    assert.equal(await draft.locator('.prompt').count(), 0);
+    assert.equal(await status.textContent(), '已关闭');
+    assert.equal(await draft.locator('.prompt').innerText(), '$loop-team on');
 
     // Example data cannot hand off a request, even if a guide was included.
     const demo = path.join(tmp, 'example.html');
@@ -88,9 +104,20 @@ module.exports = async function collaboration(browser) {
       'id="board-data" type="application/json">{', 'id="board-data" type="application/json">{"example":true,'));
     await page.goto(pathToFileURL(demo).href);
     await page.locator('.collabEntry').click();
-    await control.click();
     assert.match(await draft.innerText(), /示例/);
     assert.equal(await draft.locator('a,button').count(), 0);
+
+    // A damaged snapshot must not offer a request even if a value coerces to a known mode.
+    for (const [field, invalid] of [['key', 'invalid'], ['mode', ['unknown']], ['mode', ['on']]]) {
+      const broken = path.join(tmp, field + '-' + invalid + '.html');
+      const settings = JSON.stringify(git.collaboration);
+      fs.writeFileSync(broken, fs.readFileSync(git.board, 'utf8').replace(settings,
+        JSON.stringify({...git.collaboration, [field]: invalid})));
+      await page.goto(pathToFileURL(broken).href);
+      await page.locator('.collabEntry').click();
+      assert.match(await draft.innerText(), /核对/);
+      assert.equal(await draft.locator('a,button,.prompt').count(), 0);
+    }
 
     fs.writeFileSync(path.join(root, 'AGENTS.override.md'), 'Team rule. \n'.repeat(4000) + original);
     await enter('off', 1280);
@@ -98,10 +125,9 @@ module.exports = async function collaboration(browser) {
     await page.keyboard.press('Escape');
     fs.writeFileSync(path.join(root, 'AGENTS.override.md'), '');
     await enter('unknown', 1280);
-    assert.equal(await control.isDisabled(), true);
     assert.equal(await draft.locator('a,button').count(), 0);
     assert.deepEqual(errors, []);
-    console.log('PASS collaboration drafts, project readback, copied and example pages, disabled storage and ambiguous override');
+    console.log('PASS team badges and copy-only commands, project readback, clipboard fallback, demo and ambiguous override');
   } finally {
     await page.close();
     fs.rmSync(tmp, {recursive: true, force: true});

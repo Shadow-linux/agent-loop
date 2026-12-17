@@ -257,23 +257,24 @@ aside {
 .collabEntry {
   margin-top: auto;
   border-radius: 11px;
-  padding: 0 10px;
+  padding: 0 2px 0 6px;
   min-height: 44px;
   font-size: 13px;
   font-weight: 500;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
+}
+.collabEntry > span {
+  flex-shrink: 0;
 }
 .collabEntry:hover {
   background: var(--wash);
 }
 .collabEntry [data-collab-mode] {
   margin-left: auto;
-  color: var(--mid);
-  font-size: var(--small);
-}
-.collabEntry.enabled [data-collab-mode] {
-  color: var(--pine);
+  gap: 4px;
+  padding: 2px 6px;
+  font-size: 11px;
 }
 .collabEntry .ico:last-child {
   width: 13px;
@@ -1091,41 +1092,6 @@ progress::-moz-progress-bar {
   color: var(--mid);
   overflow-wrap: anywhere;
 }
-.collabSwitch {
-  display: grid;
-  flex: none;
-  place-items: center;
-  min-height: 44px;
-  border-radius: 22px;
-}
-.collabSwitch span {
-  width: 48px;
-  padding: 3px;
-  border-radius: 20px;
-  background: var(--mid);
-}
-.collabSwitch span::before {
-  content: '';
-  display: block;
-  width: 22px;
-  height: 22px;
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 4px #0003;
-}
-.collabSwitch[aria-checked=true] span {
-  background: var(--active);
-}
-.collabSwitch[aria-checked=true] span::before {
-  transform: translateX(20px);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .collabSwitch span { transition: background-color .2s; }
-  .collabSwitch span::before { transition: transform .24s var(--spring); }
-}
-#collabHint {
-  margin-top: 14px;
-}
 .collabRoles {
   border-block: 1px solid var(--rule);
   padding: 16px 0;
@@ -1142,13 +1108,13 @@ progress::-moz-progress-bar {
   margin-top: 3px;
   flex: none;
 }
-#collabResponse h4 {
-  margin: 0 0 4px;
-  color: var(--pine);
+#collabResponse .prompt {
+  font: 600 14px var(--mono);
+  user-select: text;
 }
-#collabResponse a {
-  min-height: 42px;
-  margin-top: 16px;
+#collabResponse code {
+  font: inherit;
+  letter-spacing: normal;
 }
 .commandExample {
   display: flex;
@@ -1351,6 +1317,9 @@ body:has(dialog[open]) {
   }
   aside {
     padding-inline: 12px;
+  }
+  .collabEntry > [data-icon="right"] {
+    display: none;
   }
   .word {
     padding: 0 6px;

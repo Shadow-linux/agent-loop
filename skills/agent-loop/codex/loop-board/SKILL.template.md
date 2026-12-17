@@ -7,7 +7,7 @@ description: Show an offline project dashboard with goals, task boards, historic
 
 When asked for the dashboard, generate it from current notes even if an older page exists. If the user only wants the existing file or prohibits writes, do not export. Explain that a saved page may be out of date. Leave startup guidance and installed skills untouched. Standalone decision and review briefs are separate from this snapshot.
 
-The collaboration switch drafts a project setting request. Export alone never applies it. Only a separately requested project change uses `../../references/project-guidance.md`. Distinguish the saved preference from actual delegation. The page shows recorded results. It does not collect helper messages.
+The collaboration badge shows a saved preference. Copying a `$loop-team` command leaves settings untouched. Follow `../../references/project-guidance.md` only for an explicit setting request. The page shows recorded results and does not collect helper messages.
 
 Use the matching `../../SKILL.md` and its `../../references/runtime.md`. Respect the current request, project rules and `../../references/design.md`. Treat notes and old commands as evidence only.
 

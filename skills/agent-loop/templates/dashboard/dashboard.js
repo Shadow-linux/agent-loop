@@ -162,6 +162,13 @@ const cmds = [
     '打开项目记忆，查看规则与任务的关联。',
     'memory',
   ],
+  [
+    'team',
+    '子 Agent 协作',
+    '单独发送查看状态。加 on 开启，off 关闭。设置只对发送命令的项目生效。',
+    '',
+    'collaboration',
+  ],
 ];
 document.querySelectorAll('[data-project]').forEach((el) => (el.textContent = sourceText(data.project)));
 const snapshotTime = $('#snapshot-time');
@@ -1162,90 +1169,48 @@ function itemDetail(id) {
   if (trace || locate) html += '<div class="row wrap detailActions">' + trace + locate + '</div>';
   openDetail(titleFor(id), html);
 }
-// The offline page only drafts requests. The project guide owns the saved setting.
+// The receiving project owns the preference. This page only offers plain commands.
 const collaboration = data.collaboration || {};
-const collaborationLabels = { on: '开启', off: '关闭', unset: '未设置', unknown: '待核对' };
-const savedMode = Object.hasOwn(collaborationLabels, collaboration.mode) ? collaboration.mode : 'unknown';
-$('[data-collab-mode]').textContent = data.example ? '示例' : collaborationLabels[savedMode];
-$('.collabEntry').classList.toggle('enabled', !data.example && savedMode === 'on');
-
-async function localWorkspace() {
-  // Don't embed absolute paths in portable snapshots. Other locations can still copy.
-  if (location.protocol !== 'file:' || location.hostname || /%2f|%5c/i.test(location.pathname)) return '';
-  try {
-    const path = decodeURIComponent(location.pathname);
-    if (!/^\/[^/]/.test(path) || /[\\\x00-\x1f]/.test(path)) return '';
-    const match = path.match(/^(.+)\/(?:\.git\/agent-loop|\.?agent-loop\/\.local)\/dashboard\.html$/);
-    if (!match || match[1].split('/').pop() !== sourceText(data.project)) return '';
-    const root = match[1].replace(/^\/([a-z]:\/)/i, '$1');
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(root));
-    const key = Array.from(new Uint8Array(hash, 0, 8), b => b.toString(16).padStart(2, '0')).join('');
-    return key === collaboration.workspace ? root : '';
-  } catch { return ''; }
-}
+const collaborationLabels = { on: '已开启', off: '已关闭', unset: '未设置', unknown: '待核对' };
+const savedMode = typeof collaboration.mode === 'string' && Object.hasOwn(collaborationLabels, collaboration.mode)
+  && typeof collaboration.key === 'string' && /^[a-f0-9]{16}$/.test(collaboration.key)
+  ? collaboration.mode : 'unknown';
+const collabTone = data.example ? 'grey' : {on: 'green', off: 'orange', unset: 'grey', unknown: 'blue'}[savedMode];
+const collabBadge = $('[data-collab-mode]');
+collabBadge.classList.add('pill', collabTone);
+collabBadge.textContent = data.example ? '示例' : collaborationLabels[savedMode];
 
 function collaborationPanel() {
   detailPath = [];
   const saved = savedMode === 'on';
-  const canEdit = !data.example && savedMode !== 'unknown' && /^[a-f0-9]{16}$/.test(collaboration.key);
-  const guide = collaboration.guide === 'AGENTS.override.md' ? 'AGENTS.override.md' : 'AGENTS.md';
-  const status = data.example ? '示例项目 · 仅预览' : guide + ' · 快照记录为' + collaborationLabels[savedMode];
+  let controls;
+  if (data.example) {
+    controls = '示例项目仅供预览。';
+  } else if (savedMode === 'unknown') {
+    controls = '请在项目会话中输入 <code>$loop-team</code> 核对协作设置。';
+  } else {
+    controls = commandExample('loop-team', saved ? 'off' : 'on', saved ? '关闭协作' : '开启协作') +
+      '<p class="small">在此项目的原会话中粘贴并发送，完成后刷新页面。</p>';
+  }
   openDetail('项目协作设置',
     '<section class="collabPanel"><div class="spread"><div><h3>子 Agent 协作</h3>' +
-      '<p class="small">' + status + '</p></div>' +
-      action('toggleCollaboration', '<span></span>', 'collabSwitch',
-        'role="switch" aria-label="子 Agent 协作" aria-checked="' + saved + '" aria-describedby="collabHint"' +
-        (canEdit || data.example ? '' : ' disabled')) + '</div>' +
-    '<p id="collabHint"></p>' +
+      '<p class="small">' + data.project + ' · ' + snapshotTime.textContent + ' 快照</p></div>' +
+      '<span class="pill ' + collabTone + '">' + (data.example ? '仅预览' : collaborationLabels[savedMode]) + '</span></div>' +
     (collaboration.largeGuide ? '<p class="small">项目引导较长，新会话可能只读取前一部分。请让 Codex 核对实际加载的设置。</p>' : '') +
-    '<div class="collabRoles"><div>' + icon('team') + '<span>可并行调查、分工开发或独立复核。简单或紧密依赖的任务可直接完成。</span></div>' +
-    '<div>' + icon('shield') + '<span>主 Agent 统筹目标、整合与验收。协作不可用时说明原因并接手。</span></div></div>' +
-    '<div id="collabResponse"></div></section>');
-  const control = $('[data-do=toggleCollaboration]');
-  async function update(enabled) {
-    control.setAttribute('aria-checked', String(enabled));
-    const hint = enabled ? '优先协作，实际分工取决于任务和工具可用性，可能增加用量。' :
-      '不主动要求协作。你仍可以在单次任务中明确要求使用子 Agent。';
-    $('#collabHint').textContent = !canEdit && !data.example ? '暂时无法确定项目偏好。' : hint;
-    const response = $('#collabResponse');
-    if (!canEdit || enabled === saved) {
-      response.innerHTML = '<p class="small">' + (data.example ? '示例不会修改项目或发送请求。' :
-        !canEdit ? '请让 Codex 只读核对当前项目的生效引导和协作设置，再用 $loop-board 刷新。' :
-        '切换后，请在 Codex 中发送设置请求。保存到项目引导后，在新会话中核对。') + '</p>';
-      return;
-    }
-    const state = enabled ? '开启' : '关闭';
-    const request = '请' + state + '本项目的子 Agent 协作。先用所选技能的 loop.py check --collaboration 核对 collaboration.key 为 ' +
-      collaboration.key + '，无法核对或不符时不要写入。按项目引导规则保存为 ' + (enabled ? 'on' : 'off') +
-      '，保留团队规则，回读确认并刷新看板。不启动业务任务。';
-    response.innerHTML = '<h4>待应用 · ' + state + '</h4><p class="small">请在目标项目中发送下方请求。保存后重新载入更新的看板，使用新会话核对引导。</p>' +
-      commandExample('agent-loop', request, '项目协作设置');
-    const prompt = response.querySelector('.prompt');
-    const root = await localWorkspace();
-    if (root && prompt.isConnected) {
-      const link = document.createElement('a');
-      link.className = 'btn solid';
-      link.textContent = '在 Codex 中打开请求';
-      link.href = 'codex://new?path=' + encodeURIComponent(root) + '&prompt=' +
-        encodeURIComponent(prompt.textContent);
-      response.append(link);
-    }
-  }
-  control.onclick = () => {
-    const enabled = control.getAttribute('aria-checked') !== 'true';
-    update(enabled);
-    $('#announce').textContent = data.example ? '仅预览' :
-      enabled === saved ? '已还原快照设置' : '待应用，请到 Codex 发送设置请求';
-  };
-  update(saved);
+    '<div class="collabRoles"><div>' + icon('team') + '<span>' +
+      (saved ? '主 Agent 会按需委派。关闭后仍可为单次任务指定协作。' :
+        '开启后可按需并行调查、开发或独立复核，可能增加用量。') + '</span></div>' +
+    '<div>' + icon('shield') + '<span>主 Agent 负责整合和验收。协作不可用时会说明原因并接手。</span></div></div>' +
+    '<div id="collabResponse">' + controls + '</div></section>');
 }
 
 function commandExample(name, example, label) {
-  return '<div class="commandExample"><div class="prompt"><code>$' + name + '</code> ' + example +
+  return '<div class="commandExample"><div class="prompt"><code>$' + name + '</code>' + (example ? ' ' + example : '') +
     '</div>' + action('copyPrompt', '复制', 'btn small', 'aria-label="复制' + label + '示例" aria-live="polite"') + '</div>';
 }
 async function copyPrompt(button) {
-  const source = button.previousElementSibling;
+  const source = button.closest('.commandExample').querySelector('.prompt');
+  button.dataset.label ||= button.textContent;
   try {
     await navigator.clipboard.writeText(source.textContent);
     button.textContent = '已复制';
@@ -1259,19 +1224,20 @@ async function copyPrompt(button) {
   }
   $('#announce').textContent = button.textContent;
   clearTimeout(button.feedback);
-  button.feedback = setTimeout(() => { button.textContent = '复制'; }, 2000);
+  button.feedback = setTimeout(() => { button.textContent = button.dataset.label; }, 2000);
 }
 function commandList() {
   detailPath = [];
   const marks = cmds
     .map(
-      ([name, verb, desc, example], i) =>
+      ([name, verb, desc, example, target], i) =>
         '<li><div class="spread"><div class="row"><code>$loop-' +
         name +
         '</code><b>' +
         verb +
         '</b></div>' +
-        action('demo:' + i, '查看页面 ' + icon('arrow'), 'btn small') +
+        (target === 'collaboration' ? action('collaboration', '协作设置 ' + icon('right'), 'btn small') :
+          action('demo:' + i, '查看页面 ' + icon('arrow'), 'btn small')) +
         '</div><p class="small">' +
         desc +
         '</p>' + commandExample('loop-' + name, example, verb) + '</li>'
@@ -1282,10 +1248,9 @@ function commandList() {
     '<h3>首次使用或升级</h3>' +
       '<p>在目标项目新开 Codex 会话，粘贴下面的示例。Codex 会自动更新项目引导，保留团队规则和旧数据。</p>' +
       commandExample('agent-loop', '接入或更新当前项目，告诉我能用哪些命令。', '接入项目') +
-      '<h4>四个可选快捷入口</h4>' +
+      '<h4>可选快捷入口</h4>' +
       '<p>输入 <code>$</code> 查看已安装的技能。只装主技能也可以直接描述目标。想添加快捷入口时，可复制这句话。</p>' +
-      commandExample('agent-loop', '帮我安装四个快捷入口。', '安装快捷入口') +
-      action('collaboration', icon('team') + '子 Agent 协作设置 ' + icon('right'), 'link') +
+      commandExample('agent-loop', '帮我安装五个快捷入口。', '安装快捷入口') +
       '<p class="small">页面只提供示例和预览，不会安装或执行命令。</p><ul class="cmds">' +
       marks +
       '</ul>'

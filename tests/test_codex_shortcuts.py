@@ -11,7 +11,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
-MODES = ("start", "check", "tidy", "board")
+MODES = ("start", "check", "tidy", "board", "team")
 
 
 class CodexShortcutTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class CodexShortcutTests(unittest.TestCase):
         original.write_bytes(b"team rules\r\n")
         before = self.invoke(check=True).stdout
         self.assertFalse(self.dest.exists())
-        self.assertIn("4", before)
+        self.assertIn(f"有 {len(MODES)} 个入口可安装或更新", before)
         self.assertIn("install_codex_skills.py", before)
         after = self.invoke().stdout
         current = self.invoke(check=True).stdout
@@ -107,6 +107,9 @@ class CodexShortcutTests(unittest.TestCase):
         local.parent.mkdir(parents=True)
         for header in ("# Local skill docs\n" * 270 + "name: loop-tidy",
                        "name: >-\n  loop-check", "name: |-\n    loop-start",
+                       'name: " loop-team "', "name: ' loop-team  ' # personal",
+                       'name: !!str loop-team', 'name: &command loop-team',
+                       r'name: "loop-\u0074eam"',
                        'name:\n  "loop-start"', "name:\n  'loop-tidy'",
                        "name:\n  loop-check # local", "name:\n  # local\n  agent-loop"):
             with self.subTest(name=header[-13:]):
@@ -218,12 +221,35 @@ class CodexShortcutTests(unittest.TestCase):
                 for relative in ("SKILL.md", "references/runtime.md", "references/design.md"):
                     self.assertIn((source / relative).as_posix(), body)
                     self.assertTrue((source / relative).is_file())
-                if mode == "board":
+                if mode in ("board", "team"):
                     self.assertIn((source / "scripts/loop.py").as_posix(), body)
+                    self.assertIn((source / "references/project-guidance.md").as_posix(), body)
                 if mode in ("start", "tidy"):
                     self.assertNotIn((source / "scripts/loop.py").as_posix(), body)
                     self.assertIn((source / "references/work.md").as_posix(), body)
                     self.assertIn((source / "references/briefs.md").as_posix(), body)
+
+    def test_existing_four_shortcuts_can_add_team_without_changing_the_others(self):
+        self.install()
+        team = self.dest / "loop-team"
+        shutil.rmtree(team)
+        before = {f: f.stat().st_mtime_ns for f in self.dest.rglob("*") if f.is_file()}
+        self.assertIn("$loop-team  未安装", self.invoke(check=True).stdout)
+        self.assertFalse(team.exists())
+        self.assertIn("$loop-team  已写入", self.invoke().stdout)
+        self.assertTrue((team / "SKILL.md").is_file())
+        self.assertEqual(before, {f: f.stat().st_mtime_ns for f in before})
+        self.assertIn("$loop-team  文件一致", self.invoke(check=True).stdout)
+
+    def test_conflicting_team_skill_stops_the_entire_install(self):
+        own = self.home / ".agents/skills/team-tools/SKILL.md"
+        own.parent.mkdir(parents=True)
+        original = b"---\nname: loop-team\n---\nCustom skill."
+        own.write_bytes(original)
+        for check in (True, False):
+            self.assertIn("$loop-team", self.install(check=check, success=False))
+            self.assertFalse(self.dest.exists())
+            self.assertEqual(own.read_bytes(), original)
 
     def test_repeat_is_a_noop_and_relocation_updates_only_managed_files(self):
         self.install()

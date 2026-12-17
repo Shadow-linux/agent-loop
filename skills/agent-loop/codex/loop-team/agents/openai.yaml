@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loop Team · 子 Agent 协作"
+  short_description: "查看本项目的协作偏好，输入 on 开启或 off 关闭"
+  default_prompt: "$loop-team"
