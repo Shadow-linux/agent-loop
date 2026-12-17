@@ -1116,6 +1116,14 @@ progress::-moz-progress-bar {
   font: inherit;
   letter-spacing: normal;
 }
+.commandInfo {
+  flex: 1;
+  min-width: 0;
+}
+.commandInfo .small {
+  margin-top: 5px;
+  text-wrap: pretty;
+}
 .commandExample {
   display: flex;
   align-items: center;

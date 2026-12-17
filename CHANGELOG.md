@@ -2,6 +2,11 @@
 
 ## 2.0.7 — 2026-12-17
 
+### 2026-12-18 同版本更新 · 两种开启方式
+
+- [Agent Team](skills/agent-loop/Usage.md#agent-team) 提供两种开启方式。`$loop-team on 2` 设置每个会话最多并发 2 个子 Agent，保留更低上限。`$loop-team on` 沿用 Codex 当前的并发上限。`$loop-team off` 关闭主动协作并保留上限。
+- 看板为两条开启命令分别提供说明和复制按钮。Python 3.11 及以上版本可展示已保存的项目上限。已有用户需更新主技能和快捷入口，再用 `$loop-board` 重新生成看板。
+
 ### 在原会话管理 Agent Team
 
 - 同版本更新将看板侧栏、协作面板和 Codex 快捷入口的显示名称统一为 **Agent Team**。命令和已有协作偏好保持不变。

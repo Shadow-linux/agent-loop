@@ -73,6 +73,27 @@ def _collaboration_mode(text):
     return match[1] if len(fields) == 3 and match else "unknown"
 
 
+def _project_agent_limit(root):
+    """Expose only a saved project limit. Codex resolves trust and session overrides."""
+    folder = root / ".codex"
+    config = folder / "config.toml"
+    try:
+        if not direct_exists(folder, directory=True) or not direct_exists(config):
+            return None
+        if config.stat().st_size > 1024 * 1024:
+            return None
+        import tomllib  # Python 3.10 omits the optional hint.
+        with config.open("rb") as source:
+            agents = tomllib.load(source).get("agents")
+    except (ImportError, OSError, ValueError, RecursionError):
+        return None
+    if isinstance(agents, dict):
+        limits = [agents[k] for k in ("max_concurrent_threads_per_session", "max_threads") if k in agents]
+        if len(limits) == 1 and type(limits[0]) is int and 0 < limits[0] <= 2**53 - 1:
+            return limits[0]
+    return None
+
+
 def project_collaboration(root):
     """Read a root preference, not live Codex capabilities, permissions or nested overrides."""
     root = root.resolve()
@@ -100,7 +121,11 @@ def project_collaboration(root):
     # A stale or copied request can be checked without publishing a path or guide contents.
     home = record_id("", root.as_posix())
     key = record_id("", home, str(identity.st_dev), str(identity.st_ino), guide, revision, mode)
-    return dict(mode=mode, guide=guide, key=key, workspace=home, largeGuide=large)
+    result = dict(mode=mode, guide=guide, key=key, workspace=home, largeGuide=large)
+    limit = _project_agent_limit(root)
+    if limit is not None:
+        result["projectLimit"] = limit
+    return result
 
 
 def _heading_text(text):

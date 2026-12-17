@@ -11,11 +11,11 @@ Keep the latest request, project rules and what would demonstrate success in vie
 
 ## Project collaboration
 
-At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project preference](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it. The optional `$loop-team` shortcut checks the preference without edits. Its `on` and `off` commands set the preference in the current project and refresh an existing dashboard. Never run tasks to demonstrate the setting.
+At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project preference](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it. `$loop-team` checks the preference without edits. For `on 2` follow the project limit instructions. Plain `on` and `off` leave Codex limits intact. Never run tasks to demonstrate the setting.
 
 With `Agent Loop collaboration: on` the project requests subagents for useful independent investigations, separate implementation work or an independent check. Consider what else the change could affect. Delegate when parallel work or a fresh perspective materially helps. Keep short jobs, a serial dependency chain or intertwined edits with the lead. No quota, no recursive fan-out.
 
-Use the same boundaries for one-off and project-wide collaboration.
+Respect the tightest applicable concurrency limit for one-off and project-wide collaboration. Count open subagent threads across the session, excluding the lead. Keep excess work local or wait for capacity. Apply a newly requested lower ceiling yourself even if the host has not reloaded. Do not interrupt existing work just to change a setting.
 
 - **Lead.** Keep the overall goal, dependencies and acceptance criteria. Name the outcome and the artifact or question. For tracked work, include the goal file and relevant task when they help identify it. Pass only the context needed, limits and expected evidence. Prefer read-only investigation. Agree interfaces and exclusive files for parallel edits. Continue independent work.
 - **Helper.** Work only on your part. Tell the lead what you found or changed, where to check it, what you tested and what remains uncertain. Tie it to the outcome in your own words. Leave setup and shared notes to the lead unless explicitly assigned a specific edit.

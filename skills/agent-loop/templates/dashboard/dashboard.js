@@ -165,7 +165,7 @@ const cmds = [
   [
     'team',
     'Agent Team',
-    '单独发送查看状态。加 on 开启，off 关闭。设置只对发送命令的项目生效。',
+    '单独发送查看状态。on 2 最多并发 2 个子 Agent，on 沿用 Codex 当前的并发上限，off 关闭主动协作。',
     '',
     'collaboration',
   ],
@@ -1183,14 +1183,23 @@ collabBadge.textContent = data.example ? '示例' : collaborationLabels[savedMod
 function collaborationPanel() {
   detailPath = [];
   const saved = savedMode === 'on';
+  const limit = Number.isSafeInteger(collaboration.projectLimit) && collaboration.projectLimit > 0
+    ? collaboration.projectLimit : null;
+  const currentLimit = limit ? '项目配置上限为每个会话 ' + limit + ' 个子 Agent。' : '';
   let controls;
   if (data.example) {
     controls = '示例项目仅供预览。';
   } else if (savedMode === 'unknown') {
     controls = '请在项目会话中输入 <code>$loop-team</code> 核对协作设置。';
   } else {
-    controls = commandExample('loop-team', saved ? 'off' : 'on', saved ? '关闭协作' : '开启协作') +
-      '<p class="small">在此项目的原会话中粘贴并发送，完成后刷新页面。</p>';
+    controls = saved
+      ? commandExample('loop-team', 'off', '关闭协作', '关闭主动协作，保留 Codex 的并发上限。')
+      : commandExample('loop-team', 'on 2', '按上限开启协作', limit === 1
+          ? '开启协作，保留更低的项目上限，每个会话最多 1 个子 Agent。'
+          : '设置项目上限。每个会话最多同时使用 2 个子 Agent，不含主 Agent。') +
+        commandExample('loop-team', 'on', '沿用 Codex 上限开启协作',
+          '沿用 Codex 当前的并发上限，不修改配置。' + currentLimit);
+    controls += '<p class="small">在此项目的原会话中粘贴并发送，完成后刷新页面。</p>';
   }
   openDetail('项目协作设置',
     '<section class="collabPanel"><div class="spread"><div><h3>Agent Team</h3>' +
@@ -1198,15 +1207,17 @@ function collaborationPanel() {
       '<span class="pill ' + collabTone + '">' + (data.example ? '仅预览' : collaborationLabels[savedMode]) + '</span></div>' +
     (collaboration.largeGuide ? '<p class="small">项目引导较长，新会话可能只读取前一部分。请让 Codex 核对实际加载的设置。</p>' : '') +
     '<div class="collabRoles"><div>' + icon('team') + '<span>' +
-      (saved ? '主 Agent 会按需委派。关闭后仍可为单次任务指定协作。' :
+      (saved ? '主 Agent 会按需委派。' + currentLimit + '并发上限以 Codex 实际加载为准。' :
         '开启后可按需并行调查、开发或独立复核，可能增加用量。') + '</span></div>' +
     '<div>' + icon('shield') + '<span>主 Agent 负责整合和验收。协作不可用时会说明原因并接手。</span></div></div>' +
     '<div id="collabResponse">' + controls + '</div></section>');
 }
 
-function commandExample(name, example, label) {
-  return '<div class="commandExample"><div class="prompt"><code>$' + name + '</code>' + (example ? ' ' + example : '') +
-    '</div>' + action('copyPrompt', '复制', 'btn small', 'aria-label="复制' + label + '示例" aria-live="polite"') + '</div>';
+function commandExample(name, example, label, hint = '') {
+  const prompt = '<div class="prompt"><code>$' + name + '</code>' + (example ? ' ' + example : '') + '</div>';
+  return '<div class="commandExample">' +
+    (hint ? '<div class="commandInfo">' + prompt + '<div class="small">' + hint + '</div></div>' : prompt) +
+    action('copyPrompt', '复制', 'btn small', 'aria-label="复制' + label + '示例" aria-live="polite"') + '</div>';
 }
 async function copyPrompt(button) {
   const source = button.closest('.commandExample').querySelector('.prompt');

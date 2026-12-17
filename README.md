@@ -55,7 +55,7 @@ Run the helper from the target project. It checks conventional skill headers in 
 | `$loop-check` | Inspect current results and gaps, without editing |
 | `$loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
-| `$loop-team` | Check project collaboration, or use `on` / `off` to set it and refresh an existing dashboard |
+| `$loop-team` | Check collaboration. Use `on 2` for up to two concurrent subagents, `on` to keep Codex limits or `off` to stop requesting delegation |
 
 Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
 
@@ -85,9 +85,12 @@ The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the n
 
 ### Project collaboration
 
-Send `$loop-team` in the project chat to check its saved preference. Send `$loop-team on` or `$loop-team off` to change it and update an existing dashboard. With just the main skill, ask `$agent-loop enable subagent collaboration for this project`. Add “refresh the dashboard” for an updated snapshot.
+Send `$loop-team` in the project chat to check its saved preference. The **Agent Team** panel offers two ways to enable collaboration.
 
-The **Agent Team** badge shows the last recorded preference. Open it to copy the command for the opposite setting. Paste it into your original project chat. Only the project where you send the command is affected. Copying alone does nothing. After Codex saves the setting, reload the dashboard. New sessions read the effective root guide, which may be shared with the team.
+- `$loop-team on 2` asks Codex to set a [project limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) in `.codex/config.toml` of at most two open subagent threads per session. The lead is excluded. Keep a lower limit if present. Project settings apply in trusted projects and may require a fresh session.
+- `$loop-team on` keeps the current Codex limit, including a previously configured limit of two.
+
+When enabled, the panel offers `$loop-team off`. This removes the standing request and keeps the limit. Copy a command and send it in the original project chat. Only the receiving project is affected. Copying alone does nothing. After Codex saves the settings and refreshes an existing snapshot, reload the page. With only the main skill, ask `$agent-loop enable subagent collaboration for this project and refresh the dashboard`.
 
 With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#agent-team).
 

@@ -59,6 +59,47 @@ class CollaborationTests(ProjectTest):
             template = template.replace("Agent Loop collaboration: off", "Agent Loop collaboration: on")
         return "Team rule: PROJECT_PRIVATE\n\n" + template
 
+    def test_project_limit_is_separate_from_preference_and_keeps_config_private(self):
+        folder = self.root / ".codex"
+        folder.mkdir()
+        config = folder / "config.toml"
+        guide = self.root / "AGENTS.md"
+        guide.write_text(self.guide(False), encoding="utf-8")
+        key = self.cli("check", "--collaboration")["collaboration"]["key"]
+        for option, limit in [("max_concurrent_threads_per_session", 2), ("max_threads", 1)]:
+            raw = f'# CONFIG_PRIVATE\r\n[agents]\r\n{option} = {limit}\r\n'.encode()
+            config.write_bytes(raw)
+            before = config.stat().st_mtime_ns
+            result = self.cli("check", "--collaboration")["collaboration"]
+            self.assertEqual((result["key"], result["mode"]), (key, "off"))
+            self.assertEqual(result.get("projectLimit"), limit if sys.version_info >= (3, 11) else None)
+            self.assertEqual(self.cli("start")["collaboration"], result)
+            page, data = self.board()
+            self.assertEqual(data["collaboration"], result)
+            self.assertNotIn("CONFIG_PRIVATE", page.read_text(encoding="utf-8"))
+            self.assertEqual((config.read_bytes(), config.stat().st_mtime_ns), (raw, before))
+
+    def test_ambiguous_or_unsafe_project_config_cannot_supply_a_limit(self):
+        folder = self.root / ".codex"
+        folder.mkdir()
+        config = folder / "config.toml"
+        for raw in ('max_threads = true', 'max_threads = 0', 'max_threads = -1',
+                    'max_threads = "2"', 'max_threads = 1\nmax_concurrent_threads_per_session = 2',
+                    'max_threads = 1\n[invalid', '# max_threads = 1', '[agents.reviewer]\nmax_threads = 1'):
+            with self.subTest(raw=raw):
+                config.write_text('[agents]\n' + raw, encoding="utf-8")
+                self.assertIsNone(self.cli("check", "--collaboration")["collaboration"].get("projectLimit"))
+        config.write_bytes(b"[agents]\rmax_threads=1\r\n")
+        self.assertIsNone(self.cli("check", "--collaboration")["collaboration"].get("projectLimit"))
+        config.unlink()
+        outside = self.root.parent / "external.toml"
+        outside.write_text("agents.max_threads = 1", encoding="utf-8")
+        try:
+            config.symlink_to(outside)
+        except OSError:
+            return  # Creating symlinks requires privileges on some Windows hosts.
+        self.assertIsNone(self.cli("check", "--collaboration")["collaboration"].get("projectLimit"))
+
     def test_same_preference_does_not_rewrite_a_new_board_without_notes(self):
         (self.root / "AGENTS.md").write_text(self.guide(False), encoding="utf-8")
         self.assertFalse(self.cli("board", "--if-present")["refreshed"])

@@ -32,7 +32,7 @@ def arguments(argv):
             group.add_argument("--task", help="Search tasks by title or reference")
             group.add_argument("--history", action="store_true", help="List recognized historical records")
             group.add_argument("--collaboration", action="store_true",
-                               help="Check just the project guide and collaboration preference, without reading notes")
+                               help="Read the project collaboration preference and saved concurrency limit without notes")
     return parser.parse_args(argv)
 
 

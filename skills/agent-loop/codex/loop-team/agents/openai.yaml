@@ -1,4 +1,4 @@
 interface:
   display_name: "Agent Team"
-  short_description: "查看本项目的协作偏好，输入 on 开启或 off 关闭"
+  short_description: "on 2 最多并发 2 个子 Agent，on 沿用 Codex 上限，off 关闭协作"
   default_prompt: "$loop-team"

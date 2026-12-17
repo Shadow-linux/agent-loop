@@ -35,6 +35,8 @@ module.exports = async function collaboration(browser) {
       await page.locator('[data-do=commands]:visible').first().click();
       const teamCommand = page.locator('.cmds li').filter({hasText: '$loop-team'});
       assert.equal(await teamCommand.locator('b').innerText(), 'Agent Team');
+      assert.match(await teamCommand.innerText(), /on 2/);
+      assert.equal(await teamCommand.locator('.prompt').innerText(), '$loop-team');
     }
     await page.locator('[data-do=collaboration]:visible').first().click();
     assert.equal(await page.locator('.collabPanel h3').innerText(), 'Agent Team');
@@ -61,22 +63,36 @@ module.exports = async function collaboration(browser) {
     assert.equal(await draft.locator('a').count(), 0);
     return result;
   };
+  const commands = draft.locator('.commandExample');
+  const enable = ['$loop-team on 2', '$loop-team on'];
   try {
     fs.mkdirSync(root);
     const original = fs.readFileSync(path.join(skill, 'templates/root-AGENTS.md'), 'utf8');
     for (const [mode, width] of [['unset', 1280], ['on', 1280], ['off', 320]]) {
       const result = await enter(mode, width);
       const target = mode === 'on' ? 'off' : 'on';
-      const expected = '$loop-team ' + target;
-      assert.doesNotMatch(await draft.innerText(), /新会话|核对码|loop\.py/);
-      assert.equal(await draft.locator('button').count(), 1);
-      assert.ok(await draft.locator('.prompt').isVisible());
-      assert.equal(await draft.locator('.prompt').innerText(), expected);
-      await draft.getByRole('button', {name: /复制/}).press('Enter');
-      assert.equal(await page.evaluate(() => window.copied), expected);
+      const expected = target === 'on' ? enable : ['$loop-team off'];
+      assert.deepEqual(await commands.locator('.prompt').allTextContents(), expected);
+      if (target === 'on') {
+        const hint = await commands.first().innerText();
+        assert.match(hint, /最多同时使用 2 个子 Agent/);
+        assert.match(hint, /不含主 Agent/);
+        assert.match(await commands.last().innerText(), /沿用 Codex 当前的并发上限/);
+      } else {
+        assert.match(await commands.first().innerText(), /保留.*并发上限/);
+      }
+      assert.doesNotMatch(await draft.innerText(), /核对码|loop\.py/);
+      assert.equal(await draft.locator('button').count(), expected.length);
+      for (const [i, command] of expected.entries()) {
+        const row = commands.nth(i);
+        assert.ok(await row.locator('.prompt').isVisible());
+        await row.getByRole('button', {name: /复制/}).press('Enter');
+        assert.equal(await page.evaluate(() => window.copied), command);
+      }
       assert.equal(await page.locator('#detail').evaluate(d => d.scrollWidth <= d.clientWidth), true);
       assert.deepEqual(cli('check', '--collaboration').collaboration, result.collaboration);
       assert.deepEqual(cli('start').collaboration, result.collaboration);
+      assert.ok(!fs.existsSync(path.join(root, '.codex')));
       await page.keyboard.press('Escape');
       // Simulate the authorized Codex edit, separately from page interaction.
       if (mode !== 'off') {
@@ -84,25 +100,53 @@ module.exports = async function collaboration(browser) {
         assert.notEqual(cli('check', '--collaboration').collaboration.key, result.collaboration.key);
       }
     }
-    // A copied snapshot still offers only the plain command for the receiving project.
+    // Copying a snapshot cannot bind either command to a different project.
     fs.mkdirSync(path.join(root, '.git'));
-    const git = await enter('off', 961);
-    assert.equal(await draft.locator('.prompt').textContent(), '$loop-team on');
+    const initial = await enter('off', 961);
+    assert.deepEqual(await commands.locator('.prompt').allTextContents(), enable);
     const other = path.join(tmp, 'copy', path.basename(root), '.git', 'agent-loop', 'dashboard.html');
     fs.mkdirSync(path.dirname(other), {recursive: true});
-    fs.copyFileSync(git.board, other);
+    fs.copyFileSync(initial.board, other);
     await page.goto(pathToFileURL(other).href);
     await page.locator('.collabEntry').click();
     assert.equal(await draft.locator('a').count(), 0);
     // Clipboard denied. The manual selection must match exactly.
     await page.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(Error('denied')); });
-    await draft.getByRole('button', {name: /复制/}).click();
-    await draft.locator('.prompt').waitFor({state: 'visible'});
-    assert.equal(await page.evaluate(() => window.getSelection().toString()), '$loop-team on');
+    for (const [i, command] of enable.entries()) {
+      await commands.nth(i).getByRole('button', {name: /复制/}).click();
+      await commands.nth(i).getByText('请手动复制').waitFor();
+      assert.equal(await page.evaluate(() => window.getSelection().toString()), command);
+    }
     await page.reload();
     await page.locator('.collabEntry').click();
     assert.equal(await status.textContent(), '已关闭');
-    assert.equal(await draft.locator('.prompt').innerText(), '$loop-team on');
+    assert.deepEqual(await commands.locator('.prompt').allTextContents(), enable);
+
+    // The snapshot reports a saved project limit, never the number of live agents.
+    const config = path.join(root, '.codex', 'config.toml');
+    fs.mkdirSync(path.dirname(config));
+    const configText = '[agents]\nmax_concurrent_threads_per_session = 1\n';
+    fs.writeFileSync(config, configText);
+    const hasToml = execFileSync(process.env.PYTHON || 'python3',
+      ['-B', '-c', 'import sys; print(int(sys.version_info >= (3, 11)))'], {encoding: 'utf8'}).trim() === '1';
+    const capped = await enter('off', 1280);
+    assert.equal(capped.collaboration.projectLimit, hasToml ? 1 : undefined);
+    assert.deepEqual(await commands.locator('.prompt').allTextContents(), enable);
+    if (hasToml) assert.match(await commands.first().innerText(), /保留.*1 个/);
+    fs.writeFileSync(config, '[agents]\nmax_threads = 4\n');
+    await enter('off', 1280);
+    if (hasToml) assert.match(await commands.last().innerText(), /4 个子 Agent/);
+    fs.writeFileSync(config, configText);
+    fs.writeFileSync(guide, original.replace('collaboration: off', 'collaboration: on'));
+    await enter('on', 1280);
+    assert.equal(await draft.locator('.prompt').innerText(), '$loop-team off');
+    if (hasToml) {
+      assert.match(await page.locator('.collabPanel').innerText(), /项目.*上限.*1 个子 Agent/);
+    }
+    assert.equal(fs.readFileSync(config, 'utf8'), configText);
+    fs.unlinkSync(config);
+    fs.writeFileSync(guide, original);
+    const git = await enter('off', 1280);
 
     // Example data cannot hand off a request, even if a guide was included.
     const demo = path.join(tmp, 'example.html');

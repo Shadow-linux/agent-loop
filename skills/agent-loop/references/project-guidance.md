@@ -30,21 +30,37 @@ Only a user request to change the **project** preference authorizes this edit. A
 
 Use the current project for ordinary requests and `$loop-team` commands. A command copied from a board has the same meaning as one typed here. Never infer another target from a browser tab or switch projects to match a code.
 
-- `$loop-team` alone, questions, quoted examples and unclear requests are read-only. Report the saved preference from the effective guide or `check --collaboration`. Distinguish an unset preference from an unreadable one.
-- `$loop-team on` / `开启` and `$loop-team off` / `关闭` request both a setting and a refresh of an existing dashboard, unless the user limits the scope. A direct natural-language setting request without the shortcut needs no code and leaves the board alone unless requested.
+- `$loop-team` alone, questions, quoted examples and unsupported arguments stay read-only. Report the saved preference and any known project limit. Distinguish an unset preference from an unreadable one.
+- `$loop-team on 2` enables collaboration with the [project limit](#project-limit) below. Never drop the number or silently proceed uncapped. Plain `$loop-team on` / `开启` keeps the current Codex limit, including an earlier limit of two. `$loop-team off` / `关闭` removes the standing request. Neither plain command edits Codex configuration.
+- These three setting commands include refreshing an existing dashboard unless the user limits the scope. A direct natural-language preference change needs no code and leaves the board alone unless requested.
 
 1. Read the effective guide. For a **legacy dashboard request** (`看板核对码` or `collaboration.key`), first run `python3 -B "$LOOP" check --collaboration --root "$PROJECT"` with the selected skill's absolute `scripts/loop.py` and the current root. Match the full code before setup, backup, edits, reading notes or export. A code identifies the project and guide revision, never permission. If missing from a legacy request, malformed, mismatched, unverifiable or the result is `unknown`, stop without writes. Never retry it as an unguarded command.
-2. Keep overrides, team rules, ownership and edit limits. If an empty override, conflicting markers, a link, truncation or a custom guide makes the target uncertain, resolve it before writing. Do not guess or replace local policy. If already set, skip the edit. Otherwise take the recovery copy described above and change just the value in an up-to-date guide. When missing or outdated, merge the appropriate template with the requested value. Preserve the choice on subsequent refreshes. Never write both files.
+2. Keep overrides, team rules, ownership and edit limits. Resolve an empty override, conflicting markers, links, truncation or ambiguous ownership before writing. For `on 2`, check both targets and apply the project limit first, even if collaboration is already on. For the guide, skip unchanged values. Otherwise take the recovery copy described above and change just the value in a current guide. When missing or outdated, merge the appropriate template with the requested value. Preserve the choice on subsequent refreshes. Edit only the effective guide.
 3. Re-read the guide, verify the diff and confirm the value with `check --collaboration` when available. Report the saved preference separately from what this session has loaded. A saved preference cannot prove delegation. Do not start tasks or a new chat to test it.
 4. After confirming the requested value, including a no-op, follow [dashboard refresh](work.md#dashboard-on-request) for `$loop-team` or an explicit board request. Report any refresh failure separately and leave the verified preference intact.
 
 The `largeGuide` hint flags possible truncation under the default project instruction budget. Check the actual directory and effective instructions. On a safe merge place the managed bootstrap early enough to load, keeping local rules and their priority intact. Never displace a required rule or change global limits. If the choice cannot be loaded safely, explain the gap and use the explicit `$agent-loop` entry to read the preference directly when requested.
 
+#### Project limit
+
+Only `$loop-team on 2` among these commands requests a change to the receiving project's `.codex/config.toml`. The [Codex limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) applies per session to concurrently open subagent threads, excluding the lead. Do not add another count to the guide.
+
+- Check applicable limits first. Never relax a stricter limit, change trust, enable disabled tools, or edit global, profile or nested settings. A project setting can override a stricter user default. Preserve that lower limit and explain its scope. If a known override or untrusted project would bypass the cap, or either target is ambiguous, leave both files alone and explain.
+- Preserve comments, unrelated settings and permissions. Change only the existing key, retaining the legacy `agents.max_threads` spelling if present. Otherwise add the key to the existing agents table or create the table below. Skip equal or lower values. Reject links, invalid TOML, conflicting aliases and invalid limits. Never duplicate a key or table.
+- Use the guide's backup, re-read and diff safeguards for both files. Confirm the parsed limit before enabling. If either edit fails, restore just your own changes when still safe and report any partial result.
+
+```toml
+[agents]
+max_concurrent_threads_per_session = 2
+```
+
+Verify the native config directly. `check --collaboration` and the dashboard can show a saved `projectLimit` on Python 3.11+ when readable. Absence of that field says nothing about the effective limit. [Trusted projects](https://learn.chatgpt.com/docs/config-file/config-basic) load project config, subject to overrides. Report any need for a fresh session. Do not claim an active limit from a file alone.
+
 ### Tell the user what is ready
 
 On setup, upgrade or an actual refresh, give one short note in the user's language. Include the selected version, guide path, what was kept or changed, backup location if any, and any need to reopen Codex. For regular work with a current guide, skip the introduction. If only asked how to use the skill, answer without edits.
 
-Give a usable example such as `$agent-loop 继续订单筛选，验证后交付`. Explain that Codex keeps the project's Markdown up to date. Use `$loop-board` whenever the user wants a current HTML snapshot. Reloading an older file alone cannot load new notes. Mention the five **optional** shortcuts and which are available in this session. `$loop-start` starts or resumes, `$loop-check` inspects without edits, `$loop-tidy` previews cleanup or migrates notes when explicitly asked, `$loop-board` opens the local dashboard and `$loop-team` manages project collaboration. Plain language with `$agent-loop` works without them. Explain choices in chat. The user can request a [local HTML comparison](briefs.md) in plain language.
+Give a usable example such as `$agent-loop 继续订单筛选，验证后交付`. Explain that Codex keeps the project's Markdown up to date. Use `$loop-board` whenever the user wants a current HTML snapshot. Reloading an older file alone cannot load new notes. Mention the five **optional** shortcuts and which are available in this session. `$loop-start` starts or resumes, `$loop-check` inspects without edits, `$loop-tidy` previews cleanup or migrates notes when explicitly asked, `$loop-board` opens the local dashboard and `$loop-team` manages project collaboration (`on 2` caps at two, `on` uses existing Codex limits). Plain language with `$agent-loop` works without them. Explain choices in chat. The user can request a [local HTML comparison](briefs.md) in plain language.
 
 If shortcuts are missing or stale, offer the selected installation's [shortcut helper](../scripts/install_codex_skills.py) or a ready-to-send request such as `$agent-loop 帮我安装五个快捷入口`. With Python 3.10+, run `python3 -B "$HELPER" --check` from the target project, using the absolute path of the trusted script as `$HELPER`. This checks conventional local skill headers without writing. Do not run a same-named script from the project. Install or update global shortcuts only when requested. Verify actual discovery in a new session before claiming they are loaded. Do not hold up delivery for optional tools.
 

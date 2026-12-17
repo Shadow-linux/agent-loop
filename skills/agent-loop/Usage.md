@@ -13,7 +13,7 @@
 | 预览整理 | `$loop-tidy 找出重复笔记、过时结论和断开的引用，先别改。` |
 | 自主整理 | `$loop-tidy 按现有成果直接修正笔记，保留原始证据和范围。` |
 | 打开看板 | `$loop-board 看看项目记忆和关联任务。` |
-| Agent Team | `$loop-team` 查看，`$loop-team on` 开启，`$loop-team off` 关闭 |
+| Agent Team | `$loop-team` 查看，`$loop-team on 2` 最多并发 2 个子 Agent，`$loop-team on` 沿用 Codex 上限，`$loop-team off` 关闭协作 |
 
 项目已接入后，直接说需求即可，不必加 `$task`、提醒记进度或另跑整理命令。多个目标可以并行，缺少素材只影响相关工作。询问进度、只要方案或只读检查不会改动记录。
 
@@ -185,11 +185,16 @@ Agent Team 用于设置当前项目的子 Agent 协作偏好。在目标项目�
 
 | 命令 | 效果 |
 |---|---|
-| `$loop-team` | 只查项目偏好，不改文件 |
-| `$loop-team on` 或 `$loop-team 开启` | 开启项目协作，更新已有看板 |
-| `$loop-team off` 或 `$loop-team 关闭` | 关闭项目协作，更新已有看板 |
+| `$loop-team` | 查看已保存的偏好和可读取的项目上限，不改文件 |
+| `$loop-team on 2` | 开启协作，设置每个会话最多同时使用 2 个子 Agent，不含主 Agent。保留更低的上限 |
+| `$loop-team on` 或 `$loop-team 开启` | 开启协作，沿用 Codex 当前的并发上限，不修改 Codex 配置 |
+| `$loop-team off` 或 `$loop-team 关闭` | 关闭主动协作，保留并发上限。仍可单独指定某次任务使用子 Agent |
 
-**从看板复制**。左下角「Agent Team」旁的绿色标签表示已开启，橙色表示已关闭。点开后复制命令，回到这个项目的会话粘贴并发送。命令只作用于发送它的项目。复制不会切换设置，也不会打开新会话。
+**从看板复制**时，左下角「Agent Team」旁的绿色标签表示已开启，橙色表示已关闭。关闭或未设置时，第一条 `on 2` 设置上限，第二条 `on` 沿用 Codex 的限制。两条命令各有说明和复制按钮，选一条回到这个项目的原会话粘贴并发送。开启后可复制 `off`。复制本身不会修改设置或打开会话。
+
+**并发上限**只限制同一会话同时打开的子 Agent 数量。简单任务可以不用，整个任务累计使用的数量可能超过 2。`on 2` 由 Codex 按项目规则检查并设置项目根目录 `.codex/config.toml` 的 [`agents.max_concurrent_threads_per_session`](https://learn.chatgpt.com/docs/agent-configuration/subagents)。已有更低限制时保留。后续使用 `off` 再 `on` 也不会重置这个值。
+
+[Codex 只在受信任的项目加载项目配置](https://learn.chatgpt.com/docs/config-file/config-basic)，已有会话可能需要重新打开。如果上限无法安全设置，Codex 会说明原因，不会自动改用 `on`。用 Python 3.11 及以上版本生成的看板可显示读到的项目上限，实际限制以 Codex 加载结果为准。看板不统计运行中的子 Agent。旧版快捷入口需先[更新](#安装和项目引导)再使用 `on 2`。
 
 Codex 保存并核实设置后，刷新已打开的页面即可。没有看板时，切换命令不会创建看板。需要时用 `$loop-board` 生成。旧版页面的带码请求仍会自动核对来源，项目或引导不符时不会写入。
 
