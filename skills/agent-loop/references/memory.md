@@ -14,7 +14,7 @@ Write reusable findings into `memory/<topic>.md` before switching tasks or handi
 
 - Keep stable facts, confirmed preferences and consequential decisions. One costly or easily repeated mistake can qualify.
 - Explain when to check again, where an assumption fails, and the test or example that distinguishes the cases. Cite the source. If evidence establishes only a limit, keep that limit without guessing a cause.
-- Keep progress, temporary workarounds and useful debugging context in the [goal](work.md). Skip incidental slips, command logs, raw chats, secrets and temporary permissions. An existing ADR can be a source. No new ADR or fixed fields are needed.
+- Keep progress, temporary workarounds and useful debugging context in the [goal](work.md). For a helper's finding, verify it against the source and merge only the reusable lesson into the relevant topic. Skip duplicate reports, incidental slips, command logs, raw chats, secrets and temporary permissions. An existing ADR can be a source. No new ADR or fixed fields are needed.
 - For a [choice](briefs.md), preserve the user's actual decision and rationale. A report, preview, silence or one-off format choice establishes no preference or permission.
 
 ## Tidy as you go

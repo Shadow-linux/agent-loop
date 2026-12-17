@@ -14,7 +14,7 @@ TITLE = r"""(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\))""
 DEFINITION = re.compile(
     r"^ {0,3}\[([^\]\n]+)\]:[ \t]*(<[^>\n]+>|[^\s<>]+)(?:[ \t]+" + TITLE + r")?[ \t]*$", re.M
 )
-REFERENCE = re.compile(r"(?<!\\)\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]")
+REFERENCE = re.compile(r"\[([^\[\]\n]+)\]\[([^\[\]\n]*)\]")
 INLINE_END = re.compile(r"(?:\s+" + TITLE + r")?\s*\)")
 # Equal-length backtick runs can enclose soft line breaks, but not new blocks.
 CODE_SPAN = re.compile(
@@ -68,6 +68,15 @@ def destination_end(content: str, opening: re.Match[str]) -> int:
     return cursor
 
 
+def inline_link(text: str, pos: int):
+    """Return the destination end and the end of a complete link at this offset."""
+    if opening := CAPTION_OPEN.match(text, pos):
+        dest = destination_end(text, opening)
+        if closing := INLINE_END.match(text, dest):
+            return dest, closing.end()
+    return None
+
+
 def inline_captions(text: str, *, keep_markup=False) -> str:
     """Strip balanced destinations, optionally keeping labels marked as links."""
     # Match across soft breaks, but preserve every line outside an actual link.
@@ -89,24 +98,29 @@ def inline_captions(text: str, *, keep_markup=False) -> str:
     return re.sub(r"!?\[([^\[\]]*)\]\((?:[^()]|\([^()]*\))*\)", r"\1", "".join(parts))
 
 
+def _escaped(content: str, pos: int) -> bool:
+    before = pos
+    while before and content[before - 1] == "\\":
+        before -= 1
+    return (pos - before) % 2 == 1
+
+
 def markdown_targets(content: str, definitions: dict[str, str]) -> Iterator[str]:
     """Yield destinations of inline and explicit reference links in this section."""
     content = CODE_SPAN.sub(" ", content)
     if definitions:
         for ref in REFERENCE.finditer(content):
             label = (ref[2] or ref[1]).strip().casefold()
-            if label in definitions:
+            if label in definitions and not _escaped(content, ref.start()):
                 yield definitions[label]
+    content = SOFT_BREAK.sub(" ", content)
     cursor = 0
-    while opening := LINK_OPEN_RE.search(content, cursor):
+    while opening := CAPTION_OPEN.search(content, cursor):
         start = opening.end()
-        before = opening.start()
-        while before and content[before - 1] == "\\":
-            before -= 1
-        if (opening.start() - before) % 2:
+        if _escaped(content, opening.start()):
             cursor = start
             continue
         cursor = destination_end(content, opening)
         if cursor > start and (end := INLINE_END.match(content, cursor)):
-            yield content[start:cursor]
+            yield re.sub(r"\\([()])", r"\1", content[start:cursor])
             cursor = end.end()

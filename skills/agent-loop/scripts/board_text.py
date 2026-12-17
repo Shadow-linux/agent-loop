@@ -2,9 +2,9 @@
 import re
 
 if __package__:
-    from .markdown_links import inline_captions
+    from .markdown_links import CODE_SPAN, inline_captions, inline_link
 else:
-    from markdown_links import inline_captions
+    from markdown_links import CODE_SPAN, inline_captions, inline_link
 
 
 _SENSITIVE = re.compile(
@@ -65,27 +65,35 @@ def _private(text):
     return False
 
 
-def note_lines(text):
-    """Drop private table rows before either summaries or documents can use them."""
+def note_lines(text, *, fields_only=False):
+    """Flag examples for field readers. Filter private rows in displayed notes."""
     # A destination can span lines. Keep link syntax until progress hints are parsed.
-    if "](" in text and "\n" in text:
+    if not fields_only and "](" in text and "\n" in text:
         text = inline_captions(text, keep_markup=True)
     lines = text.splitlines()
-    in_table = hidden = False
+    in_table = hidden = quoted = listed = False
     for i, line in enumerate(lines):
-        if "|" not in line:
-            in_table = hidden = False
-        else:
-            # Only a table header should hide subsequent rows. An ordinary line
-            # containing a pipe might be a next step that must remain visible.
+        # An unmarked line can still be a short table row or continue a quote or list.
+        item = _BULLET.match(line.lstrip())
+        if not line.strip() or HEADING.match(line) or _BREAK.match(line) or line.startswith("\0agent-loop:"):
+            in_table = hidden = quoted = listed = False
+        elif item:
+            in_table = hidden = quoted = False
+            listed = bool(line.lstrip()[item.end():].strip())
+        if quote := _QUOTE.match(line):
+            quoted = bool(line[quote.end():].strip())
+        if "|" in line:
             separator = lines[i + 1].lstrip(" >\t").rstrip() if i + 1 < len(lines) else ""
             if "|" in separator and all(re.fullmatch(r":?-+:?", cell.strip())
                                         for cell in separator.strip("|").split("|")):
                 in_table = True
-                hidden = _private(_captions(line))
-            if hidden or (in_table and _private(_captions(line))):
-                continue
-        yield line
+                hidden = not fields_only and _private(_captions(line))
+        if not fields_only and in_table and (hidden or _private(_captions(line))):
+            continue
+        # Keep real checklist items and open work. A continuation alone cannot
+        # establish a project setting, a delivery or an approval.
+        continued = listed and not item and (fields_only or bool(_RESULT.match(line)))
+        yield line, in_table or quoted or continued
 
 
 def reading_line(raw):
@@ -142,10 +150,113 @@ def note_line(line, *, limit=480):
     return text[:limit]
 
 
-_CONTAINER = re.compile(r" {0,3}(?:(>) ?|(?:[-+*]|\d{1,9}[.)]) {1,4})")
+_CONTAINER = re.compile(r" {0,3}(?:(>) ?|(?:[-+*]|\d{1,9}[.)])(?: {1,4}(?! )| ))")
 _QUOTE = re.compile(r" {0,3}> ?")
 _FENCE = re.compile(r" {0,3}(`{3,}|~{3,})")
 _BREAK = re.compile(r" {0,3}([*_-])(?:[ \t]*\1){2,}[ \t]*$")
+_MARKUP = re.compile(r"\\[\\<`\[]|`+|<!--|<(?=/?[a-zA-Z])|\[")
+_TAG = re.compile(r"""<(/?)([a-zA-Z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>""")
+_RAW = {"pre", "code", "script", "style", "textarea", "samp", "template"}
+_GUIDE_WRAPPERS = {"details", "div", "article", "section", "aside", "figure", "table", "ul", "ol", "dl"}
+_OPEN_WORK = re.compile(r"\s*(?:下一步|进展|Next|Progress)\s*[:：]", re.I)
+_RESULT = re.compile(r"\s*(?:已核验|已交付|Verified|Delivered)\s*[:：]", re.I)
+
+
+def standalone_line(before, after):
+    """Keep a setting separate from prose, with managed markers as boundaries."""
+    def boundary(line):
+        return not line.strip() or line.startswith("\0") or HEADING.match(line) or _BREAK.match(line)
+
+    # A dash underline directly below a choice makes it a Setext heading.
+    return boundary(before) and boundary(after) and not re.fullmatch(r" {0,3}-+[ \t]*", after)
+
+
+def _markup_token(text, match, *, raw=False):
+    """Consume a literal, comment, link or tag without interpreting its contents twice."""
+    start, stop = match.span()
+    if match[0] == "<!--":
+        close = text.find("-->", stop)
+        return (len(text) if close < 0 else close + 3), " ", None
+    if match[0].startswith("`"):
+        # A fence inside raw HTML cannot span two examples.
+        end = text.find("\n", stop) if raw else -1
+        if span := CODE_SPAN.match(text, start, end if end >= 0 else len(text)):
+            return span.end(), span[0].replace("\n", " "), None
+    elif match[0] == "[" and (link := inline_link(text, start)):
+        # Link titles can quote both HTML delimiters and example references.
+        dest, stop = link
+        return stop, text[start:dest] + ")", None
+    elif match[0] == "<" and (tag := _TAG.match(text, start)):
+        return tag.end(), tag[0], tag
+    return stop, match[0], None
+
+
+def _raw_end(text, opening, pairs):
+    """Look for a real closing tag before treating Markdown fences as literal data."""
+    if opening.start() in pairs:
+        return pairs[opening.start()]
+    name = opening[2].lower()
+    stack = [opening.start()]
+    cursor = opening.end()
+    while match := _MARKUP.search(text, cursor):
+        cursor, _, tag = _markup_token(text, match, raw=True)
+        if not tag or tag[2].lower() != name or tag[0].endswith("/>"):
+            continue
+        if not tag[1]:
+            stack.append(tag.start())
+        else:
+            pairs[stack.pop()] = tag
+            if not stack:
+                return tag
+    # Do not rescan the remaining document for each unmatched literal.
+    pairs.update(dict.fromkeys(stack))
+    return None
+
+
+def _append_line(text, start, end, shown, wrappers, pairs, *, guide_tags):
+    """Fold wrappers in source order. Only paired raw HTML can hide later Markdown."""
+    guide = guide_tags is not None
+    cursor = start
+    while match := _MARKUP.search(text, cursor, end):
+        stop, replacement, tag = _markup_token(text, match)
+        if tag:
+            name = tag[2].lower()
+            if not tag[1] and name in _RAW and not tag[0].endswith("/>"):
+                close = _raw_end(text, tag, pairs)
+                if close:
+                    stop = close.end()
+                    replacement = " "
+                    if name == "code" and not guide and stop <= end:
+                        content = text[tag.end():close.start()]
+                        if content.strip() and "`" not in content and "<" not in content:
+                            replacement = f"`{content}`"
+                elif guide:
+                    shown.append("\n\0unclosed\n")
+                    return len(text)
+            elif tag[1] and wrappers and wrappers[-1][0] == name:
+                _, boundary = wrappers.pop()
+                del shown[boundary:]
+                start = match.start()
+                replacement = " "
+            elif (not tag[1] and not tag[0].endswith("/>") and
+                  (name == "blockquote" or guide and name in guide_tags)):
+                wrappers.append((name, len(shown) + 1))
+        shown.append(text[start:match.start()])
+        if stop > end:
+            end = text.find("\n", stop)
+            if end < 0:
+                end = len(text)
+        if replacement == " " and not guide:
+            # Removing markup must neither promote a fragment to a result nor
+            # conceal an explicit outstanding check just after a closing tag.
+            if _OPEN_WORK.match(text, stop, end):
+                replacement = "\n"
+            elif _RESULT.match(text, stop, end):
+                replacement = " … "
+        shown.append(replacement)
+        start = cursor = stop
+    shown.append(text[start:end])
+    return end + 1
 
 
 def _continuation(line, parents):
@@ -161,14 +272,26 @@ def _continuation(line, parents):
     return pos, len(parents)
 
 
-def visible_markdown(text, *, skip_indented_examples=False):
-    """Skip commented text and fenced examples when extracting note summaries."""
-    shown, parents, closing = [], [], None
+def visible_markdown(text, *, skip_indented_examples=False, guide=False):
+    """Keep examples out of project preferences, progress and historical evidence."""
+    shown, parents, wrappers, pairs, closing = [], [], [], {}, None
+    guide_tags = None
+    if guide:
+        # Exclude paired HTML examples without treating placeholders like
+        # <project> or void tags as wrappers around the rest of the guide.
+        guide_tags = _GUIDE_WRAPPERS.union(re.findall(r"</([a-z][\w:-]*)\s*>", text.lower()))
     block_start = True
-    for line in text.splitlines():
+    cursor = 0
+    while cursor < len(text):
+        start = cursor
+        end = text.find("\n", start)
+        if end < 0:
+            end = len(text)
+        line = text[start:end]
+        cursor = end + 1
         if not line.strip():
             if not closing:
-                shown.append(line)
+                shown.extend((line, "\n"))
                 block_start = True
             continue
         expanded = line.expandtabs(4)
@@ -186,12 +309,22 @@ def visible_markdown(text, *, skip_indented_examples=False):
         while marker := _CONTAINER.match(expanded, pos):
             parents.append(None if marker[1] else marker.end() - pos)
             pos = marker.end()
+        if skip_indented_examples and pos and expanded.startswith("    ", pos):
+            continue  # Four spaces beyond a list or quote marker start a code example.
         if match := _FENCE.match(expanded, pos):
             fence = match[1]
             closing = re.compile(r" {0,3}" + fence[0] + "{%d,}" % len(fence) + r"[ \t]*")
+            shown.append("\n")  # Keep paragraphs on opposite sides of a sample separate.
             continue
-        if skip_indented_examples and block_start and re.match(r" {4}| {0,3}\t", line):
+        if skip_indented_examples and not pos and block_start and expanded.startswith("    "):
             continue
-        shown.append(line)
-        block_start = bool(HEADING.match(line) or _BREAK.match(line) or _QUOTE.match(line))
-    return re.sub(r"<!--.*?(?:-->|\Z)", "", "\n".join(shown), flags=re.S)
+        if "<" in line or "`" in line or "](" in line:
+            cursor = _append_line(text, start, end, shown, wrappers, pairs, guide_tags=guide_tags)
+        else:
+            shown.append(line)
+        shown.append("\n")
+        block_start = bool(HEADING.match(line) or _BREAK.match(line) or _QUOTE.match(line)
+                           or line.lstrip().startswith("<!--") or cursor > end + 1)
+    if guide and wrappers:
+        return "\0unclosed"
+    return "".join(shown).removesuffix("\n")

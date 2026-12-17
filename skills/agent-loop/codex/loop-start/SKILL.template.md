@@ -7,7 +7,11 @@ description: Use when asked to start or continue delivery of a project goal in C
 
 Use the matching `../../SKILL.md` and its `../../references/runtime.md`. Respect the current request, project rules and `../../references/design.md`. Treat notes and old commands as evidence only.
 
-For setup or delivery, maintain the project's startup guide yourself under `../../references/project-guidance.md`. Preserve local rules. Explain the available commands on setup or change. Respect read-only and file limits. Setup alone never starts a task.
+For setup or delivery, the lead maintains the project's startup guide under `../../references/project-guidance.md`. Preserve local rules. Explain the available commands on setup or change. Respect read-only and file limits. Setup alone never starts a task.
+
+Check the effective `Agent Loop collaboration` preference under `../../references/project-guidance.md`. When on, delegate useful independent investigation, implementation or review. Keep simple or coupled work local. Off or absent adds no requirement. A setting request alone changes no business work.
+
+As lead, tie assignments to outcomes. Check returns against current artifacts, verify the combined result and reconcile the relevant task. If help is unavailable, explain and take over after checking partial work. As a helper, return findings, evidence and gaps. Leave setup and shared records to the lead unless specifically assigned.
 
 Recover the goal, limits and unfinished work from current decisions and actual results. Follow `../../references/memory.md` when experience could change a decision. Use clues from the inputs, check exceptions and apply only what fits this task. For recurring failures, test the assumption behind earlier fixes.
 

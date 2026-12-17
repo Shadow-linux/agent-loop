@@ -55,7 +55,8 @@ def documents(memory: Path, warnings: list[str]) -> dict[str, str]:
                     warnings.append(f"已跳过链接、特殊文件或大于 8 MiB 的记录 {key}。")
                     continue
                 raw = item.read_bytes()
-                docs[key] = visible_markdown(raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n"))
+                text = raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+                docs[key] = visible_markdown(text, skip_indented_examples=True)
             except (OSError, UnicodeError):
                 warnings.append(f"无法读取 UTF-8 记录 {key}，列表可能不完整。")
     return docs

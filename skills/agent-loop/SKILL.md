@@ -1,18 +1,21 @@
 ---
 name: agent-loop
-description: Use when setting up or upgrading Agent Loop for Codex, delivering or resuming project work, comparing important options, presenting results, tracking progress, reconciling project memory or viewing the offline dashboard. Applies to software, documents and media.
+description: Use when setting up or upgrading Agent Loop for Codex, setting project subagent collaboration, delivering or resuming project work, comparing important options, presenting results, tracking progress, reconciling project memory or viewing the offline dashboard. Applies to software, documents and media.
 ---
 
 # Agent Loop
 
-Version: 2.0.5
+Version: 2.0.6
 
 Own the user's outcome in this Codex session. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
-**First use and upgrades.** For project setup or delivery with Agent Loop selected for this project, follow [project guidance](references/project-guidance.md#startup). Codex creates or refreshes the project's effective `AGENTS.md` itself when needed. Keep local rules and a recovery copy. On setup or change, tell the user what changed and how to use `$agent-loop` and the four optional shortcuts. Do not wait for a second setup request. Read-only or narrowly scoped work stays within its limits.
+**Acting as a helper?** Stay within the assignment. Return findings or changes, evidence and gaps to the lead. The lead handles project setup and shared records unless a specific edit is explicitly assigned.
 
+**First use and upgrades.** For setup or delivery in an enrolled project, the lead follows [project guidance](references/project-guidance.md#startup) to create or refresh the effective `AGENTS.md` when needed. Preserve local rules and a recovery copy. Explain changes, `$agent-loop` and the four optional shortcuts on setup or change. No second setup request is needed. Respect read-only and file limits.
+
+- Change [collaboration settings](references/project-guidance.md#project-collaboration) only on request. With `on`, [delegate useful independent work](references/runtime.md#project-collaboration). Off or absent adds no requirement. If unavailable, explain and take over. As lead, tie each assignment to its outcome, check the combined result and fold verified findings into the corresponding work within scope.
 - Before a consequential choice, use current inputs to find [relevant experience](references/memory.md). Check its scope and source. Carry forward only what changes the approach or verification.
-- During authorized delivery, own the [working notes](references/work.md). Before substantial work, create or reuse one `goals/*.md` per objective. Reuse the matching task. Reserve `##` for distinct outcomes and `###` or prose for details and later ideas. Record actual starts, results, blockers and verified handoff. Small fixes need no new goal unless requested. Update affected goals.
+- During authorized delivery, the lead owns the [working notes](references/work.md). Before substantial work, create or reuse one `goals/*.md` per objective. Reuse the matching task. Reserve `##` for distinct outcomes and `###` or prose for details and later ideas. Record actual starts, results, blockers and verified handoff. Small fixes need no new goal unless requested. Update affected goals.
 - Maintain affected memory as you work. For verified lessons, including costly mistakes, explain when to check again. Condense repetition without losing exceptions, history or sources. Leave sound notes alone.
 - Only [export a dashboard](references/work.md#dashboard-on-request) when the user asks for one. Keep its snapshot untouched otherwise.
 - Give results, evidence and recommendations in chat. If an explanation or table makes the choice clear, leave it there. Only when a consequential difference is still hard to see may you offer a page once alongside the recommendation. Create a separate [HTML brief](references/briefs.md) only on request or clear acceptance for that page. Never wait on the format.

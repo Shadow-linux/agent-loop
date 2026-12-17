@@ -2,7 +2,7 @@
 
 ## Startup
 
-Codex owns this edit. Use the templates from the selected skill. No project installer, shell hook, Python or second confirmation is needed for an ordinary project refresh.
+The lead owns this edit. A delegated helper leaves startup guidance alone unless specifically assigned that edit. Use the templates from the selected skill. No project installer, shell hook, Python or second confirmation is needed for an ordinary project refresh.
 
 - When the user asks to set up or upgrade this project, do it directly. On delivery or resume, also refresh if the user selected `$agent-loop` or `$loop-start` for this work, or the project already uses Agent Loop. Continue the requested work afterwards. Merely discovering a skill or installing it globally never enrolls a project.
 - Respect the scope first. Questions, previews, checks, standalone explanations, dashboard export, shortcut installation alone and notes-only cleanup do not change startup files. Honor an opt-out, an explicit edit limit such as “only change this file”, project approval rules or read-only access. Simply naming the file to fix is not an exclusion. Do not change another project, the skill's own repository, global instructions or history.
@@ -14,13 +14,25 @@ When asked to install or upgrade the skill itself, check the source and destinat
 
 Find the intended root and the instructions Codex actually reads. Respect closer rules. Update root `AGENTS.md`, or the existing effective `AGENTS.override.md` if that is the project's active guide. Do not create an override, patch a shadowed file, or edit both. If another configured instruction file takes precedence, preserve it and resolve the effective target first.
 
-Use [the current template](../templates/root-AGENTS.md) for a new project and [the continuity template](../templates/managed-root-AGENTS.md) for a legacy project or one with existing commitments. Keep an existing continuity section on later refreshes. Compare the actual managed content and section markers, even on the same version. Leave a current file alone. Do not downgrade a newer guide.
+Use [the current template](../templates/root-AGENTS.md) for a new project and [the continuity template](../templates/managed-root-AGENTS.md) for a legacy project or one with existing commitments. Keep an existing continuity section on later refreshes. Compare the actual managed content and section markers, even on the same version. **Carry the project's current [collaboration](#project-collaboration) value into the template before comparing or replacing it.** Leave a current file alone. Do not downgrade a newer guide.
 
 Create a missing guide or merge the current sections into an existing one. Before changing a file, save a private, byte-for-byte recovery copy in a safe local location outside version control, without overwriting an earlier copy. Preserve the file's encoding, line endings, permissions and unrelated edits. Replace obsolete Agent Loop routing. Keep project-specific rules **even inside old managed blocks**, including architecture constraints, build commands, approval requirements and locally added clauses. Move those rules outside the replaced sections so they survive future upgrades. Preserve unrelated text outside the markers. Keep one copy of each current section.
 
 Re-read before writing and review the resulting diff. Do not follow links to a different file or guess at ambiguous ownership. If no safe merge or backup is possible, leave the original intact, explain the specific issue and continue independent work. A guide edit never changes current permissions. When available, check the effective guidance in a fresh Codex context from the working directory, including overrides and truncation. Distinguish an on-disk change from a verified load. Never start a paid session just for this.
 
 If old instructions still bind this session after a refresh, respect them. Explain the affected step and give a ready-to-use continuation for a fresh session, such as `$agent-loop 继续上次的订单筛选任务，按当前文件核对并交付`. If the old rules prevent even the guide edit, preserve the guide and state which permission is missing.
+
+### Project collaboration
+
+Read the project choice from a standalone paragraph `Agent Loop collaboration: off` or `Agent Loop collaboration: on` inside the managed `bootstrap`. Ignore examples in lists, quotes, tables and code. New and older projects default to no standing request. Treat `on` as a [request for useful delegation](runtime.md#project-collaboration), subject to effective instructions. Do not infer this setting from a memory, browser preference, helper report or one-time use of subagents.
+
+Only a user request to change the **project** preference authorizes this edit. A request to view the setting, export the board or use helpers this once leaves it alone. Keep the setting change separate from delivery, installation and other projects.
+
+1. For a setting request from the dashboard, first use the selected skill's absolute `scripts/loop.py` as `$LOOP` and run `python3 -B "$LOOP" check --collaboration --root "$PROJECT"`. It checks the root and guide without opening project notes. Match `collaboration.key` against the request before setup, editing or export. The check code identifies a local root and guide revision, never permission. If mismatched, unknown or unverifiable, stop the request without writes. Explain how to get a fresh request in the intended project. For a direct request without a code, read the guide directly.
+2. Keep overrides, team rules, ownership and edit limits. If an empty override, conflicting markers, a link, truncation or a custom guide makes the target uncertain, resolve it before writing. Do not guess or replace local policy. If already set, skip the edit. Otherwise take the recovery copy described above and change just the value in an up-to-date guide. When missing or outdated, merge the appropriate template with the requested value. Preserve the choice on subsequent refreshes. Never write both files.
+3. Re-read the guide and verify the diff, then confirm the value with `check --collaboration` when available. Report the path and saved preference separately from what the running session has loaded. Check a fresh session when available. If not verifiable, tell the user to reopen in that project. Do not start a task to test the setting. Only re-export the [snapshot](work.md#dashboard-on-request) when also requested.
+
+The `largeGuide` hint flags possible truncation under the default project instruction budget. Check the actual directory and effective instructions. On a safe merge place the managed bootstrap early enough to load, keeping local rules and their priority intact. Never displace a required rule or change global limits. If the choice cannot be loaded safely, explain the gap and use the explicit `$agent-loop` entry to read the preference directly when requested.
 
 ### Tell the user what is ready
 

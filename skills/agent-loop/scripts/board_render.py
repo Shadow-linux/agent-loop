@@ -8,7 +8,7 @@ import re
 import stat
 from pathlib import Path
 
-from board_project import build_project, summarize
+from board_project import build_project, project_collaboration, summarize
 from checker_support import atomic_write_bytes, discover_memory_root_authority
 from offline import page
 
@@ -60,8 +60,9 @@ def export_project(root, *, view="overview", if_present=False):
     if if_present and existing is None:
         return dict(command="board", refreshed=False)
     model = build_project(root, documents=True)
+    model["collaboration"] = project_collaboration(root)
     html = render(model).encode("utf-8")
-    result = dict(**summarize(model), command="board", board=str(path),
+    result = dict(**summarize(model), collaboration=model["collaboration"], command="board", board=str(path),
                   url=path.as_uri() + "#" + view, refreshed=True)
     if existing is not None:
         # Keep the original export time if only the clock changed.

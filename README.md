@@ -1,6 +1,6 @@
 # Agent Loop for Codex
 
-**Current version:** 2.0.5
+**Current version:** 2.0.6
 
 Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
@@ -14,11 +14,11 @@ Codex checks [project memory](skills/agent-loop/references/memory.md) when past 
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.5). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.6). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.5. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.6. Check for duplicate installations and preserve my customizations. Include the four shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -30,7 +30,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.5 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.6 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
 )
 ```
@@ -81,6 +81,14 @@ Ask Codex to open the dashboard or use `$loop-board` whenever you want the lates
 The page shows when it was generated. An unchanged private snapshot keeps its original time. After requesting a fresh export, reload any open tab. Reloading a saved file alone does not read the notes. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](skills/agent-loop/Usage.md#看板).
 
 The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the number of memories from the size of the graph. Pan or zoom one continuous map, select a node to see its direct links, or trace a single memory to its sources and tasks. Search includes unlinked historical tasks even when collapsed. The memory list supports filtering and paging. Dated changes appear separately from file timestamps. After upgrading, use `$loop-board` to regenerate an old snapshot immediately.
+
+### Project collaboration
+
+Open **子 Agent 协作** in the sidebar or command menu. The switch drafts a request. Open it in Codex or copy it to the intended project, review it and send it. Codex checks the project and guide revision, preserves local rules, saves the choice in the effective root guide and refreshes the snapshot. Reload the page and start a fresh project session. A saved project preference can be shared with the team through that guide. No browser preference or background service is required.
+
+With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#子-agent-协作).
+
+Helpers return findings, evidence and gaps to the lead. During tracked delivery the lead checks the combined output and updates the matching goal or task. A reviewer can finish while the product still needs work. The next requested dashboard shows what the lead recorded. No extra task per helper, message log or background sync is needed. See the [handoff example](examples/README.md#checking-a-handoff).
 
 ## Upgrading from 1.x or a preview
 

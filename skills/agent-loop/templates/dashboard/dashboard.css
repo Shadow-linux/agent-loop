@@ -254,8 +254,32 @@ aside {
   color: var(--mid);
   font-size: 11px;
 }
-.legal {
+.collabEntry {
   margin-top: auto;
+  border-radius: 11px;
+  padding: 0 10px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 500;
+  gap: 6px;
+  white-space: nowrap;
+}
+.collabEntry:hover {
+  background: var(--wash);
+}
+.collabEntry [data-collab-mode] {
+  margin-left: auto;
+  color: var(--mid);
+  font-size: var(--small);
+}
+.collabEntry.enabled [data-collab-mode] {
+  color: var(--pine);
+}
+.collabEntry .ico:last-child {
+  width: 13px;
+  color: var(--mid);
+}
+.legal {
   padding: 14px 10px 0;
   border-top: 1px solid var(--rule);
 }
@@ -1055,6 +1079,77 @@ progress::-moz-progress-bar {
 .reqrow .track .tiny {
   margin-bottom: 6px;
 }
+.collabPanel {
+  font-size: 14px;
+  line-height: 1.6;
+}
+.collabPanel .spread h3 {
+  margin: 0 0 2px;
+  font-size: 18px;
+}
+.collabPanel .small {
+  color: var(--mid);
+  overflow-wrap: anywhere;
+}
+.collabSwitch {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 22px;
+}
+.collabSwitch span {
+  width: 48px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--mid);
+}
+.collabSwitch span::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0003;
+}
+.collabSwitch[aria-checked=true] span {
+  background: var(--active);
+}
+.collabSwitch[aria-checked=true] span::before {
+  transform: translateX(20px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collabSwitch span { transition: background-color .2s; }
+  .collabSwitch span::before { transition: transform .24s var(--spring); }
+}
+#collabHint {
+  margin-top: 14px;
+}
+.collabRoles {
+  border-block: 1px solid var(--rule);
+  padding: 16px 0;
+  margin: 18px 0;
+  display: grid;
+  gap: 12px;
+}
+.collabRoles > div {
+  display: flex;
+  gap: 10px;
+}
+.collabRoles .ico {
+  color: var(--pine);
+  margin-top: 3px;
+  flex: none;
+}
+#collabResponse h4 {
+  margin: 0 0 4px;
+  color: var(--pine);
+}
+#collabResponse a {
+  min-height: 42px;
+  margin-top: 16px;
+}
 .commandExample {
   display: flex;
   align-items: center;
@@ -1315,6 +1410,7 @@ body:has(dialog[open]) {
   }
   .caption,
   .legal,
+  .collabEntry,
   .current {
     display: none;
   }

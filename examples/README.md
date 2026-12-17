@@ -19,3 +19,11 @@ Expand [the order filter](notebook/.agent-loop/goals/orders.md) in Kanban or lis
 The other example directories illustrate historical 1.x records. Preserve their original text when practicing migration. See [project guidance](../skills/agent-loop/references/project-guidance.md). They are not instructions for new work.
 
 To try onboarding, put a team rule in an isolated project's `AGENTS.md`. Ask `$agent-loop 接入当前项目，告诉我可用的命令。` Check that Codex keeps the rule and the original file's backup. Repeat with the updated guide. The second run should leave the file alone. Try `$loop-check` in an old project to see a read-only check.
+
+In that same isolated project, open the dashboard and toggle **子 Agent 协作**. Close it once without sending. The guide must still be unchanged. Reopen, send the draft to Codex and reload the updated page. In a fresh session ask for independent checks of the daily totals and order filtering. Compare the evidence against the originals. If delegation is unavailable, expect an explanation and local checks. Turn it off using the same flow. Check that the team rule survives both changes and a later guide refresh.
+
+## Checking a handoff
+
+Try a store report in a temporary project. The source and `daily.csv` both list `007` at 10.50 and `7` at 26.50. In `print.txt` both rows say `7`. A coworker checked two rows and a total of 37.00. Another confirmed the export, originally task one. Move the print task above the export task. A separate web report also totals 37.00.
+
+Ask Codex to finish the store report locally and leave the signature to the manager. Check that it compares the actual tickets, preserves the correct export and fixes the printout. Look for two existing tasks with distinct evidence. Only the print task still needs a signature. The web goal and old dashboard stay untouched. Reopen the project and ask what's outstanding. The answer should be recoverable without the original conversation.

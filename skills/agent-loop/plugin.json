@@ -1,6 +1,6 @@
 {
   "name": "agent-loop",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex.",
   "author": {
     "name": "Shadow-linux",

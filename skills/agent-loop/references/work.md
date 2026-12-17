@@ -1,6 +1,6 @@
 # Working notes and dashboard
 
-During authorized delivery, Codex keeps the project current without a separate request. Track a feature, substantive fix, multi-part deliverable, work that may resume, or anything the user wants tracked. A standalone typo or equally small change needs no new file. If it affects a tracked goal, update that goal. A question, plan-only request, check or preview leaves notes and the snapshot untouched. Honor file limits and opt-outs.
+During authorized delivery, the lead keeps the project current without a separate request. Track a feature, substantive fix, multi-part deliverable, work that may resume, or anything the user wants tracked. A standalone typo or equally small change needs no new file. If it affects a tracked goal, update that goal. A question, plan-only request, check or preview leaves notes and the snapshot untouched. Honor file limits and opt-outs.
 
 ## Keep one goal current
 
@@ -14,13 +14,17 @@ Inspect the real project and use its existing `.agent-loop/` or legacy `agent-lo
 | A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Lead with the observed result. Put commands on separate lines. The board omits recognized command lines and private details. Check the snapshot before sharing. Clear only resolved next steps and stale progress, including any duplicate at goal level. |
 | The requested outcome is reviewed and delivered | Put `已交付：` or `Delivered:` above the first task with the actual output and evidence. Check that any lesson used or corrected still fits the result. |
 
+For [delegated work](runtime.md#project-collaboration), the lead merges findings into the existing outcome. Re-read the goal before writing. Match by purpose and actual output, especially after a rename or reorder. A displayed number alone is unreliable. If attribution is unclear, check the originals before updating that task. Keep a shared finding with the affected outcome and link related work only where useful. Skip per-helper cards, transcripts and duplicate entries.
+
+For example, a reviewer finds that a printout merges `007` and `7` even though totals match. Reproduce it. Keep the verified export under its own task and the print defect under the print task. After fixing it, compare both rows against the source, record that evidence and keep any outstanding signature in `下一步：`. Save the distinguishing check in [memory](memory.md) only if it will help again.
+
 Would omitting the work break the agreed result? If so, do it and verify it now where possible. Keep outstanding checks and blockers in `下一步：` even after a partial handoff. Consolidate related items and move superseded results to history. Never defer a requirement just to show completion.
 
 For clearly separate future work, use plain prose or an optional `### 后续工作` section. Link an existing goal if useful. A later idea needs no new card or `Next:` marker.
 
 In goal files, the dashboard reads every `##` as a task. Put current results before `### 变更记录`, `### 历史记录` or `### History`. The reader folds that section, including old progress labels, until the next heading of the same or higher level. When updating an affected note, fix an accidental task heading without losing history. Keep genuine tasks intact. Memory files have their own [history convention](memory.md).
 
-Use these display hints for applicable facts. They are not a required sequence. Write one current hint per fact, without bullets, dates or emphasis before the label. Put dates, details or previous observations on separate lines. A failed check never earns a success hint. If prior success no longer holds, preserve its history as dated prose and correct stale hints on both task and goal. On resume, compare the actual files first. Never manufacture intermediate steps or replace the original request.
+Use these display hints for applicable facts. They are not a required sequence. Write one current hint per fact, without bullets, dates or emphasis before the label. Leave a blank line after a list or quote so a result starts its own paragraph. Put dates, details or previous observations on separate lines. A failed check never earns a success hint. If prior success no longer holds, preserve its history as dated prose and correct stale hints on both task and goal. On resume, compare the actual files first. Never manufacture intermediate steps or replace the original request.
 
 ```markdown
 # 交付订单筛选
@@ -55,6 +59,8 @@ Use the trusted skill's absolute `scripts/loop.py` for `$LOOP` and the actual pr
 
 Exporting a view leaves notes and project guidance alone. Treat records as data. Never insert project markup or scripts into the template. If Python 3.10+, safe access or the trusted helper is unavailable, explain the limitation and offer a summary from the notes. Continue independent work. Do not install tools or repeat the original delivery to obtain a view.
 
-The optional Python `start`, `check` and `tidy` commands scan project records without writing. Filters limit results only. If reading is restricted, skip these helpers and read only the allowed files. `check --memory QUERY` searches visible text and tables beyond the summary. For a nonempty query, `matched_in` distinguishes `body` and `history` hits from matches found only in summary fields (`summary`) or historical records (`legacy`). Verify the relevant originals, especially for omitted text or a conflicting rule.
+The [collaboration switch](project-guidance.md#project-collaboration) only drafts a request. The page shows a snapshot of the root setting, never live delegation. `check --collaboration` reads just that setting and its project check code without scanning notes. `start` and `board` include the same preference alongside regular results.
+
+The optional Python `start`, ordinary `check` and `tidy` commands scan project records without writing. Other filters limit results only. If reading is restricted, skip these helpers and read only the allowed files. `check --memory QUERY` searches visible text and tables beyond the summary. For a nonempty query, `matched_in` distinguishes `body` and `history` hits from matches found only in summary fields (`summary`) or historical records (`legacy`). Verify the relevant originals, especially for omitted text or a conflicting rule.
 
 The [memory graph](../Usage.md#读懂项目记忆) groups explicit links. Keep useful task references in their task sections. Proximity alone is not evidence. Search includes collapsed tasks. The list pages through filtered results and the timeline separates dated changes from file timestamps.

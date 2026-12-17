@@ -11,15 +11,96 @@ from urllib.parse import unquote
 from board_inventory import record_id
 from board_text import (
     HEADING, heading_pattern, note_content, note_line, note_lines,
-    reading_body, reading_hint, reading_line, visible_markdown,
+    reading_body, reading_hint, reading_line, standalone_line, visible_markdown,
 )
-from checker_support import discover_memory_root_authority
+from checker_support import direct_exists, discover_memory_root_authority
 from legacy import add_history
 from markdown_links import markdown_targets, split_definitions
 
 
 _TITLE = heading_pattern("#")
 _TASK = heading_pattern("##")
+
+
+def _collaboration_mode(text):
+    """Only the project-owned switch inside the real bootstrap counts, never an example."""
+    if "\0" in text:
+        return "unknown"
+    # Protect complete source lines. Removing comments must never join fragments into a value.
+    marked = re.sub(r"(?m)^<!-- (agent-loop:managed-(?:start|end) section:[^\n]*?) -->[ \t]*$",
+                    lambda m: "\0" + m[1], text)
+    marked = re.sub(r"(?m)^Agent Loop collaboration: (on|off)[ \t]*$", lambda m: "\0" + m[1], marked)
+    visible = visible_markdown(marked, skip_indented_examples=True, guide=True)
+    # Managed sections are siblings. Check the enclosing markers too, so a
+    # pasted bootstrap inside another section cannot set project policy.
+    section = None
+    fields = []
+    rows = list(note_lines(visible, fields_only=True))
+    for index, (line, embedded) in enumerate(rows):
+        if embedded:
+            continue
+        if marker := re.fullmatch(r"\0agent-loop:managed-(start|end) section:(\S+).*", line):
+            if marker[1] == "start":
+                if section is not None:
+                    return "unknown"
+                section = marker[2]
+            elif section == marker[2]:
+                section = None
+            else:
+                return "unknown"
+            if marker[2] == "bootstrap":
+                fields.append(line.rstrip())
+        elif line in ("\0on", "\0off") and section == "bootstrap":
+            # Inside a bootstrap there is always a preceding marker or line.
+            if index + 1 < len(rows) and standalone_line(rows[index - 1][0], rows[index + 1][0]):
+                fields.append(line)
+        elif line.startswith("\0") or line.lstrip().casefold().startswith("agent loop collaboration:"):
+            return "unknown"
+    if section is not None:
+        return "unknown"
+    if not fields:
+        return "unset"
+    start = "\0agent-loop:managed-start section:bootstrap source:"
+    if fields[-1] != "\0agent-loop:managed-end section:bootstrap":
+        return "unknown"
+    if len(fields) == 2 and re.fullmatch(start + r"\.?agent-loop/project\.md block-version:1\.[\d.-]+", fields[0]):
+        return "unset"
+    if not re.fullmatch(start + r"agent-loop-skill block-version:\d+\.\d+\.\d+-\d{8}", fields[0]):
+        return "unknown"
+    if len(fields) == 2:
+        return "unset"  # Older managed guides carry no preference.
+    match = re.fullmatch(r"\x00(on|off)", fields[1])
+    return match[1] if len(fields) == 3 and match else "unknown"
+
+
+def project_collaboration(root):
+    """Read a root preference, not live Codex capabilities, permissions or nested overrides."""
+    root = root.resolve()
+    identity = root.stat()
+    revision = ""
+    mode = "unset"
+    large = False
+    for guide in ("AGENTS.override.md", "AGENTS.md"):
+        path = root / guide
+        try:
+            if not direct_exists(path):
+                continue
+            info = path.lstat()
+            large = info.st_size > 32 * 1024  # Default project-doc budget. Actual limits are host-specific.
+            if info.st_size > 1024 * 1024:
+                mode = "unknown"
+                break
+            text = path.read_text(encoding="utf-8-sig")
+            revision = record_id("", str(info.st_ino), str(info.st_mtime_ns), text)
+            # Even an empty override can shadow AGENTS.md. Never pick the other file on error.
+            mode = "unknown" if not text.strip() and guide == "AGENTS.override.md" else _collaboration_mode(text)
+        except (OSError, ValueError, RuntimeError):
+            mode = "unknown"
+        break
+    # A stale or copied request can be checked without publishing a path or guide contents.
+    home = record_id("", root.as_posix())
+    key = record_id("", home, str(identity.st_dev), str(identity.st_ino), guide, revision, mode)
+    return dict(mode=mode, guide=guide, key=key, workspace=home, largeGuide=large)
 
 
 def _heading_text(text):
@@ -74,17 +155,55 @@ def _with_previous(value, previous):
     return combined if len(combined) <= 1400 else combined[:1399] + "…"
 
 
+def _work_lines(text, history):
+    """Read an explicit Next list as a group. Keep checklist order in the newest-first view."""
+    steps = None
+    in_item = False
+    in_history = False
+    for raw, embedded in note_lines(text):
+        if (boundary := _history_boundary(raw, 3)) is not None:
+            if steps is not None:
+                yield from reversed(steps)
+                steps = None
+            in_history = boundary
+        if in_history:
+            # Historical checklists must remain verbatim, without current hint expansion.
+            history.append("" if boundary else raw)
+            continue
+        content = note_content(raw)
+        if steps is not None:
+            if not raw.strip():
+                in_item = False
+                continue
+            if not embedded and content != raw.strip():
+                in_item = True
+                if re.match(r"\[[xX]\]\s", content):
+                    yield raw, False  # The checked item stays in the readable note.
+                else:
+                    steps.append(("下一步：" + content, False))
+                continue
+            if in_item and not HEADING.match(raw):
+                # Preserve explanatory lines without ending a checklist early.
+                yield raw, embedded
+                continue
+            yield from reversed(steps)
+            steps = None
+        if not embedded and re.fullmatch(r"(?:下一步|Next)\s*[:：]", content, re.I):
+            steps = []
+            in_item = False
+        else:
+            yield raw, embedded
+    if steps:
+        yield from reversed(steps)
+
+
 def _fields(text, label, document=None):
     """Display conventions only. Arbitrary prose remains valid."""
     body, hint, follow, progress = [], "", "", False
     prose, history = [], []
-    in_history = False
-    for raw in note_lines(text):
-        if (boundary := _history_boundary(raw, 3)) is not None:
-            in_history = boundary
-        if in_history:
-            # Preserve boundaries before redaction removes headings or flattens links.
-            history.append("" if boundary else raw)
+    for raw, embedded in _work_lines(text, history):
+        if embedded:
+            prose.append(raw)
             continue
         content = note_content(raw)
         # A real progress marker still reopens work if its detail is private.
@@ -151,13 +270,13 @@ def _memory_summary(text, document=None, query=None):
     matches = set()
     in_history = False
     pending_heading = None
-    for raw in note_lines(text):
+    for raw, embedded in note_lines(text):
         if (boundary := _history_boundary(raw, 2)) is not None:
             in_history = boundary
             pending_heading = raw if in_history and document is not None else None
             if in_history:
                 continue
-        if in_history and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
+        if in_history and not embedded and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
             # Strip the date before checking for commands at the start of the event.
             event = note_line(item[2], limit=None)
             if not event:
@@ -180,7 +299,7 @@ def _memory_summary(text, document=None, query=None):
             prose.append(pending_heading)
             pending_heading = None
         prose.append(raw)
-        if line := note_line(raw):
+        if not in_history and (line := note_line(raw)):
             body.append(line)
     reading_body(prose, document)
     history.sort(key=lambda row: row[0])

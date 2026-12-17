@@ -13,11 +13,11 @@ from urllib.parse import unquote, urlsplit
 
 if __package__:
     from .board_inventory import record_id, task_rows
-    from .board_text import _BULLET, summary_line as _clean
+    from .board_text import _BULLET, note_lines, summary_line as _clean
     from .markdown_links import LINK_OPEN_RE, destination_end
 else:
     from board_inventory import record_id, task_rows
-    from board_text import _BULLET, summary_line as _clean
+    from board_text import _BULLET, note_lines, summary_line as _clean
     from markdown_links import LINK_OPEN_RE, destination_end
 
 # Keep the source allowlist narrow. Commands, credentials, environments, entry
@@ -54,6 +54,12 @@ def _sections(text):
         key = heading.strip(" #\t").casefold()
         result[key].append(body)
     return {key: "\n".join(values) for key, values in result.items()}
+
+
+def _declarations(text):
+    """Keep explicit review and citation fields, including real nested list items."""
+    # Preserve a nonempty separator. Dropping a quoted line could join unrelated lists.
+    return "\n".join("> " + line if embedded else line for line, embedded in note_lines(text, fields_only=True))
 
 
 def _values(text, field, *, citations=False):
@@ -171,7 +177,7 @@ def _decision(path, sections):
     status = _field(header, "Status|状态").casefold()
     snapshot = sections.get("effective requirement snapshot", "")
     compatibility = _field(header + "\n" + snapshot, "Upstream Compatibility").casefold()
-    review = sections.get("human review evidence", "")
+    review = _declarations(sections.get("human review evidence", ""))
     issue = ""
     if status in {"superseded", "已替代"}:
         state = "已替代"
@@ -447,7 +453,7 @@ def project_memory(docs: dict[str, str], needs: list[dict], tasks: list[dict]) -
             suggest(record, "未定位到替代决策。", "核对 Superseded By 或后续决策的 Supersedes 引用。")
 
     def citations(path, source, sections):
-        values = list(_values(docs[path], "Applicable Decisions", citations=True))
+        values = list(_values(_declarations(docs[path]), "Applicable Decisions", citations=True))
         values.append(sections.get("applicable decisions", ""))
         for value in values:
             for target in _links(value, aliases, path, docs):

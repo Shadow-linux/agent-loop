@@ -141,6 +141,7 @@ async function run() {
     }
     await require('./dashboard_reader.cjs')(browser, process.argv[2]);
     await require('./dashboard_memory.cjs')(browser, process.argv[2]);
+    await require('./dashboard_collaboration.cjs')(browser);
   } finally {
     await browser.close();
   }

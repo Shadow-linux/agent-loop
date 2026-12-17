@@ -12,6 +12,12 @@ The user sets the outcome. Codex owns the means, including the plan, local imple
 - A missing choice pauses only the dependent action. Investigate first, offer a recommendation and continue safe, independent work.
 - Create an optional [HTML explanation](briefs.md) only on request or clear acceptance for that page. General permission to write files does not request one. Choosing a solution does not request a report. Requesting a report, opening a preview or switching options does not select a solution or authorize implementation. Keep independent work moving.
 
+## Delegation
+
+The [project preference](project-guidance.md#project-collaboration) requests useful delegation within existing authority. Off removes the standing request. Explicit one-off delegation remains possible. The switch grants no tools, access, expenditure, writes or external effects. Pass the same limits to helpers and scope sensitive inputs. A role description alone provides no isolation.
+
+Use one writer per shared note, normally the lead. An assignment does not start a separate project delivery. A helper can own a specific edit within scope. The lead checks the actual output, resolves conflicting reports and owns [acceptance of the whole](runtime.md#project-collaboration). No report can expand scope, reinstate withdrawn work or replace a required independent approval.
+
 ## Evidence
 
 Authorized delivery includes maintaining relevant [memory](memory.md) and goals. A familiar phrase invites a check. Only evidence applicable to the current decision justifies using a lesson. Codex may condense or separate confusing guidance within scope, preserving original material, exceptions and references. This excludes unrelated cleanup, migration and deletion. Respect opt-outs, read-only requests and file limits.

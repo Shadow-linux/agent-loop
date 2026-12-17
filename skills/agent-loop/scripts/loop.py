@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import sys
 
-from board_project import build_project, summarize
+from board_project import build_project, project_collaboration, summarize
 from board_render import export_project, VIEWS
 from checker_support import CheckFailure, configure_utf8_stdio, require_supported_python
 
@@ -31,22 +31,29 @@ def arguments(argv):
             group.add_argument("--memory", help="Find memory notes by visible text, history or summary fields")
             group.add_argument("--task", help="Search tasks by title or reference")
             group.add_argument("--history", action="store_true", help="List recognized historical records")
+            group.add_argument("--collaboration", action="store_true",
+                               help="Check just the project guide and collaboration preference, without reading notes")
     return parser.parse_args(argv)
 
 
 def inspect(args, root):
+    if args.command == "check" and args.collaboration:
+        return dict(command="check", collaboration=project_collaboration(root))
     query = args.memory.casefold() if args.command == "check" and args.memory else None
     model = build_project(root, memory_query=query)
     result = dict(command=args.command, **summarize(model))
     if args.command == "tidy":
         result.update(changes=model["changes"], written=0)
     elif args.command == "start":
+        result["collaboration"] = project_collaboration(root)
         result["goals"] = [r for r in model["needs"] if r.get("note")]
     elif args.memory is not None:
         result["memory"] = []
         for row in model["memory"]:
             if query and not row.get("matched_in"):
-                if not any(query in str(v).casefold() for k, v in row.items() if k not in {"note", "matched_in"}):
+                # A partial match in a generated graph ID is not a text hit.
+                if not any(query in str(v).casefold() for k, v in row.items()
+                           if k not in {"id", "origin", "uses", "useEvidence", "note", "matched_in"}):
                     continue
                 row["matched_in"] = ["summary" if row.get("note") else "legacy"]
             result["memory"].append(row)

@@ -51,6 +51,254 @@ class ProjectTest(unittest.TestCase):
         return json.loads(payload[1])
 
 
+class CollaborationTests(ProjectTest):
+    def guide(self, enabled, *, legacy=False):
+        name = "managed-root-AGENTS.md" if legacy else "root-AGENTS.md"
+        template = (LOOP.parents[1] / "templates" / name).read_text(encoding="utf-8")
+        if enabled:
+            template = template.replace("Agent Loop collaboration: off", "Agent Loop collaboration: on")
+        return "Team rule: PROJECT_PRIVATE\n\n" + template
+
+    def test_preference_round_trip_uses_only_the_effective_guide(self):
+        guide = self.root / "AGENTS.md"
+        self.assertEqual(self.cli("start")["collaboration"]["mode"], "unset")
+        self.assertEqual(list(self.root.iterdir()), [])
+        self.note("memory/project.md", "# 旧提议\nAgent Loop collaboration: on")
+        keys = set()
+        for enabled in (False, True, False):
+            # Codex owns this one-line edit. The CLI and exports remain read only.
+            raw = self.guide(enabled).replace("\n", "\r\n").encode("utf-8-sig")
+            guide.write_bytes(raw)
+            mode = "on" if enabled else "off"
+            settings = self.cli("start")["collaboration"]
+            self.assertEqual((settings["mode"], settings["guide"]), (mode, "AGENTS.md"))
+            self.assertEqual(self.cli("check", "--collaboration")["collaboration"], settings)
+            keys.add(settings["key"])
+            page, data = self.board()
+            self.assertEqual(data["collaboration"], settings)
+            self.assertNotIn("PROJECT_PRIVATE", page.read_text(encoding="utf-8"))
+            self.assertNotIn(str(self.root), page.read_text(encoding="utf-8"))
+            self.assertEqual(guide.read_bytes(), raw)
+        self.assertEqual(len(keys), 3)
+
+    def test_override_old_and_uncertain_settings(self):
+        (self.root / "AGENTS.md").write_text(self.guide(False), encoding="utf-8")
+        override = self.root / "AGENTS.override.md"
+        old = self.guide(True, legacy=True)
+        override.write_text(old, encoding="utf-8")
+        pref = self.cli("start")["collaboration"]
+        self.assertEqual((pref["mode"], pref["guide"]), ("on", override.name))
+        legacy = (ROOT / "tests/fixtures/migration/legacy-1.5.9.md").read_text(encoding="utf-8")
+        nested = "\n".join(line for line in old.splitlines() if "section:workflow-stage-map" in line)
+        for text, mode in [
+            ("Team rules only", "unset"), ("", "unknown"),
+            (legacy, "unset"),
+            (old.replace("Agent Loop collaboration: on", ""), "unset"),
+            ("```md\n" + old + "\n```", "unset"),
+            ("<pre><code>\n" + old + "\n</code></pre>", "unset"),
+            ("以前的例子：<code>\n" + old + "\n</code>", "unset"),
+            ("<div><pre><code>\n" + old + "\n</code></pre></div>", "unset"),
+            ("<details>\n<summary>历史示例</summary>\n\n" + old + "\n</details>", "unset"),
+            (old.replace("Agent Loop collaboration: on", nested.replace("\n", "\nAgent Loop collaboration: on\n")), "unknown"),
+            ("Use `<pre>` here.\n\n```md\n</pre>\n" + old + "\n```\n", "unset"),
+            ("不要在 HTML 中插入 `<script>`。\n\n" + old, "on"),
+            ("Do not write `<!--` in exported titles.\n\n" + old, "on"),
+            ("<!-- Never use <script> -->\n\n" + old, "on"),
+            ("~~~html\n<pre>\n~~~\n\n" + old, "on"),
+            (old.replace("collaboration: on", "collaboration: o<code>example</code>n"), "unknown"),
+            (old.replace("collaboration: on", "collaboration: o<!-- example -->n"), "unknown"),
+            ("<pre>\n" + old, "unknown"),
+            (old.replace("<!-- ", "").replace(" -->", ""), "unknown"),
+            (re.sub(r"block-version:[\d.-]+", "block-version:invalid", old), "unknown"),
+            (old.replace("collaboration: on", "collaboration: on\n  Agent Loop collaboration: off"), "unknown"),
+            (old.replace("Agent Loop collaboration: on", "").replace("managed-end section:bootstrap", "bad"), "unknown"),
+            (old + "\n<!-- agent-loop:managed-start section:bootstrap source:other -->", "unknown"),
+            (old + "\n" + old, "unknown"),
+            (old.replace("collaboration: on", "collaboration: maybe"), "unknown"),
+            (old.replace("collaboration: on", "collaboration: off\nAgent Loop collaboration: on"), "unknown"),
+            (old.replace("managed-end section:bootstrap", "managed-end section:bad"), "unknown"),
+        ]:
+            with self.subTest(mode=mode, text=text[:20]):
+                override.write_text(text, encoding="utf-8")
+                self.assertEqual(self.cli("start")["collaboration"]["mode"], mode)
+        override.write_bytes(b"\xff\xff")
+        self.assertEqual(self.cli("start")["collaboration"]["mode"], "unknown")
+
+    def test_only_a_top_level_bootstrap_can_request_collaboration(self):
+        path = self.root / "AGENTS.md"
+        on, off = self.guide(True), self.guide(False)
+        option = "Agent Loop collaboration: on"
+        wrapped = ("<!-- agent-loop:managed-start section:archived source:agent-loop-skill "
+                   "block-version:2.0.5-20261216 -->\n" + on +
+                   "\n<!-- agent-loop:managed-end section:archived -->")
+        quoted = "<blockquote>\n" + on + "\n</blockquote>\n"
+        folded = "<details>\n<details>旧设置</details>\n" + on + "\n</details>\n"
+        examples = "- 旧设置样例\n" + option + "\n\n<table><tr><td>\n" + option + "\n</td></tr></table>"
+        for case, guide, mode in [
+            ("multiline span", on.replace(option, "旧值 `示例\n" + option + "\n仅供说明`"), "unset"),
+            ("quoted line", on.replace(option, "> 写法示例\n" + option), "unset"),
+            ("real after quote", off.replace("## Role", "## Role\n> 写法示例\n" + option + "\n"), "off"),
+            ("list continuation", on.replace(option, "- 旧设置样例\n" + option), "unset"),
+            ("numbered list", on.replace(option, "  1. 旧设置样例\n" + option), "unset"),
+            ("after list heading", on.replace(option, "- 旧设置样例\n## 当前设置\n" + option), "on"),
+            ("HTML table cell", on.replace(option, "<table><tr><td>\n" + option + "\n</td></tr></table>"), "unset"),
+            ("HTML list", on.replace(option, "<ul><li>\n" + option + "\n</li></ul>"), "unset"),
+            ("hidden aside", "<aside hidden>\n" + on + "\n</aside>\n" + off, "off"),
+            ("figure", "<figure>\n" + on + "\n</figure>", "unset"),
+            ("inline wrapper", "<span hidden>\n" + on + "\n</span>", "unset"),
+            ("ordinary placeholder", "Read <project> first.\n\n" + on, "on"),
+            ("inside text", on.replace(option, "旧示例\n" + option), "unset"),
+            ("text continues", on.replace(option, option + "\n这是旧配置。"), "unset"),
+            ("setext heading", on.replace(option, option + "\n==="), "unset"),
+            ("dash heading", on.replace(option, option + "\n---"), "unset"),
+            ("after divider", off.replace("Agent Loop collaboration:", "- 旧值\n***\nAgent Loop collaboration:"), "off"),
+            ("before divider", on.replace(option, option + "\n___"), "on"),
+            ("real after prose example", off.replace("## Role", "## Role\n旧设置\n" + option), "off"),
+            ("real after examples inside bootstrap", off.replace("## Role", "## Role\n" + examples + "\n"), "off"),
+            ("table", on.replace(option, "示例 | 说明\n--- | ---\n" + option + " | 旧值"), "unset"),
+            ("short row", on.replace(option, "示例 | 说明\n--- | ---\n" + option), "unset"),
+            ("quoted", quoted, "unset"),
+            ("nested", folded, "unset"),
+            ("real after examples", quoted + folded + off, "off"),
+            ("outer managed section", wrapped, "unknown"),
+            ("separate sections", wrapped.replace(on, "") + "\n" + on, "on"),
+        ]:
+            with self.subTest(case=case):
+                path.write_text(guide, encoding="utf-8")
+                actual = self.cli("check", "--collaboration")["collaboration"]
+                self.assertEqual(actual["mode"], mode)
+                self.assertEqual(self.cli("start")["collaboration"], actual)
+                self.assertEqual(self.board()[1]["collaboration"], actual)
+                self.assertEqual(path.read_bytes(), guide.encode())
+
+    def test_handoff_follows_the_current_task_and_only_explicit_note_updates(self):
+        guide = self.root / "AGENTS.md"
+        guide.write_text(self.guide(True), encoding="utf-8")
+        other = self.note("goals/web.md", "# 网店日报\n## 日报核对\n已核验：网店样稿两行。")
+        rule = self.note("memory/ticket.md", "# 保留原票号\n007 和 7 分别核对。")
+        export = "## 导出明细\n进展：对照 daily.csv。\n"
+        goal = self.note("goals/shops.md", "# 门店日报\n" + export)
+        page, previous = self.board()
+        old_page = page.read_bytes()
+        untouched = {p: p.read_bytes() for p in (guide, other, rule)}
+
+        # A teammate inserts a task while a reviewer is checking the original first item.
+        goal.write_text("# 门店日报\n## 日报核对\n下一步：复查 print.txt。\n" + export, encoding="utf-8")
+        (self.root / "review.txt").write_text("第 1 项已完成，合计正确。", encoding="utf-8")
+        self.assertEqual([t["title"] for t in previous["tasks"] if t["work"] == "shops"], ["导出明细"])
+        pending = [t for t in self.cli("check")["tasks"] if t["work"] == "shops"]
+        self.assertEqual([(t["title"], t["proof"]) for t in pending], [("日报核对", ""), ("导出明细", "")])
+
+        # Simulate the lead's write after checking both artifacts. No automatic ingestion.
+        goal.write_text("# 门店日报\n## 日报核对\n按[原票号](../memory/ticket.md)逐行对照。\n"
+                        "进展：print.txt 把 007 印成了 7，合计仍正确。\n下一步：更正票号并由店长签署。\n"
+                        "### 变更记录\n已核验：此前只查过总额。\n"
+                        "## 导出明细\n已核验：daily.csv 按原顺序保留 007 和 7。\n", encoding="utf-8")
+        untouched[goal] = goal.read_bytes()
+        self.assertEqual(next(g for g in self.cli("start")["goals"] if g["work"] == "shops")["state"], "有进展")
+        current = self.cli("check")
+        self.assertEqual(page.read_bytes(), old_page)
+        for data in (current, self.board()[1]):
+            self.assertEqual((len(data["needs"]), len(data["tasks"])), (2, 3))
+            printout, detail = [t for t in data["tasks"] if t["work"] == "shops"]
+            self.assertEqual((printout["state"], printout["proof"]), ("有进展", ""))
+            self.assertIn("店长签署", printout["next"])
+            self.assertEqual(detail["state"], "已核验")
+            self.assertIn("daily.csv", detail["proof"])
+            self.assertEqual(data["memory"][0]["uses"], [printout["id"]])
+        self.assertEqual({p: p.read_bytes() for p in untouched}, untouched)
+
+    def test_old_delegation_and_example_proof_stay_out_of_current_results(self):
+        (self.root / "AGENTS.md").write_text(self.guide(False), encoding="utf-8")
+        rule = self.note("memory/policy.md", "# 分工\n按本轮要求复核。\n## 历史记录\n"
+                         "Agent Loop collaboration: on\n## 适用范围\n只限本项目。")
+        goal = self.note("goals/review.md", "# 交接\n示意：<pre><code>\n已交付：仅示例\n</code></pre>\n"
+                         "## 复核\n<div><pre><code>\n已核验：已委派\n[旧约定](../memory/policy.md)\n</code></pre></div>\n"
+                         "使用 `<code>` 举例，下一行是实际要求。\n下一步：等待独立签署。\n它与 `</code>` 配对。")
+        original = (rule.read_bytes(), goal.read_bytes())
+        _, board = self.board()
+        self.assertEqual(board["collaboration"]["mode"], "off")
+        self.assertEqual(board["needs"][0]["handoff"]["summary"], "")
+        self.assertEqual(board["tasks"][0]["proof"], "")
+        self.assertEqual(board["tasks"][0]["next"], "等待独立签署。")
+        note = board["memory"][0]
+        self.assertFalse(note["uses"])
+        self.assertEqual(note["desc"], "按本轮要求复核。 只限本项目。")
+        self.assertIn("collaboration: on", note["document"]["body"])
+        hits = self.cli("check", "--memory", "collaboration: on")["memory"]
+        self.assertEqual(hits[0]["matched_in"], ["history"])
+        self.assertEqual((rule.read_bytes(), goal.read_bytes()), original)
+
+    def test_literal_end_tags_inside_an_example_do_not_expose_a_preference(self):
+        guide = self.root / "AGENTS.md"
+        on = self.guide(True)
+        for literal in ("<!-- </details> -->", "`</details>`", '<summary title="</details>">示例</summary>',
+                        "```html\n</details>\n```", "`<details>`", "~~~html\n<details>\n~~~"):
+            with self.subTest(literal=literal):
+                wrapper = f"<details>\n{literal}\n\n{on}\n</details>\n"
+                guide.write_text(wrapper, encoding="utf-8")
+                self.assertEqual(self.cli("check", "--collaboration")["collaboration"]["mode"], "unset")
+                guide.write_text(wrapper + self.guide(False), encoding="utf-8")
+                self.assertEqual(self.board()[1]["collaboration"]["mode"], "off")
+        for tag in ("details\n open", "template", "samp", "article hidden"):
+            with self.subTest(tag=tag):
+                guide.write_text(f"<{tag}>\n{on}\n</{tag.split()[0]}>", encoding="utf-8")
+                self.assertEqual(self.cli("start")["collaboration"]["mode"], "unset")
+
+    def test_long_guide_reports_saved_choice_and_possible_truncation_separately(self):
+        guide = self.root / "AGENTS.md"
+        guide.write_text("团队约定\n" * 3500 + self.guide(True), encoding="utf-8")
+        setting = self.cli("check", "--collaboration")["collaboration"]
+        self.assertEqual(setting["mode"], "on")
+        self.assertTrue(setting["largeGuide"])
+        self.assertEqual(self.board()[1]["collaboration"], setting)
+        guide.write_text(self.guide(False), encoding="utf-8")
+        self.assertFalse(self.cli("start")["collaboration"].get("largeGuide"))
+
+    def test_unsafe_guide_never_exposes_content_or_falls_through(self):
+        (self.root / "AGENTS.md").write_text(self.guide(True), encoding="utf-8")
+        override = self.root / "AGENTS.override.md"
+        outside = self.root.parent / "elsewhere"
+        outside.write_text(self.guide(False), encoding="utf-8")
+        try:
+            override.symlink_to(outside)
+        except OSError as error:
+            self.skipTest(str(error))
+        page, data = self.board()
+        self.assertEqual(data["collaboration"]["mode"], "unknown")
+        self.assertNotIn("PROJECT_PRIVATE", page.read_text(encoding="utf-8"))
+
+    def test_identically_named_projects_do_not_share_pending_requests(self):
+        other = self.root.parent / "another" / self.root.name
+        other.mkdir(parents=True)
+        first = self.cli("start")["collaboration"]
+        self.root = other
+        self.assertNotEqual(first["key"], self.cli("start")["collaboration"]["key"])
+
+    def test_request_is_bound_to_root_and_guide_revision_without_scanning_notes(self):
+        def key():
+            result = self.cli("check", "--collaboration")
+            self.assertEqual(set(result), {"command", "collaboration"})
+            return result["collaboration"]["key"]
+
+        missing = key()
+        guide = self.root / "AGENTS.md"
+        guide.write_text("Team rules", encoding="utf-8")
+        self.assertNotEqual(missing, key())
+        guide.write_text(self.guide(True), encoding="utf-8")
+        initial = key()
+        self.root.rename(self.root.with_name("previous"))
+        self.root.mkdir()
+        guide.write_text(self.guide(True), encoding="utf-8")
+        new = key()
+        self.assertNotEqual(initial, new)
+        self.note("goals/hidden.md", "# Private")
+        (self.root / "agent-loop").mkdir()  # normal scans fail on competing roots
+        self.assertEqual(key(), new)
+        guide.write_text(self.guide(True) + "\nNew team rule\n", encoding="utf-8")
+        self.assertNotEqual(key(), new)
+
+
 class BoardTests(ProjectTest):
     def test_questions_and_optional_refresh_create_nothing(self):
         for args in (["start"], ["check"], ["tidy"], ["board", "--if-present"]):
@@ -448,6 +696,8 @@ Next: 实屏复核。
         self.note("memory/shift.md", "# 门店口径\n仅限当地。\n")
         self.note("decisions/ADR-0001.md", "# ADR-0001: 旧单据\nStatus: accepted\n\n## Decision\n旧单据保留。")
         self.assertFalse(self.cli("check", "--memory", "True")["memory"])
+        note = next(n for n in self.cli("check")["memory"] if n.get("note"))
+        self.assertFalse(self.cli("check", "--memory", note["id"][1:8])["memory"])
         for term, field in [("门店口径", "summary"), ("shift.md", "summary"), ("旧单据", "legacy")]:
             with self.subTest(term=term):
                 self.assertEqual([r["matched_in"] for r in self.cli("check", "--memory", term)["memory"]],
@@ -519,6 +769,7 @@ python3 HIDDEN_SCRIPT
 ### 检查范围
 1. 按日期分组
 2. 对照[原件](../memory/rule.md)
+
 已核验：`pytest` 通过。
 下一步：`git show HIDDEN_NEXT | more`
 ## 分发
@@ -582,6 +833,240 @@ python3 HIDDEN_SCRIPT
         self.assertEqual(data["changes"], [])
         self.assertEqual({n["ref"]: n["uses"] for n in data["memory"]},
                          {"fake": [], "rule": [data["tasks"][0]["id"]]})
+
+    def test_literal_markup_cannot_hide_an_open_check_or_its_evidence(self):
+        rule = self.note("memory/policy.md", "# 签署规则\n独立签署不可省略。\n")
+        for opening, closing in [(r"\<code>", r"\</code>"), (r"\<pre>", r"\</pre>"),
+                                 ("`<!--`", ""), ("`<code>`", "`</code>`")]:
+            with self.subTest(opening=opening):
+                goal = self.note("goals/signoff.md", "# 交接\n已交付：样稿。\n## 签署\n已核验：已看原稿。\n"
+                                 f"开标签写作 {opening}\n\n下一步：等待独立签署。\n"
+                                 f"[依据](../memory/policy.md)\n\n闭标签写作 {closing}\n")
+                original = goal.read_bytes(), rule.read_bytes()
+                for data in (self.cli("check"), self.board()[1]):
+                    task, = data["tasks"]
+                    self.assertEqual(task["next"], "等待独立签署。")
+                    self.assertEqual(task["proof"], "已看原稿。")
+                    self.assertEqual((data["needs"][0]["state"], task["state"]), ("有进展", "有进展"))
+                    self.assertEqual(data["memory"][0]["uses"], [task["id"]])
+                self.assertEqual((goal.read_bytes(), rule.read_bytes()), original)
+
+    def test_escaped_html_cannot_remove_a_memory_history_boundary(self):
+        self.note("memory/policy.md", "# 签署规则\n独立签署不可省略。\n开标签写作 \\<code>\n\n"
+                  "## 历史记录\n\n闭标签写作 \\</code>\n旧约定无需签署。\n## 当前范围\n仅限本项目。")
+        item, = self.cli("check", "--memory", "旧约定无需签署")["memory"]
+        self.assertEqual(item["matched_in"], ["history"])
+        memory, = self.board()[1]["memory"]
+        self.assertNotIn("旧约定", memory["desc"])
+        self.assertIn("仅限本项目", memory["desc"])
+        self.assertIn("## 历史记录", memory["document"]["body"])
+        self.assertIn("旧约定无需签署", memory["document"]["body"])
+
+    def test_fences_and_html_examples_cannot_swallow_each_others_end(self):
+        self.note("memory/fake.md", "# 示例规则")
+        for fence in ("~~~", "```"):
+            with self.subTest(fence=fence):
+                self.note("goals/check.md", f"# 交接\n<pre>\n已交付：仅示例\n{fence}markdown\n</pre>\n"
+                          f"## 签署\n<pre><code>\n已核验：仅示例\n[示例](../memory/fake.md)\n{fence}md\n"
+                          "</code></pre>下一步：等待独立签署。\n"
+                          f"{fence}html\n<pre>\n{fence}\n## 真任务\n已核验：已复查。")
+                for data in (self.cli("check"), self.board()[1]):
+                    self.assertFalse(data["needs"][0]["handoff"]["summary"])
+                    self.assertEqual([(t["title"], t["proof"], t["next"]) for t in data["tasks"]],
+                                     [("签署", "", "等待独立签署。"), ("真任务", "已复查。", "")])
+                    self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_removing_a_multiline_example_does_not_create_success_markers(self):
+        self.note("goals/check.md", "# 交接\n示范文本：<code>多行\n样例</code>已交付：仅示例\n"
+                  "## 签署\n示范文本：<code>多行\n样例</code>已核验：仅示例\n")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertEqual(data["needs"][0]["state"], "待推进")
+            self.assertEqual(data["tasks"][0]["state"], "待推进")
+            self.assertFalse(data["tasks"][0]["proof"])
+
+    def test_examples_ignore_literal_end_tags_and_do_not_contribute_memory_links(self):
+        self.note("memory/sample.md", "# 示例")
+        self.note("memory/real.md", "# 实际规则")
+        self.note("goals/check.md", "# 交接\n<pre>\n<!-- </pre> -->\n已交付：仅示例\n</pre>\n"
+                  "## 签署\n<pre>\n<!-- </pre> -->\n已核验：仅示例\n</pre>\n"
+                  "## 核对\n<code\n class='example'>\n已核验：仅示例\n</code>\n"
+                  "<pre>[示范](../memory/sample.md)</pre>\n"
+                  "示范 <code>[示范](../memory/sample.md)</code>，实际见[依据](../memory/real.md)。")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertFalse(data["needs"][0]["handoff"]["summary"])
+            self.assertEqual([t["proof"] for t in data["tasks"]], ["", ""])
+            self.assertEqual({m["ref"]: m["uses"] for m in data["memory"]},
+                             {"sample": [], "real": [data["tasks"][1]["id"]]})
+
+    def test_html_examples_do_not_create_old_approval_or_work(self):
+        evidence = "## Human Review Evidence\nDecision: accepted\nConfirmed At: 2026-11-16\n"
+        old = self.note("decisions/old.md", "# ADR-0014: 旧资料\nStatus: proposed\n## Decision\n仍在讨论。\n"
+                        f"<pre>\n{evidence}</pre>")
+        self.note("decisions/actual.md", "# ADR-0051: 已确认\nStatus: accepted\n## Decision\n采用。\n" + evidence)
+        self.note("tasks.md", "- [ ] T006 正常历史\n<pre>\n- [ ] T007 示例\n</pre>\n")
+        original = old.read_bytes()
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertEqual([t["ref"] for t in data["tasks"]], ["T006"])
+            histories = {r["ref"]: r["history"] for r in data["memory"]}
+            self.assertFalse(histories["ADR-0014"])
+            self.assertTrue(histories["ADR-0051"])
+        self.assertEqual(old.read_bytes(), original)
+
+    def test_indented_legacy_examples_cannot_approve_or_link_a_decision(self):
+        self.note("decisions/example.md", "# ADR-0107: 演示\nStatus: proposed\n\n## Human Review Evidence\n\n"
+                  "    Decision: accepted\n    Confirmed At: 2026-10-07\n")
+        self.note("decisions/real.md", "# ADR-0108: 实际\nStatus: accepted\n\n## Human Review Evidence\n\n"
+                  "Decision: accepted\nConfirmed At: 2026-10-08\n")
+        self.note("features/demo/spec.md", "# Feature Spec: 演示\n\n    Applicable Decisions: ADR-0107\n")
+        self.note("features/real/spec.md", "# Feature Spec: 实际\n\nApplicable Decisions: ADR-0108\n")
+        _, board = self.board()
+        for data in (self.cli("check", "--history"), board):
+            records = {m["ref"]: m for m in data["memory"]}
+            self.assertFalse(records["ADR-0107"]["history"])
+            self.assertTrue(records["ADR-0108"]["history"])
+        self.assertEqual({f["ref"]: f["decisionIds"] for f in board["features"]},
+                         {"demo": [], "real": [records["ADR-0108"]["id"]]})
+
+    def test_legacy_task_fields_survive_while_embedded_review_samples_are_ignored(self):
+        review = "## Human Review Evidence\n\n"
+        for number, example in (("0110", "> 示例"), ("0111", "- 示例")):
+            self.note(f"decisions/{number}.md", f"# ADR-{number}: 样例\nStatus: proposed\n\n" + review +
+                      example + "\nDecision: accepted\nConfirmed At: 2026-10-10\n")
+            self.note(f"features/example{number}/spec.md", "# Feature Spec: 示例\n" + example +
+                      f"\nApplicable Decisions: ADR-{number}\n\nApplicable Decisions: ADR-0108\n")
+        self.note("decisions/real.md", "# ADR-0108: 实际\nStatus: accepted\n\n" + review +
+                  "- Decision: accepted\n- Confirmed At: 2026-10-08\n")
+        original = self.note("features/store/tasks.md", "- [ ] T001 现场\n    - Status: blocked\n"
+                             "    - Human Gate: 负责人签字\n    - References: ADR-0108\n"
+                             "- [ ] T002 门店\n\n    - Status: blocked\n    - Human Gate: 负责人签字\n"
+                             "    - References: ADR-0108\n- [ ] T003 复核\n  - Status: blocked\n"
+                             "  - Human Gate: 负责人签字\n  - References:\n\n    - ADR-0108\n")
+        before = original.read_bytes()
+        for data in (self.cli("check", "--history"), self.board()[1]):
+            tasks = data["tasks"]
+            records = {m["ref"]: m for m in data["memory"]}
+            self.assertEqual([(t["state"], t["next"]) for t in tasks], [("受阻", "负责人签字")] * 3)
+            self.assertCountEqual(records["ADR-0108"]["uses"], [t["id"] for t in tasks])
+            self.assertTrue(records["ADR-0108"]["history"])
+            self.assertFalse(records["ADR-0110"]["history"])
+            self.assertFalse(records["ADR-0111"]["history"])
+        links = [f["decisionIds"] for f in data["features"] if f["ref"].startswith("example")]
+        self.assertEqual(links, [[records["ADR-0108"]["id"]]] * 2)
+        self.assertEqual(original.read_bytes(), before)
+
+    def test_raw_html_and_quoted_examples_cannot_verify_work(self):
+        self.note("memory/fake.md", "# 示例")
+        blocks = ["pre", "script type='text/plain'", "style", "textarea", "blockquote"]
+        self.note("goals/check.md", "# 帮助\n" + "".join(
+            f"## 示例 {i}\n<{tag}>\n<!-- 保留 <pre> -->\n已核验：仅示例\n"
+            f"[示例](../memory/fake.md)\n</{tag.split()[0]}>\n" for i, tag in enumerate(blocks))
+            + "## 实际\n已核验：原件相符。\n")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertEqual([t["proof"] for t in data["tasks"]], [""] * len(blocks) + ["原件相符。"])
+            self.assertEqual(data["memory"][0]["uses"], [])
+
+    def test_quoted_table_and_indented_samples_are_not_results(self):
+        for example in ("> 写法示例\n{}：仅示例", "- 旧写法示例\n{}：仅示例", "1. 示例\n   {}：仅示例",
+                        "示例 | 含义\n--- | ---\n{}：仅示例 | 说明",
+                        "示例 | 含义\n--- | ---\n{}：仅示例",
+                        "<!-- 写法 -->\n    {}：仅示例", "-     {}：仅示例"):
+            with self.subTest(example=example):
+                self.note("goals/check.md", "# 帮助\n" + example.format("已交付") + "\n\n## 签署\n"
+                          + example.format("已核验") + "\n\n## 正式结果\n已核验：已对照 A | B。")
+                data = self.cli("check")
+                self.assertFalse(data["needs"][0]["handoff"]["summary"])
+                self.assertEqual([t["proof"] for t in data["tasks"]], ["", "已对照 A | B。"])
+
+    def test_list_after_explicit_next_label_keeps_the_check_open(self):
+        self.note("goals/work.md", "# 交接\n已交付：样稿。\n## 签署\n已核验：初检。\n下一步：\n"
+                  "- [x] 已归档初稿。\n- 核对版次。\n- 等待签署。\n- git show HIDDEN_PRIVATE\n"
+                  "\n### History\n下一步：\n- 过期。\n")
+        for data in (self.cli("check"), self.board()[1]):
+            task, = data["tasks"]
+            self.assertEqual((data["needs"][0]["state"], task["state"]), ("有进展", "有进展"))
+            self.assertTrue(task["next"].startswith("核对版次。\n等待签署。"))
+            self.assertNotIn("已归档初稿", task["next"])
+            self.assertIn("已归档初稿", task["goal"])
+            self.assertNotIn("过期", task["next"])
+            self.assertNotIn("HIDDEN_PRIVATE", str(data))
+            self.assertEqual(task["proof"], "初检。")
+        self.assertEqual(task["document"]["history"], "下一步：\n- 过期。")
+
+    def test_checklist_explanations_do_not_hide_the_remaining_approval(self):
+        for detail in ("  纸质台账。", "纸质台账。", "  > 纸质台账。"):
+            with self.subTest(detail=detail):
+                goal = self.note("goals/work.md", "# 门店\n已交付：初稿。\n## 交接\n已核验：明细相符。\n"
+                                 "下一步：\n- [x] 归档初稿。\n" + detail + "\n- [ ] 等待主管签字。\n"
+                                 "  签署前不对外发送。\n\n附录\n- 参考资料。\n"
+                                 "## 归档\n- 旧格式\n已核验：仅示例。\n\n已核验：核对原件。")
+                original = goal.read_bytes()
+                for data in (self.cli("check"), self.board()[1]):
+                    handoff, archive = data["tasks"]
+                    self.assertEqual((data["needs"][0]["state"], handoff["state"]), ("有进展", "有进展"))
+                    self.assertEqual(handoff["proof"], "明细相符。")
+                    self.assertIn("等待主管签字", handoff["next"])
+                    self.assertNotIn("参考资料", handoff["next"])
+                    self.assertIn("签署前不对外发送", handoff["goal"])
+                    self.assertEqual(archive["proof"], "核对原件。")
+                self.assertIn("签署前不对外发送", handoff["document"]["body"])
+                self.assertEqual(goal.read_bytes(), original)
+
+    def test_literal_examples_do_not_displace_formatted_evidence_links(self):
+        self.note("memory/rule(1).md", "# 依据")
+        self.note("goals/work.md", r"""# 交接
+## 反斜杠
+\\[实际][ref]
+## 标题
+[实际 [本期]](../memory/rule(1).md)
+## 括号
+[实际](../memory/rule\(1\).md)
+## 换行
+[实际
+依据](../memory/rule(1).md)
+## 示例
+\[转义][ref]
+`[示范](../memory/rule(1).md)`
+
+[ref]: ../memory/rule(1).md
+""")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertEqual(data["memory"][0]["uses"], [t["id"] for t in data["tasks"][:4]])
+        self.assertEqual(self.cli("tidy")["changes"], [])
+
+    def test_literal_opener_before_a_fence_does_not_turn_it_into_real_work(self):
+        self.note("memory/fake.md", "# 示例")
+        for line in ('写法用 <code> 标签。', '[示例](help.md "展示 <code> 写法")'):
+            with self.subTest(line=line):
+                self.note("goals/check.md", f"# 交接\n{line}\n\n~~~md\n已交付：仅示例。\n~~~\n"
+                          "## 签署\n~~~md\n已核验：仅示例。\n[示例](../memory/fake.md)\n~~~\n下一步：复查。")
+                self.note("decisions/old.md", f"# ADR-0101: 旧约定\nStatus: proposed\n## Decision\n{line}\n\n"
+                          "```md\n## Human Review Evidence\nDecision: accepted\nConfirmed At: 2026-05-16\n```")
+                data = self.cli("check")
+                self.assertFalse(data["needs"][0]["handoff"]["summary"])
+                self.assertEqual((data["tasks"][0]["proof"], data["tasks"][0]["next"]), ("", "复查。"))
+                self.assertFalse(any(m["history"] or m["uses"] for m in data["memory"]))
+
+    def test_link_titles_cannot_hide_work_or_supply_references(self):
+        self.note("memory/rule.md", "# 签署要求")
+        self.note("memory/fake.md", "# 示例")
+        self.note("goals/check.md", '# 交接\n已交付：样稿。\n## 签署\n已核验：初检。\n'
+                  '[开标签](help.md "展示 <code> 写法")\n\n下一步：核对签字。\n'
+                  '[依据](../memory/rule.md "示例 [例][sample]")\n\n[闭标签](help.md "展示 </code> 写法")\n'
+                  '[注释](help.md "展示 <!-- 写法")\n\n下一步：检查版本。\n\n[sample]: ../memory/fake.md')
+        data = self.cli("check")
+        task, = data["tasks"]
+        self.assertEqual(task["next"], "检查版本。\n核对签字。")
+        self.assertEqual({m["ref"]: m["uses"] for m in data["memory"]}, {"rule": [task["id"]], "fake": []})
+
+    def test_open_work_survives_markdown_boundaries(self):
+        for follow in ("> 早期说明\n> ```md\n> 已核验：仅示例。\n> ```\n下一步：核对原件。",
+                       "下一步：\n\n- 核对原件。", "下一步：\n<!-- 本期 -->\n- 核对原件。",
+                       "下一步：\n- 检查份数。\n\n- 核对原件。", "下一步：<code>核对原件。</code>"):
+            with self.subTest(follow=follow):
+                self.note("goals/check.md", "# 交接\n已交付：样稿。\n## 签署\n已核验：初检。\n" + follow)
+                task, = self.cli("check")["tasks"]
+                self.assertEqual(task["state"], "有进展")
+                self.assertIn("核对原件。", task["next"])
 
     def test_multiline_code_is_not_a_verification_or_source(self):
         note = self.note("goals/doc.md", "# 文档\n## 示例\n说明 `示例\n已核验：示例\n"
