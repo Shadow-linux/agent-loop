@@ -165,11 +165,12 @@ class CollaborationTests(ProjectTest):
         ]:
             with self.subTest(case=case):
                 path.write_text(guide, encoding="utf-8")
+                original = path.read_bytes()  # Text mode can write CRLF on Windows.
                 actual = self.cli("check", "--collaboration")["collaboration"]
                 self.assertEqual(actual["mode"], mode)
                 self.assertEqual(self.cli("start")["collaboration"], actual)
                 self.assertEqual(self.board()[1]["collaboration"], actual)
-                self.assertEqual(path.read_bytes(), guide.encode())
+                self.assertEqual(path.read_bytes(), original)
 
     def test_handoff_follows_the_current_task_and_only_explicit_note_updates(self):
         guide = self.root / "AGENTS.md"
