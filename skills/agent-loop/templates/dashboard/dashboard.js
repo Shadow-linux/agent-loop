@@ -169,7 +169,7 @@ const cmds = [
   ],
   [
     'team',
-    'Agent Team',
+    'Loop Team',
     isHarness ? '单独发送查看状态。on 开启协作，off 关闭主动协作。并行上限由 DeepSeek Harness 管理。' :
       '单独发送查看状态。on 2 最多并发 2 个子 Agent，on 沿用 Codex 当前的并发上限，off 关闭主动协作。',
     '',

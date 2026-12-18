@@ -109,14 +109,14 @@ The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the n
 
 ### Project collaboration
 
-Send `$loop-team` or `/loop-team` in the project chat to check its saved preference. A shared guide carries `on` or `off` between tools. Harness offers `/loop-team on` and `/loop-team off`, keeps its own native limits and declines numeric requests without changes. In Codex, the **Agent Team** panel offers two ways to enable collaboration.
+Choose **Loop Team** in the command list or send `$loop-team` in Codex or `/loop-team` in Harness to check the project's saved preference. A shared guide carries `on` or `off` between tools. Harness offers `/loop-team on` and `/loop-team off`, keeps its own native limits and declines numeric requests without changes. The **Agent Team** panel on a Codex dashboard offers two ways to enable collaboration.
 
 - `$loop-team on 2` asks Codex to set a [project limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) in `.codex/config.toml` of at most two open subagent threads per session. The lead is excluded. Keep a lower limit if present. Project settings apply in trusted projects and may require a fresh session.
 - `$loop-team on` keeps the current Codex limit, including a previously configured limit of two.
 
 When enabled, the panel offers `$loop-team off`. This removes the standing request and keeps the limit. Copy a command and send it in the original project chat. Only the receiving project is affected. Copying alone does nothing. After Codex saves the settings and refreshes an existing snapshot, reload the page. With only the main skill, ask `$agent-loop enable subagent collaboration for this project and refresh the dashboard`.
 
-With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#agent-team).
+With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#loop-team).
 
 Helpers return findings, evidence and gaps to the lead. During tracked delivery the lead checks the combined output and updates the matching goal or task. A reviewer can finish while the product still needs work. The next requested dashboard shows what the lead recorded. No extra task per helper, message log or background sync is needed. See the [handoff example](examples/README.md#checking-a-handoff).
 

@@ -12,7 +12,7 @@
 | 查看进度 | `$loop-check` | `/loop-check` | 核对实际文件，还有哪些问题？ |
 | 整理笔记 | `$loop-tidy` | `/loop-tidy` | 先预览重复笔记。也可明确要求按实际成果整理 |
 | 打开看板 | `$loop-board` | `/loop-board` | 查看项目记忆和关联任务 |
-| Agent Team | `$loop-team` | `/loop-team` | 不带参数查看，`on` 开启，`off` 关闭 |
+| Loop Team · 团队协作 | `$loop-team` | `/loop-team` | 不带参数查看，`on` 开启，`off` 关闭 |
 
 项目已接入后，直接说需求即可，不必加 `$task`、提醒记进度或另跑整理命令。多个目标可以并行，缺少素材只影响相关工作。询问进度、只要方案或只读检查不会改动记录。
 
@@ -214,9 +214,11 @@ python3 -B skills/agent-loop/scripts/loop.py board --root "$sample" --view memor
 
 <a id="子-agent-协作"></a>
 
-### Agent Team
+<a id="agent-team"></a>
 
-Agent Team 用于设置当前项目的子 Agent 协作偏好。在目标项目的原会话里发送一条命令即可。已安装旧版四个入口的用户，升级主技能后请[更新快捷入口](#安装和项目引导)，新开一次会话确认能找到 `$loop-team`。
+### Loop Team
+
+在 Codex 命令菜单中选择「Loop Team · 团队协作」，或直接输入 `$loop-team`。DeepSeek Harness 使用 `/loop-team`。看板侧栏和设置面板显示「Agent Team」，快捷命令列表显示「Loop Team」。如果菜单仍显示旧名称或缺少此命令，请在升级主技能后[刷新快捷入口](#安装和项目引导)，再开一个新会话核对。
 
 | 命令 | 效果 |
 |---|---|

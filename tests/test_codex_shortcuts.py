@@ -40,6 +40,18 @@ class CodexShortcutTests(unittest.TestCase):
     def install(self, **options):
         return self.invoke(**options).stderr
 
+    def test_loop_team_menu_and_command_names_match(self):
+        result = self.invoke(host="both", default=True)
+        team = self.home / ".agents/skills/loop-team"
+        menu = (team / "agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertRegex(menu, r'(?m)^\s*display_name: "Loop Team · 团队协作"$')
+        self.assertIn('default_prompt: "$loop-team"', menu)
+        self.assertIn("\nname: loop-team\n", (team / "SKILL.md").read_text(encoding="utf-8"))
+        for prefix in ("$", "/"):
+            line = next(line for line in result.stdout.splitlines() if line.strip().startswith(prefix + "loop-team "))
+            self.assertIn("Loop Team", line)
+            self.assertNotIn("Agent Team", line)
+
     def test_shared_install_is_one_set_of_portable_shortcuts_for_two_hosts(self):
         shared = self.home / ".agents/skills"
         source = shared / "agent-loop"

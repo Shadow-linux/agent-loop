@@ -89,7 +89,7 @@ module.exports = async function collaboration(browser) {
     if (width <= 960) {
       await page.locator('[data-do=commands]:visible').first().click();
       const teamCommand = page.locator('.cmds li').filter({hasText: '$loop-team'});
-      assert.equal(await teamCommand.locator('b').innerText(), 'Agent Team');
+      assert.equal(await teamCommand.locator('b').innerText(), 'Loop Team');
       assert.match(await teamCommand.innerText(), /on 2/);
       assert.equal(await teamCommand.locator('.prompt').innerText(), '$loop-team');
     }
@@ -209,12 +209,14 @@ module.exports = async function collaboration(browser) {
       await page.locator('#openCommands').click();
       const menu = page.locator('#detail');
       assert.match(await menu.innerText(), /DeepSeek Harness/);
+      assert.equal(await menu.locator('.cmds li').filter({hasText: '/loop-team'}).locator('b').innerText(), 'Loop Team');
       assert.doesNotMatch(await menu.innerText(), /Codex|on 2|\$loop-/);
       const prompts = await menu.locator('.prompt').allTextContents();
       assert.deepEqual(prompts.map(p => p.split(' ')[0]), [
         '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team',
       ]);
       await menu.locator('[data-do=collaboration]').click();
+      assert.equal(await menu.locator('.collabPanel h3').innerText(), 'Agent Team');
       assert.doesNotMatch(await menu.innerText(), /Codex|on 2|1 个子 Agent/);
       const command = '/loop-team ' + (mode === 'on' ? 'off' : 'on');
       assert.deepEqual(await commands.locator('.prompt').allTextContents(), [command]);

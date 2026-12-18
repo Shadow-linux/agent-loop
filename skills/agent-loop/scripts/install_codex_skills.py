@@ -20,7 +20,7 @@ SHORTCUTS = {
     "loop-check": "只读核对进度和缺口",
     "loop-tidy": "预览整理建议。明确要求后再修正笔记或迁移旧数据",
     "loop-board": "打开任务看板和记忆关系图",
-    "loop-team": "查看 Agent Team 偏好。on 沿用当前平台上限，off 关闭协作",
+    "loop-team": "Loop Team · 查看协作偏好。on 沿用当前平台上限，off 关闭协作",
 }
 HOSTS = {"codex": ("Codex", "$"), "dsh": ("DeepSeek Harness", "/")}
 FILES = ("SKILL.md", "agents/openai.yaml")
