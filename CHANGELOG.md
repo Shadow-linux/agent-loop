@@ -2,6 +2,15 @@
 
 ## 2.0.7 — 2026-12-17
 
+### 2026-12-18 同版本更新 · Codex 与 DeepSeek Harness 接续
+
+- Codex 和 DeepSeek Harness 可在同一工作目录轮流继续任务。沿用项目引导、目标和记忆，核对实际文件、未提交工作与任务中的下一步。只读 `start` 增加 `openTasks` 帮助查找未完成的任务。
+- 旧交付后新增的未核验任务和单独一行「下一步」后的首行正文可以在续接时看到。记忆图谱可按任务下一步、核验依据、交付摘要和记忆历史搜索。
+- 一套主技能和五个可选快捷入口支持 Codex 的 `$` 与 Harness 的 `/`。快捷入口安装器支持 `--host both` 或 `--host dsh`，默认保持 Codex 行为。共享安装后请在两边各开一次新会话核对。
+- 看板按导出工具提供对应命令。Agent Team 沿用同一项目引导中的协作偏好，只有 Codex 可用 `$loop-team on 2`。Harness 沿用自身限制。
+- 看板侧栏的 Agent Team 文字每 5 秒从左向右显现一次。图标与协作状态保持静止。开启减少动态效果、强制颜色或打印时使用普通文字。
+- 已安装早期 2.0.7 的用户请[更新主技能和快捷入口](skills/agent-loop/Usage.md#两个工具一起使用)，再用 `$loop-board` 或 `/loop-board` 重新生成看板。无需迁移现有项目笔记。
+
 ### 2026-12-18 同版本更新 · 两种开启方式
 
 - [Agent Team](skills/agent-loop/Usage.md#agent-team) 提供两种开启方式。`$loop-team on 2` 设置每个会话最多并发 2 个子 Agent，保留更低上限。`$loop-team on` 沿用 Codex 当前的并发上限。`$loop-team off` 关闭主动协作并保留上限。

@@ -1,4 +1,4 @@
-"""Exercise the opt-in Codex installer without touching any real skill home."""
+"""Exercise opt-in shortcuts without touching either real skill home."""
 
 import os
 import shutil
@@ -21,14 +21,17 @@ class CodexShortcutTests(unittest.TestCase):
         self.home = Path(temp.name).resolve()
         self.dest = self.home / "自定义 skills"
         self.env = dict(os.environ, HOME=str(self.home), USERPROFILE=str(self.home),
-                        CODEX_HOME=str(self.home / ".codex"), PYTHONUTF8="1")
+                        CODEX_HOME=str(self.home / ".codex"), DSH_HOME=str(self.home / ".dsh"),
+                        DSH_AGENTS_HOME=str(self.home / ".agents"), PYTHONUTF8="1")
 
-    def invoke(self, *, default=False, source=ROOT, success=True, check=False, cwd=None):
+    def invoke(self, *, default=False, source=ROOT, success=True, check=False, cwd=None, host=None):
         command = [sys.executable, "-B", str(source / "scripts/install_codex_skills.py")]
         if not default:
             command.extend(["--dest", str(self.dest)])
         if check:
             command.append("--check")
+        if host:
+            command.extend(["--host", host])
         result = subprocess.run(command, cwd=cwd or self.home, env=self.env, encoding="utf-8",
                                 capture_output=True, timeout=15)
         self.assertEqual(result.returncode == 0, success, result.stderr + result.stdout)
@@ -36,6 +39,112 @@ class CodexShortcutTests(unittest.TestCase):
 
     def install(self, **options):
         return self.invoke(**options).stderr
+
+    def test_shared_install_is_one_set_of_portable_shortcuts_for_two_hosts(self):
+        shared = self.home / ".agents/skills"
+        source = shared / "agent-loop"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        for check in (True, False, True):
+            result = self.invoke(source=source, default=True, host="both", check=check)
+            for name in ("agent-loop", *("loop-" + mode for mode in MODES)):
+                self.assertIn("$" + name, result.stdout)
+                self.assertIn("/" + name, result.stdout)
+            if not check:
+                self.assertIn("已写入 5 个", result.stdout)
+        self.assertIn("有 0 个入口", result.stdout)
+        self.assertEqual({p.name for p in shared.iterdir()}, {"agent-loop", *("loop-" + mode for mode in MODES)})
+        self.assertEqual(self.invoke(default=True, source=source).stdout.count("文件一致"), 5)
+        for name in MODES:
+            body = (shared / f"loop-{name}/SKILL.md").read_text(encoding="utf-8")
+            self.assertIn((source / "SKILL.md").as_posix(), body)
+        for path in (".dsh", ".codex", "AGENTS.md", ".agent-loop"):
+            self.assertFalse((self.home / path).exists())
+
+    def test_harness_private_home_and_flat_alias_conflicts(self):
+        dsh = self.home / "local harness"
+        self.env["DSH_HOME"] = str(dsh)
+        self.env["DSH_AGENTS_HOME"] = str(self.home / "shared")
+        project = self.home / "proj"
+        (project / ".git").mkdir(parents=True)
+        cwd = project / "src"
+        cwd.mkdir()
+        args = dict(host="dsh", default=True, cwd=cwd)
+        for path in (project / ".dsh/skills/other.md", self.home / "shared/skills/other.md",
+                     dsh / "skills/other.md"):
+            path.parent.mkdir(parents=True)
+            content = b"---\nname: loop-team\ndescription: old\n---\n"
+            path.write_bytes(content)
+            for preview in (True, False):
+                self.assertIn(str(path), self.install(**args, check=preview, success=False))
+            self.assertEqual(path.read_bytes(), content)
+            self.assertFalse((dsh / "skills/loop-board").exists())
+            path.unlink()
+        result = self.invoke(**args)
+        self.assertIn("/loop-team", result.stdout)
+        self.assertNotIn("$loop-team", result.stdout)
+        self.assertNotIn("on 2", result.stdout)
+        self.assertFalse((self.home / ".agents").exists())
+        self.assertTrue((dsh / "skills/loop-start/SKILL.md").is_file())
+
+    def test_both_checks_for_harness_shadowing_and_mismatched_shared_root(self):
+        dup = self.home / ".dsh/skills/loop-start/SKILL.md"
+        dup.parent.mkdir(parents=True)
+        dup.write_bytes(b"---\nname: loop-start\n---\n")
+        self.assertIn(str(dup.parent), self.install(host="both", default=True, success=False))
+        dup.unlink()
+        self.env["DSH_AGENTS_HOME"] = str(self.home / "other")
+        self.assertIn("DSH_AGENTS_HOME", self.install(host="both", default=True, success=False))
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_explicit_shared_directory_must_be_visible_to_both_hosts(self):
+        project = self.home / "test"
+        (project / ".git").mkdir(parents=True)
+        self.env["DSH_AGENTS_HOME"] = str(self.home / "other")
+        for path in (".agents/skills", ".dsh/skills", "test/.codex/skills", "test/.dsh/skills"):
+            self.dest = self.home / path
+            for check in (True, False):
+                with self.subTest(path=path, check=check):
+                    self.assertIn("共享", self.install(cwd=project, host="both", check=check, success=False))
+                    self.assertFalse(self.dest.exists())
+        self.dest = project / ".agents/skills"
+        source = self.dest / "agent-loop"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        self.assertIn("已写入 5 个", self.invoke(cwd=project, source=source, host="both").stdout)
+
+    def test_harness_accepts_linked_flat_and_bundle_aliases_so_check_their_names(self):
+        folder = self.home / ".dsh/skills"
+        (folder / "alias").mkdir(parents=True)
+        source = self.home / "my-original.md"
+        data = b"---\nname: loop-team\ndescription: Custom control.\n---\n"
+        source.write_bytes(data)
+        for link in (folder / "my.md", folder / "alias/SKILL.md"):
+            with self.subTest(path=link):
+                try:
+                    link.symlink_to(source)
+                except OSError:
+                    self.skipTest("symlinks unavailable")
+                try:
+                    self.assertIn("/loop-team", self.install(host="both", default=True, success=False))
+                    self.assertFalse((self.home / ".agents").exists())
+                    self.assertTrue(link.is_symlink())
+                    self.assertEqual(source.read_bytes(), data)
+                finally:
+                    link.unlink()
+
+    def test_shared_install_identifies_a_harness_only_flat_conflict(self):
+        skill = self.home / ".dsh/skills/alias.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("---\nname: loop-team\ndescription: Custom control.\n---\n", encoding="utf-8")
+        self.assertIn("/loop-team", self.install(host="both", default=True, success=False))
+        self.assertFalse((self.home / ".agents").exists())
+
+    def test_codex_only_source_cannot_be_reported_as_harness_main(self):
+        source = self.home / ".codex/skills/agent-loop"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        preview = self.invoke(source=source, default=True, host="both", check=True).stdout
+        self.assertIn("未检测到 /agent-loop", preview)
+        self.assertNotIn("未检测到 $agent-loop", preview)
+        self.assertFalse((self.home / ".dsh").exists())
 
     def test_preview_and_install_describe_real_commands_without_editing_project(self):
         original = self.home / "AGENTS.md"

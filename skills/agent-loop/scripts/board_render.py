@@ -47,7 +47,7 @@ def _directory(parent, name):
     return path
 
 
-def export_project(root, *, view="overview", if_present=False):
+def export_project(root, *, view="overview", if_present=False, host="codex"):
     """Write only the generated, private HTML, never a note or instruction."""
     source = discover_memory_root_authority(root, allow_missing=True)
     if (root / ".git").is_dir():
@@ -63,7 +63,8 @@ def export_project(root, *, view="overview", if_present=False):
     if not source and folder.name == ".local":
         # The first export creates this notes directory. Record it on that first page too.
         model["source"] = folder.parent.name
-    model["collaboration"] = project_collaboration(root)
+    model["host"] = host
+    model["collaboration"] = project_collaboration(root, host=host)
     html = render(model).encode("utf-8")
     result = dict(**summarize(model), collaboration=model["collaboration"], command="board", board=str(path),
                   url=path.as_uri() + "#" + view, refreshed=True)

@@ -44,9 +44,10 @@ class EntryTests(unittest.TestCase):
             self.assertEqual(len(starts), len(set(starts)))
             self.assertIn("bootstrap", starts)
             self.assertIn("workflow-stage-map", starts)
-            self.assertIn("$agent-loop", text)
-            for source in (ROOT / "codex").glob("*/SKILL.template.md"):
-                self.assertIn("$" + source.parent.name, text)
+            names = ["agent-loop", *(p.parent.name for p in (ROOT / "codex").glob("*/SKILL.template.md"))]
+            for prefix in ("$", "/"):
+                for name in names:
+                    self.assertIn(f"`{prefix}{name}`", text)
             markers = re.findall(r"block-version:([\d.-]+)\s", text)
             self.assertEqual(len(markers), len(starts))
             revisions.update(markers)

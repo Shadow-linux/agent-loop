@@ -15,4 +15,4 @@ Preview a standalone cleanup request by default. Compare relevant notes with cur
 
 Follow `../../references/memory.md` for routine maintenance during delivery, without requiring this shortcut. Condense repetition only where useful. Keep exceptions, evidence and a clue for the next check. If separating topics, verify incoming task links and anchors. A cleanup preview alone still changes nothing.
 
-Reconcile Markdown only. Leave the dashboard unchanged unless requested, then follow `../../references/work.md`. Keep previews and trade-offs in chat. Use `../../references/briefs.md` for an HTML comparison only on explicit request or acceptance. Neither a migration request nor a page implies permission for the other.
+A different host can use the same notes directly without migration. Reconcile Markdown only. Leave the dashboard unchanged unless requested, then follow `../../references/work.md`. Keep previews and trade-offs in chat. Use `../../references/briefs.md` for an HTML comparison only on explicit request or acceptance. Neither a migration request nor a page implies permission for the other.

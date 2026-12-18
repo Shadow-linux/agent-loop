@@ -11,7 +11,7 @@ Keep the latest request, project rules and what would demonstrate success in vie
 
 ## Project collaboration
 
-At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project preference](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it. `$loop-team` checks the preference without edits. For `on 2` follow the project limit instructions. Plain `on` and `off` leave Codex limits intact. Never run tasks to demonstrate the setting.
+At start, resume or a material change of scope, use the effective project guide and the current request. If needed, re-read the [project preference](project-guidance.md#project-collaboration) in the real root. A stale dashboard, a note and a copied example cannot set policy. Off, missing or unclear adds no request to delegate. Honor an explicit one-off choice without saving it. `$loop-team` (Codex) or `/loop-team` (DeepSeek Harness) checks the preference without edits. Plain `on` and `off` leave native limits intact. Only Codex supports the [project limit](project-guidance.md#project-limit). Never turn a numeric request in Harness into uncapped collaboration. Never run tasks to demonstrate the setting.
 
 With `Agent Loop collaboration: on` the project requests subagents for useful independent investigations, separate implementation work or an independent check. Consider what else the change could affect. Delegate when parallel work or a fresh perspective materially helps. Keep short jobs, a serial dependency chain or intertwined edits with the lead. No quota, no recursive fan-out.
 
@@ -42,13 +42,17 @@ Write back meaningful results, remaining work and blockers as they arise. If you
 
 ## Recover and reconcile
 
-After an interruption, task switch or handoff, recover the requested outcome, constraints and what remains unverified. Compare the relevant goal with the latest decisions and real files. Inspect partial outputs before reassigning work, even if a helper never replied. Recheck assumptions borrowed from another task. If playback fails, correct the record and repair it within scope. Check any uncertain upload before retrying. Never invent intermediate steps.
+A fresh session in the same checkout can continue without the earlier chat. Treat “继续” as resuming the current outcome within its established scope. Do not infer a new task, permission to publish or a change of owner from a note. No handoff command is needed.
+
+1. Find the relevant goal and its task sections, including open checks inside a task even when the goal has no next step. Prefer the user's current direction and evidence of work in progress. When a broad scan is allowed, the optional read-only `loop.py start` lists goals with `openTasks`. Inspect original text for context, including plain prose. Never select by timestamp, label or list position alone.
+2. Check actual partial outputs, pending changes, latest decisions and relevant [memory](memory.md). For code, check the current checkout and relevant staged, unstaged and untracked work. Re-read shared files before writing. Preserve unrelated edits. If work overlaps another writer, resolve just that overlap. Verify any uncertain external effect before retrying.
+3. If one next step is clear, do it and verify the combined result. If multiple unrelated goals are equally plausible and the choice matters, ask one focused question naming the options. Honor pauses, exclusions and missing approvals. Recover from interrupted checks without claiming they ran. Update the same goal with new evidence and what remains. No need to identify the previous host.
 
 In authorized work, repair misplaced or outdated notes directly, preserving useful history, authorship and contradictory sources. Do not let a missing field, odd spelling, inconsistent ID, stale diagram or unavailable helper block unrelated delivery. For shared edits, re-read before merging. Respect intentional pauses and withdrawals. Only the user can change a commitment. See [migration](project-guidance.md) when old rules or formats are involved.
 
 ## Review and hand off
 
-The owning Codex session reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing.
+The lead reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing.
 
 Reconcile the goal and relevant memory with the reviewed result, checks, open work and actual delivery location. Clear resolved steps yourself. Keep every unmet part of the agreed result visible, even when blocked. Report observations and remaining gaps. Distinguish a reproduced defect from a plausible risk. Finding no issue in the cases checked is valid. No quota for risks or findings. No background execution.
 

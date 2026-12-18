@@ -2,6 +2,8 @@
 
 **Would this change a future decision, implementation or check?** During authorized delivery, look up, use and maintain that knowledge yourself. Follow [authority](design.md) and the project's [existing notes root](work.md). Respect opt-outs and file limits. Questions, read-only checks and previews never write.
 
+Use one shared set of notes across sessions and tools. Keep the environment when it changes the outcome (for example, a browser or a Python version). A change of host never calls for copying or migrating notes.
+
 ## Use what is relevant
 
 Start from the decision at hand. When a mistake would matter or a symptom recurs, follow the task's links or search `memory/` using a real field, sample or operation. If the closest hit belongs to another context or fails to explain the case, try a more specific clue. Check the original Markdown, including tables and later corrections. Skip unrelated reading.

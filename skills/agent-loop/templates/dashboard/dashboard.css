@@ -270,6 +270,35 @@ aside {
 .collabEntry:hover {
   background: var(--wash);
 }
+/* Two label widths with a 34%-wide band between them. Only the glyphs are painted. */
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports ((background-clip: text) or (-webkit-background-clip: text)) and (-webkit-text-fill-color: transparent) {
+    .collabEntry .teamLabel {
+      background-image: linear-gradient(90deg,
+        currentColor 42.735%, #a97cf8 42.735%, #f38cb8 50%, #fdcc92 57.265%, transparent 57.265%);
+      background-size: 234% 100%;
+      background-repeat: no-repeat;
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: teamReveal 5s linear infinite;
+    }
+    /* Reveal for 1.5 seconds, then keep the normal theme color for 3.5 seconds. */
+    @keyframes teamReveal {
+      0% {
+        background-position-x: 100%;
+        animation-timing-function: cubic-bezier(.3333, 0, .6667, 0);
+      }
+      15% {
+        background-position-x: 50%;
+        animation-timing-function: cubic-bezier(.3333, 1, .6667, 1);
+      }
+      30%, 100% {
+        background-position-x: 0%;
+      }
+    }
+  }
+}
 .collabEntry [data-collab-mode] {
   margin-left: auto;
   gap: 4px;

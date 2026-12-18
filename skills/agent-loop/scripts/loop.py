@@ -16,13 +16,15 @@ def arguments(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     for name, description in (
-        ("start", "List existing goals for Codex to inspect. Read only."),
+        ("start", "List current goals and open task details. Read only."),
         ("check", "Inspect notes, evidence and historical references. Read only."),
-        ("tidy", "List possible discrepancies. Edits are up to Codex. Read only."),
+        ("tidy", "List possible discrepancies. Read only."),
         ("board", "Generate or refresh the offline dashboard."),
     ):
         cmd = sub.add_parser(name, help=description, description=description)
         cmd.add_argument("--root", type=Path, default=Path.cwd(), help="Target project root")
+        cmd.add_argument("--host", choices=("codex", "dsh"), default="codex",
+                         help="Select guidance and dashboard commands for Codex or DeepSeek Harness")
         if name == "board":
             cmd.add_argument("--view", choices=VIEWS, default="overview")
             cmd.add_argument("--if-present", action="store_true", help="Refresh an existing page only")
@@ -38,15 +40,22 @@ def arguments(argv):
 
 def inspect(args, root):
     if args.command == "check" and args.collaboration:
-        return dict(command="check", collaboration=project_collaboration(root))
+        return dict(command="check", collaboration=project_collaboration(root, host=args.host))
     query = args.memory.casefold() if args.command == "check" and args.memory else None
     model = build_project(root, memory_query=query)
     result = dict(command=args.command, **summarize(model))
     if args.command == "tidy":
         result.update(changes=model["changes"], written=0)
     elif args.command == "start":
-        result["collaboration"] = project_collaboration(root)
-        result["goals"] = [r for r in model["needs"] if r.get("note")]
+        result["collaboration"] = project_collaboration(root, host=args.host)
+        # Keep a goal's own next step intact. The caller decides what (if anything) to resume.
+        goals = {r["id"]: dict(r, openTasks=[]) for r in model["needs"] if r.get("note")}
+        for task in model["tasks"]:
+            if task.get("note") and task["req"] in goals and task["state"] != "已核验":
+                goals[task["req"]]["openTasks"].append({
+                    key: task[key] for key in ("title", "goal", "proof", "next") if task[key]
+                })
+        result["goals"] = list(goals.values())
     elif args.memory is not None:
         result["memory"] = []
         for row in model["memory"]:
@@ -72,7 +81,7 @@ def main(argv=None):
     try:
         root = args.root.resolve(strict=True)
         if args.command == "board":
-            result = export_project(root, view=args.view, if_present=args.if_present)
+            result = export_project(root, view=args.view, if_present=args.if_present, host=args.host)
         else:
             result = inspect(args, root)
         print(json.dumps(result, ensure_ascii=False))

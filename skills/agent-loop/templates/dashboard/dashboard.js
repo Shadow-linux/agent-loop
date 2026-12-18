@@ -133,11 +133,16 @@ const labelOf = (id) => ref(id) || '未关联';
 const where = (path) =>
   path ? '<p class="meta mono">' + (data.source && !data.example ? data.source + '/' : '') + path + '</p>' : '';
 const unique = (list) => [...new Set(list)];
+// Command syntax belongs to this export. Goals and memory are shared as written.
+const isHarness = data.host === 'dsh';
+const clientName = isHarness ? 'DeepSeek Harness' : 'Codex';
+const prefix = isHarness ? '/' : '$';
+$('.legal p').textContent = '用 ' + prefix + 'loop-board 更新快照';
 const cmds = [
   [
     'start',
     '开始或继续',
-    '说出目标。Codex 会把进展和核验依据写进项目笔记。',
+    '说出目标，或说“继续”。Agent 会核对实际文件，记录进展和核验依据。',
     '对照上次的笔记和实际文件，完成剩余工作并检查结果。',
     'overview',
   ],
@@ -165,7 +170,8 @@ const cmds = [
   [
     'team',
     'Agent Team',
-    '单独发送查看状态。on 2 最多并发 2 个子 Agent，on 沿用 Codex 当前的并发上限，off 关闭主动协作。',
+    isHarness ? '单独发送查看状态。on 开启协作，off 关闭主动协作。并行上限由 DeepSeek Harness 管理。' :
+      '单独发送查看状态。on 2 最多并发 2 个子 Agent，on 沿用 Codex 当前的并发上限，off 关闭主动协作。',
     '',
     'collaboration',
   ],
@@ -179,7 +185,7 @@ $('[data-root]').textContent = sourceText(data.source || '未建立项目记录'
 if (data.example) {
   document.querySelectorAll('.prototype').forEach((el) => (el.textContent = '示例数据'));
   $('.legal .row').innerHTML = icon('shield') + '本地交互示例';
-  $('.legal p').textContent = '仅展示示例项目，未连接 Codex 或读取本机仓库。';
+  $('.legal p').textContent = '仅展示示例项目，未连接 Agent 或读取本机仓库。';
 }
 if (data.warnings.length) {
   $('#notice').hidden = false;
@@ -474,6 +480,17 @@ function tableView(arr, type) {
     '</tbody></table>'
   );
 }
+// Index the record itself. Only list search should also match related records.
+function recordTerms(x) {
+  return [
+    x.ref, x.title, x.feature, x.kind, x.name, x.desc, x.path, x.goal, x.rule,
+    x.scope, x.files?.join(' '), x.why, x.acceptance?.join(' '),
+    x.proof, x.next, x.handoff?.summary,
+    x.document?.body, x.document?.history, x.document?.proof, x.document?.next,
+    ...(x.history || []).map(([, line]) => line),
+  ];
+}
+
 function filteredRows(which) {
   const all = which === 'memory' ? memory : which === 'needs' ? needs : tasks;
   return all.filter((x) => {
@@ -484,27 +501,8 @@ function filteredRows(which) {
     if (!allowed || !state.query.trim()) return allowed;
     if (which === 'tasks' && /^T\d+$/i.test(state.query.trim())) return x.ref === state.query.trim().toUpperCase();
     const haystack = [
-      x.ref,
-      x.title,
-      x.feature,
-      x.kind,
-      x.name,
-      x.desc,
-      x.document?.body,
-      x.document?.history,
-      x.document?.proof,
-      x.document?.next,
-      ...(x.history || []).map(([, line]) => line),
-      x.scope,
-      x.files?.join(' '),
-      x.why,
-      x.path,
-      x.proof,
+      ...recordTerms(x),
       s,
-      x.acceptance?.join(' '),
-      x.next,
-      x.goal,
-      x.rule,
       ...(which === 'memory' ? [] : workTerms(x)),
       x.req && nameOf(x.req),
       x.req && ref(x.req),
@@ -628,7 +626,7 @@ function memView() {
   if (!firstNode)
     return (
       head +
-      '<section class="panel empty"><h2>尚未收录项目记录</h2><p class="muted">记录需求、任务或决策后，再用 $loop-board 刷新。</p></section>'
+      '<section class="panel empty"><h2>尚未收录项目记录</h2><p class="muted">记录需求、任务或决策后，再用 ' + prefix + 'loop-board 刷新。</p></section>'
     );
   if (state.view !== 'network' && !memory.length)
     return head + '<section class="panel empty">暂时没有项目记忆。图谱中仍能查看已有的需求、任务和证据。</section>';
@@ -691,9 +689,9 @@ function overview() {
       action('item:' + latest.id, '查看目标与任务 ' + icon('arrow'), 'link')
     : '<div class="row">' + icon('file') + '<strong>目标笔记</strong></div>' +
       (historyOnly
-        ? '<h2>已保留历史记录</h2><p>可从需求和任务页查看旧项目资料。继续工作时，让 Codex 对照原件确认还需完成什么。</p>' +
+        ? '<h2>已保留历史记录</h2><p>可从需求和任务页查看旧项目资料。继续工作时，让 Agent 对照原件确认还需完成什么。</p>' +
           action(needs.length ? 'goto:needs' : 'goto:tasks', (needs.length ? '查看历史需求 ' : '查看历史任务 ') + icon('arrow'), 'link')
-        : '<h2>从一个目标开始</h2><p>直接告诉 Codex 希望交付什么。需要续接的目标和任务会随笔记出现在这里。</p>' +
+        : '<h2>从一个目标开始</h2><p>直接告诉 Agent 希望交付什么。需要续接的目标和任务会随笔记出现在这里。</p>' +
           action('commands', '查看快捷命令 ' + icon('arrow'), 'link'));
   const preview = highlights.slice(0, 3).map((row) =>
     action('item:' + row.id,
@@ -702,11 +700,11 @@ function overview() {
   ).join('');
   const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
     (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
-    (preview || '<p>暂无相关记录。用 $loop-check 让 Codex 对照实际成果核对进展。</p>') +
+    (preview || '<p>暂无相关记录。用 ' + prefix + 'loop-check 让 Agent 对照实际成果核对进展。</p>') +
     (highlights.length > 3 ? '<p class="small">显示最近 3 条，完整记录见需求和任务页。</p>' : '');
   return (
     heading('交付概览', '按项目笔记汇总。实际进度以交付物和核验依据为准。',
-      action('commands', icon('cmd') + '$loop-start')) +
+      action('commands', icon('cmd') + prefix + 'loop-start')) +
     '<div class="metrics">' + stats + '</div>' +
     '<div class="two"><section class="panel gutter goalSummary">' + goal +
     '</section><section class="panel gutter nextNotes">' + sidebar + '</section></div>' +
@@ -934,13 +932,8 @@ function kSearch() {
         labelOf(n.id),
         n.name,
         n.short,
-        n.row.feature || '',
         kTypes[n.kind],
-        n.row.desc || '',
-        n.row.document?.body || '',
-        n.row.document?.history || '',
-        n.row.kind || '',
-        n.row.path || '',
+        ...recordTerms(n.row),
         sources[n.id]?.[2] || '',
       ].join(' ')
     )
@@ -1054,15 +1047,15 @@ function tidy() {
   return (
     heading(
       '整理预览',
-      '笔记和历史资料中可核对的线索。请让 Codex 对照实际文件整理。',
-      action('commands', icon('cmd') + '$loop-tidy')
+      '笔记和历史资料中可核对的线索。请让 Agent 对照实际文件整理。',
+      action('commands', icon('cmd') + prefix + 'loop-tidy')
     ) +
     '<section class="panel"><div class="panelhead spread wrap"><h2>本次发现 ' +
     changes.length +
     ' 项</h2><span class="small">未修改项目文件</span></div>' +
     (list
       ? '<ul class="reflist">' + list + '</ul>'
-      : '<p class="empty muted">当前快照没有整理建议。可用 $loop-tidy 对照原始资料检查。</p>') +
+      : '<p class="empty muted">当前快照没有整理建议。可用 ' + prefix + 'loop-tidy 对照原始资料检查。</p>') +
     '</section>'
   );
 }
@@ -1093,10 +1086,10 @@ function memoryHelp() {
     '<h3>记忆如何更新？</h3>' +
     '<p>目标笔记记录这次做了什么、结果如何。可以在以后复用的规则和经验才写入项目记忆。</p>' +
     '<h4>怎样判断一条记忆是否适用？</h4>' +
-    '<p>从图谱查看来源和关联任务。Codex 对照最新需求、原始文件和实际结果，确认适用范围。旧资料仅供参考。</p>' +
+    '<p>从图谱查看来源和关联任务。Agent 对照最新需求、原始文件和实际结果，确认适用范围。旧资料仅供参考。</p>' +
     '<h4>记录与实际情况不一致时</h4>' +
-    '<p>Codex 查明原因后修正相关笔记，保留重要的旧依据。复杂冲突或批量迁移可以由子 Agent 协助复核。</p>' +
-    '<h4>怎样查看最新记录？</h4><p>用 $loop-tidy 预览整理建议，用 $loop-board 刷新快照。记忆本身不授予操作权限。</p>');
+    '<p>Agent 查明原因后修正相关笔记，保留重要的旧依据。复杂冲突或批量迁移可以由子 Agent 协助复核。</p>' +
+    '<h4>怎样查看最新记录？</h4><p>用 ' + prefix + 'loop-tidy 预览整理建议，用 ' + prefix + 'loop-board 刷新快照。记忆本身不授予操作权限。</p>');
 }
 function itemDetail(id) {
   const t = by(tasks, id),
@@ -1183,17 +1176,19 @@ collabBadge.textContent = data.example ? '示例' : collaborationLabels[savedMod
 function collaborationPanel() {
   detailPath = [];
   const saved = savedMode === 'on';
-  const limit = Number.isSafeInteger(collaboration.projectLimit) && collaboration.projectLimit > 0
+  const limit = !isHarness && Number.isSafeInteger(collaboration.projectLimit) && collaboration.projectLimit > 0
     ? collaboration.projectLimit : null;
   const currentLimit = limit ? '项目配置上限为每个会话 ' + limit + ' 个子 Agent。' : '';
   let controls;
   if (data.example) {
     controls = '示例项目仅供预览。';
   } else if (savedMode === 'unknown') {
-    controls = '请在项目会话中输入 <code>$loop-team</code> 核对协作设置。';
+    controls = '请在项目会话中输入 <code>' + prefix + 'loop-team</code> 核对协作设置。';
   } else {
     controls = saved
-      ? commandExample('loop-team', 'off', '关闭协作', '关闭主动协作，保留 Codex 的并发上限。')
+      ? commandExample('loop-team', 'off', '关闭协作', '关闭主动协作，保留 ' + clientName + ' 的并发上限。')
+      : isHarness ? commandExample('loop-team', 'on', '开启协作',
+          '沿用 DeepSeek Harness 的并行上限。可在「插件 → 子智能体」中查看。')
       : commandExample('loop-team', 'on 2', '按上限开启协作', limit === 1
           ? '开启协作，保留更低的项目上限，每个会话最多 1 个子 Agent。'
           : '设置项目上限。每个会话最多同时使用 2 个子 Agent，不含主 Agent。') +
@@ -1205,16 +1200,16 @@ function collaborationPanel() {
     '<section class="collabPanel"><div class="spread"><div><h3>Agent Team</h3>' +
       '<p class="small">' + data.project + ' · ' + snapshotTime.textContent + ' 快照</p></div>' +
       '<span class="pill ' + collabTone + '">' + (data.example ? '仅预览' : collaborationLabels[savedMode]) + '</span></div>' +
-    (collaboration.largeGuide ? '<p class="small">项目引导较长，新会话可能只读取前一部分。请让 Codex 核对实际加载的设置。</p>' : '') +
+    (collaboration.largeGuide ? '<p class="small">项目引导较长，新会话可能只读取前一部分。请让 Agent 核对实际加载的设置。</p>' : '') +
     '<div class="collabRoles"><div>' + icon('team') + '<span>' +
-      (saved ? '主 Agent 会按需委派。' + currentLimit + '并发上限以 Codex 实际加载为准。' :
+      (saved ? '主 Agent 会按需委派。' + currentLimit + '并发上限以 ' + clientName + ' 实际加载为准。' :
         '开启后可按需并行调查、开发或独立复核，可能增加用量。') + '</span></div>' +
     '<div>' + icon('shield') + '<span>主 Agent 负责整合和验收。协作不可用时会说明原因并接手。</span></div></div>' +
     '<div id="collabResponse">' + controls + '</div></section>');
 }
 
 function commandExample(name, example, label, hint = '') {
-  const prompt = '<div class="prompt"><code>$' + name + '</code>' + (example ? ' ' + example : '') + '</div>';
+  const prompt = '<div class="prompt"><code>' + prefix + name + '</code>' + (example ? ' ' + example : '') + '</div>';
   return '<div class="commandExample">' +
     (hint ? '<div class="commandInfo">' + prompt + '<div class="small">' + hint + '</div></div>' : prompt) +
     action('copyPrompt', '复制', 'btn small', 'aria-label="复制' + label + '示例" aria-live="polite"') + '</div>';
@@ -1242,7 +1237,7 @@ function commandList() {
   const marks = cmds
     .map(
       ([name, verb, desc, example, target], i) =>
-        '<li><div class="spread"><div class="row"><code>$loop-' +
+        '<li><div class="spread"><div class="row"><code>' + prefix + 'loop-' +
         name +
         '</code><b>' +
         verb +
@@ -1255,12 +1250,12 @@ function commandList() {
     )
     .join('');
   openDetail(
-    'Codex 快捷命令',
+    clientName + ' 快捷命令',
     '<h3>首次使用或升级</h3>' +
-      '<p>在目标项目新开 Codex 会话，粘贴下面的示例。Codex 会自动更新项目引导，保留团队规则和旧数据。</p>' +
+      '<p>在目标项目新开 ' + clientName + ' 会话，发送下面的示例。接入后，在同一目录说“继续”即可接手。</p>' +
       commandExample('agent-loop', '接入或更新当前项目，告诉我能用哪些命令。', '接入项目') +
       '<h4>可选快捷入口</h4>' +
-      '<p>输入 <code>$</code> 查看已安装的技能。只装主技能也可以直接描述目标。想添加快捷入口时，可复制这句话。</p>' +
+      '<p>输入 <code>' + prefix + '</code> 查看已安装的技能。只装主技能也可以直接描述目标。想添加快捷入口时，可复制这句话。</p>' +
       commandExample('agent-loop', '帮我安装五个快捷入口。', '安装快捷入口') +
       '<p class="small">页面只提供示例和预览，不会安装或执行命令。</p><ul class="cmds">' +
       marks +
@@ -1277,7 +1272,7 @@ function render(moveFocus = false) {
   const renderers = { memory: memView, overview, tidy, tasks: workView, needs: workView };
   const title = pages[page][0];
   $('#current').textContent = title;
-  document.title = title + ' · ' + sourceText(data.project) + ' · Loop for Codex';
+  document.title = title + ' · ' + sourceText(data.project) + ' · Agent Loop';
   $('#nav').innerHTML =
     '<div class="caption">工作区</div>' +
     Object.entries(pages)
@@ -1309,7 +1304,7 @@ function render(moveFocus = false) {
     icon('shield') +
     (data.example
       ? '示例项目 · 所有交互仅影响本页'
-      : '离线快照 · 刷新页面只会重读此文件。用 $loop-board 获取最新记录。') +
+      : '离线快照 · 刷新页面只会重读此文件。用 ' + prefix + 'loop-board 获取最新记录。') +
     '</p>';
   if ($('#search')) $('#search').value = state.query;
   fillTable();

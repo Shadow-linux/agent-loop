@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from board_inventory import record_id
 from board_text import (
-    HEADING, heading_pattern, note_content, note_line, note_lines,
+    HEADING, heading_pattern, next_detail, note_content, note_line, note_lines,
     reading_body, reading_hint, reading_line, standalone_line, visible_markdown,
 )
 from checker_support import direct_exists, discover_memory_root_authority
@@ -94,20 +94,21 @@ def _project_agent_limit(root):
     return None
 
 
-def project_collaboration(root):
-    """Read a root preference, not live Codex capabilities, permissions or nested overrides."""
+def project_collaboration(root, *, host="codex"):
+    """Read the host's root preference. The active session resolves any additional rules."""
     root = root.resolve()
     identity = root.stat()
     revision = ""
     mode = "unset"
     large = False
-    for guide in ("AGENTS.override.md", "AGENTS.md"):
+    guides = ("AGENTS.md",) if host == "dsh" else ("AGENTS.override.md", "AGENTS.md")
+    for guide in guides:
         path = root / guide
         try:
             if not direct_exists(path):
                 continue
             info = path.lstat()
-            large = info.st_size > 32 * 1024  # Default project-doc budget. Actual limits are host-specific.
+            large = info.st_size > (64 if host == "dsh" else 32) * 1024
             if info.st_size > 1024 * 1024:
                 mode = "unknown"
                 break
@@ -122,7 +123,7 @@ def project_collaboration(root):
     home = record_id("", root.as_posix())
     key = record_id("", home, str(identity.st_dev), str(identity.st_ino), guide, revision, mode)
     result = dict(mode=mode, guide=guide, key=key, workspace=home, largeGuide=large)
-    limit = _project_agent_limit(root)
+    limit = _project_agent_limit(root) if host == "codex" else None
     if limit is not None:
         result["projectLimit"] = limit
     return result
@@ -185,6 +186,7 @@ def _work_lines(text, history):
     steps = None
     in_item = False
     in_history = False
+    saw_item = False
     for raw, embedded in note_lines(text):
         if (boundary := _history_boundary(raw, 3)) is not None:
             if steps is not None:
@@ -201,7 +203,7 @@ def _work_lines(text, history):
                 in_item = False
                 continue
             if not embedded and content != raw.strip():
-                in_item = True
+                saw_item = in_item = True
                 if re.match(r"\[[xX]\]\s", content):
                     yield raw, False  # The checked item stays in the readable note.
                 else:
@@ -211,11 +213,14 @@ def _work_lines(text, history):
                 # Preserve explanatory lines without ending a checklist early.
                 yield raw, embedded
                 continue
+            if not saw_item and not embedded and next_detail(raw):
+                # A standalone Next: may introduce a plain line instead of bullets.
+                raw = "下一步：" + content
             yield from reversed(steps)
             steps = None
         if not embedded and re.fullmatch(r"(?:下一步|Next)\s*[:：]", content, re.I):
             steps = []
-            in_item = False
+            saw_item = in_item = False
         else:
             yield raw, embedded
     if steps:
@@ -276,8 +281,8 @@ def _goal(model, base, text):
         label = "已核验" if proof and not (follow or started) else "有进展" if started or proof else "待推进"
         if (started or proof) and row["state"] == "待推进":
             row["state"] = "有进展"
-        elif row["state"] == "已交付" and (follow or started):
-            # Keep the previous handoff visible when a task explicitly resumes.
+        elif row["state"] == "已交付" and label != "已核验":
+            # A new task can be plain prose. Keep the old handoff without hiding it.
             row["state"] = "有进展"
         task = dict(id=record_id("T", key, str(number)), ref=f"{ref} · {number}",
                     work=ref, note=True, path=key, date=base["date"], req=rid,
@@ -402,7 +407,7 @@ def build_project(root: Path, *, documents=False, memory_query=None):
             model["events"].append(dict(id=row["id"], date=row["date"], label=row["title"],
                                         line=line, evidence=""))
     if (folder / "work").is_dir() or (folder / "knowledge").is_dir():
-        model["warnings"].append("发现早期试用记录。请让 Codex 对照原件整理需要续接的内容。")
+        model["warnings"].append("发现早期试用记录。请让 Agent 对照原件整理需要续接的内容。")
     add_history(model, folder)
     _link_notes(model, rows, definitions)
     return model

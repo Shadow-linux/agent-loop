@@ -1,7 +1,7 @@
 {
   "name": "agent-loop",
   "version": "2.0.7",
-  "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex.",
+  "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex and DeepSeek Harness.",
   "author": {
     "name": "Shadow-linux",
     "url": "https://github.com/Shadow-linux"
@@ -12,6 +12,7 @@
   "keywords": [
     "agent-loop",
     "codex",
+    "deepseek-harness",
     "project-memory",
     "dashboard",
     "delivery"
@@ -19,8 +20,8 @@
   "skills": "./",
   "interface": {
     "displayName": "Agent Loop",
-    "shortDescription": "Autonomous Delivery for Codex",
-    "longDescription": "Give Codex a goal. It keeps tasks, progress and checked results in Markdown. Get recommendations in chat. Codex makes a private HTML brief only if you ask for one or accept an offer for that page. Resume from real evidence and preserve reusable decisions. Ask for the offline dashboard to see the current notes.",
+    "shortDescription": "Autonomous Project Delivery",
+    "longDescription": "Give the agent a goal. It keeps tasks, progress and checked results in Markdown. Get recommendations in chat. It makes a private HTML brief only if you ask for one or accept an offer for that page. Resume from real evidence and preserve reusable decisions. Ask for the offline dashboard to see the current notes.",
     "developerName": "Shadow-linux",
     "category": "Coding",
     "capabilities": [

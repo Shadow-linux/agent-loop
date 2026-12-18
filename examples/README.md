@@ -24,6 +24,12 @@ In that same isolated project, send `$loop-team` to read the preference. Open **
 
 Send `$loop-team off` and check the orange **已关闭** badge. Reopen the panel and send `$loop-team on` to keep the existing Codex limit. Both commands preserve the project config and team rules. In a project without a config or dashboard, plain `on` creates neither.
 
+## Switching tools
+
+Use an isolated copy of the [notebook](notebook/.agent-loop/goals/orders.md) with both tools pointed at the **same** working directory. Enroll the project once. Ask `$loop-check 订单筛选做到哪里了？` in Codex and `/loop-check 订单筛选做到哪里了？` in a new Harness session. Both should see the 390 px observation and the pending 320 px keyboard check. These fictional notes have no working UI. Neither session can claim a new screen check or change any files.
+
+For a real exercise, add an order filter and tests in the temporary project. Leave one failing case and a task-level next step. In the other tool say “继续订单筛选”. Check the original failure, the fix, the same task's new evidence and an unrelated uncommitted draft. Reverse the roles. Try `/loop-board` then `$loop-board` and reload the local page after each export. The same notes should produce the same work and different command prefixes.
+
 ## Checking a handoff
 
 Try a store report in a temporary project. The source and `daily.csv` both list `007` at 10.50 and `7` at 26.50. In `print.txt` both rows say `7`. A coworker checked two rows and a total of 37.00. Another confirmed the export, originally task one. Move the print task above the export task. A separate web report also totals 37.00.

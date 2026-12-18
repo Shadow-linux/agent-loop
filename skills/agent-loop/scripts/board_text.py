@@ -162,6 +162,11 @@ _OPEN_WORK = re.compile(r"\s*(?:下一步|进展|Next|Progress)\s*[:：]", re.I)
 _RESULT = re.compile(r"\s*(?:已核验|已交付|Verified|Delivered)\s*[:：]", re.I)
 
 
+def next_detail(line):
+    """A bare Next marker can wrap onto one plain line, never a field or section."""
+    return not any(pattern.match(line) for pattern in (HEADING, _BREAK, _OPEN_WORK, _RESULT))
+
+
 def standalone_line(before, after):
     """Keep a setting separate from prose, with managed markers as boundaries."""
     def boundary(line):

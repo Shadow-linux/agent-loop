@@ -6,6 +6,61 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { execFileSync } = require('node:child_process');
 
+async function checkTeamReveal(page) {
+  const entry = page.locator('.collabEntry');
+  const title = entry.getByText('Agent Team', {exact: true});
+  await page.mouse.move(700, 100);
+  const staticLabel = async () => {
+    const plain = await title.evaluate(el => {
+      const style = getComputedStyle(el);
+      // Forced colors can override the final paint independently of the computed fill.
+      return !el.getAnimations().length && style.backgroundImage === 'none' &&
+        style.webkitTextFillColor !== 'rgba(0, 0, 0, 0)';
+    });
+    assert.ok(plain, 'The static label must be legible without a gradient');
+  };
+  await staticLabel();
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
+    const motion = await title.evaluate(el => {
+      const animations = el.parentElement.getAnimations({subtree: true}).filter(a =>
+        a.effect.getTiming().iterations === Infinity);
+      const [sweep] = animations;
+      if (animations.length !== 1 || sweep.effect.target !== el) return null;
+      sweep.pause();
+      const sample = time => {
+        sweep.currentTime = time;
+        return {
+          position: getComputedStyle(el).backgroundPositionX,
+          rects: [...el.parentElement.children].map(child => child.getBoundingClientRect().toJSON()),
+        };
+      };
+      return {
+        period: sweep.effect.getTiming().duration,
+        gradient: getComputedStyle(el).backgroundImage,
+        frames: [0, 750, 1500, 4700, 5750].map(sample),
+      };
+    });
+    assert.ok(motion, 'Only the Agent Team title should have a looping reveal');
+    assert.equal(motion.period, 5000);
+    assert.match(motion.gradient, /linear-gradient/);
+    const [start, middle, end, held, next] = motion.frames;
+    assert.deepEqual([start.position, middle.position, end.position], ['100%', '50%', '0%']);
+    assert.deepEqual(end, held);
+    assert.deepEqual(middle, next);
+    for (const frame of motion.frames) assert.deepEqual(frame.rects, start.rects);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await staticLabel();
+  }
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: 'active' });
+  await staticLabel();
+  await page.emulateMedia({ media: 'print', forcedColors: 'none' });
+  await staticLabel();
+  await page.emulateMedia({ media: 'screen', reducedMotion: 'reduce' });
+  assert.equal(await entry.getByText('已关闭').count(), 1);
+  console.log('PASS Agent Team reveal, 5s period, stable layout, light/dark and static fallbacks');
+}
+
 module.exports = async function collaboration(browser) {
   const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'loop-collab-')));
   const root = path.join(tmp, '订单 & 导出 #1');
@@ -144,9 +199,35 @@ module.exports = async function collaboration(browser) {
       assert.match(await page.locator('.collabPanel').innerText(), /项目.*上限.*1 个子 Agent/);
     }
     assert.equal(fs.readFileSync(config, 'utf8'), configText);
+    // A single notebook can be reopened in Harness. Its commands must never offer Codex settings.
+    for (const mode of ['on', 'off']) {
+      fs.writeFileSync(guide, original.replace('collaboration: off', 'collaboration: ' + mode));
+      const harness = cli('board', '--host', 'dsh');
+      assert.equal(harness.board, capped.board);
+      await page.goto(pathToFileURL(harness.board).href);
+      assert.match(await page.locator('.legal').innerText(), /\/loop-board/);
+      await page.locator('#openCommands').click();
+      const menu = page.locator('#detail');
+      assert.match(await menu.innerText(), /DeepSeek Harness/);
+      assert.doesNotMatch(await menu.innerText(), /Codex|on 2|\$loop-/);
+      const prompts = await menu.locator('.prompt').allTextContents();
+      assert.deepEqual(prompts.map(p => p.split(' ')[0]), [
+        '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team',
+      ]);
+      await menu.locator('[data-do=collaboration]').click();
+      assert.doesNotMatch(await menu.innerText(), /Codex|on 2|1 个子 Agent/);
+      const command = '/loop-team ' + (mode === 'on' ? 'off' : 'on');
+      assert.deepEqual(await commands.locator('.prompt').allTextContents(), [command]);
+      await commands.getByRole('button', {name: /复制/}).click();
+      assert.equal(await page.evaluate(() => window.copied), command);
+      assert.equal(fs.readFileSync(config, 'utf8'), configText);
+      await page.keyboard.press('Escape');
+    }
     fs.unlinkSync(config);
     fs.writeFileSync(guide, original);
     const git = await enter('off', 1280);
+    await page.keyboard.press('Escape');
+    await checkTeamReveal(page);
 
     // Example data cannot hand off a request, even if a guide was included.
     const demo = path.join(tmp, 'example.html');

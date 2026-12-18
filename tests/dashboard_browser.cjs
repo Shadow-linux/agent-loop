@@ -81,6 +81,14 @@ async function run() {
       await click('view:network');
       await click('scope:global');
       await page.waitForFunction(() => document.querySelectorAll('.kNode').length === 12);
+      for (const [query, title] of [['320 px', '手机布局'], ['同一批 12 笔订单', '匹配与还原'],
+        ['交由负责人核对', '重传沿用扫码编号'], ['跨日与重复扫码均已核对', '导出客户日报']]) {
+        await page.fill('#kSearch', query);
+        const matches = page.locator('#kHits [data-do^="pick:"]');
+        assert.equal(await matches.count(), 1, query);
+        assert.ok((await matches.innerText()).includes(title), query);
+      }
+      await page.fill('#kSearch', '');
       await click('zoom:in');
       await click('zoom:reset');
       for (const mode of ['map', 'list', 'history']) {

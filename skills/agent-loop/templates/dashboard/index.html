@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-  <title>Loop for Codex · 项目看板</title>
+  <title>Agent Loop · 项目看板</title>
   <style>@@CSS@@</style>
 
 </head>
@@ -18,12 +18,12 @@
 <div class="current row"><span class="bubble" data-icon="box"></span><div><b><span data-project></span></b><div class="mono"><span data-root></span></div></div></div>
 <nav aria-label="主要视图" id="nav"></nav>
 <button class="collabEntry row" type="button" data-do="collaboration" aria-haspopup="dialog">
-  <span data-icon="team"></span><span>Agent Team</span><span data-collab-mode></span><span data-icon="right"></span>
+  <span data-icon="team"></span><span class="teamLabel">Agent Team</span><span data-collab-mode></span><span data-icon="right"></span>
 </button>
 <div class="legal small">
   <div class="row"><span data-icon="shield"></span>本地只读快照</div>
   <div class="tiny generated">生成于 <time id="snapshot-time" datetime="@@GENERATED@@"></time></div>
-  <p class="tiny">用 $loop-board 更新快照</p>
+  <p class="tiny">在原对话中要求更新快照</p>
 </div>
 </aside>
 <div>

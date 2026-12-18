@@ -51,6 +51,110 @@ class ProjectTest(unittest.TestCase):
         return json.loads(payload[1])
 
 
+class ContinuationTests(ProjectTest):
+    def test_start_exposes_open_task_details_under_the_right_goal_without_choosing(self):
+        one = self.note("goals/orders.md", """# 订单
+## 查询
+已核验：恢复原顺序
+## 布局
+进展：已试过 390px
+下一步：在 320px 检查焦点
+### 变更记录
+下一步：旧版 375px
+## 文档
+稍后补齐。
+""")
+        two = self.note("goals/export.md", """# 导出
+## 布局
+Verified: PDF portrait
+Next: Check landscape
+""")
+        self.note("goals/other.md", "# 另一个目标\n## 无标签\n等输入。")
+        before = {p: p.read_bytes() for p in (one, two)}
+        result = self.cli("start")
+        current = {g["work"]: g for g in result["goals"]}
+        self.assertEqual(current["orders"]["next"], "")
+        self.assertIn("openTasks", current["orders"])
+        self.assertEqual([t["title"] for t in current["orders"]["openTasks"]], ["布局", "文档"])
+        layout = current["orders"]["openTasks"][0]
+        self.assertEqual(layout["next"], "在 320px 检查焦点")
+        self.assertIn("390px", layout["goal"])
+        self.assertNotIn("375px", json.dumps(current, ensure_ascii=False))
+        self.assertEqual(current["export"]["openTasks"][0]["next"], "Check landscape")
+        self.assertEqual(current["export"]["openTasks"][0]["proof"], "PDF portrait")
+        self.assertEqual(current["other"]["openTasks"][0]["title"], "无标签")
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        self.assertEqual(set(self.root.iterdir()), {self.memory})
+
+    def test_prior_delivery_does_not_hide_an_unverified_task_or_wrapped_next_step(self):
+        previous = "# 订单\n已交付：一期 CSV。\n## 明细\n已核验：列正确。\n"
+        for section in ("本期等财务原件。", "已核验：初稿。\n下一步：\n本期等财务原件。",
+                        "已核验：初稿。\n下一步：\n\n<!-- 仅本人 -->\n本期等财务原件。"):
+            with self.subTest(section=section):
+                note = self.note("goals/orders.md", previous + "## 二期签字\n" + section)
+                before = note.read_bytes()
+                for host in ("codex", "dsh"):
+                    row, = self.cli("start", "--host", host)["goals"]
+                    self.assertEqual(row["state"], "有进展")
+                    task, = row["openTasks"]
+                    self.assertEqual(task["title"], "二期签字")
+                    self.assertEqual(task.get("next", task.get("goal")), "本期等财务原件。")
+                for data in (self.cli("check"), self.board()[1]):
+                    self.assertEqual(data["needs"][0]["state"], "有进展")
+                    self.assertEqual(data["needs"][0]["handoff"]["summary"], "一期 CSV。")
+                self.assertEqual(note.read_bytes(), before)
+
+    def test_empty_next_marker_does_not_consume_another_field_or_checked_list(self):
+        for detail in ("已核验：检查完成。", "- [x] 已完成。\n\n已核验：检查完成。",
+                       "---\n\n已核验：检查完成。", "\n---\n\n已核验：检查完成。"):
+            self.note("goals/a.md", "# 交付\n已交付：完成。\n## 核验\n下一步：\n" + detail)
+            row, = self.cli("start")["goals"]
+            self.assertEqual(row["openTasks"], [])
+            self.assertEqual(row["state"], "已交付")
+
+    def test_completed_checklist_does_not_turn_later_prose_into_an_open_task(self):
+        self.note("goals/order.md", "# 订单\n已交付：一期。\n## 核验\n已核验：通过。\n"
+                  "下一步：\n- [x] 已核对。\n\n本次样本均来自门店。")
+        row, = self.cli("start")["goals"]
+        self.assertEqual(row["openTasks"], [])
+        self.assertEqual(row["state"], "已交付")
+        task, = self.cli("check")["tasks"]
+        self.assertIn("样本均来自门店", task["goal"])
+
+    def test_switching_hosts_keeps_notes_and_uses_the_receiving_guide(self):
+        guide = (LOOP.parents[1] / "templates/root-AGENTS.md").read_bytes()
+        (self.root / "AGENTS.md").write_bytes(guide)
+        (self.root / "AGENTS.override.md").write_bytes(guide.replace(b"collaboration: off", b"collaboration: on"))
+        folder = self.root / ".codex"
+        folder.mkdir()
+        (folder / "config.toml").write_text("[agents]\nmax_threads = 1\n", encoding="utf-8")
+        work = self.note("goals/filters.md", "# Orders\n## Focus\nNext: Try 320px.")
+        self.note("memory/order.md", "# Order\nKeep original order")
+        before = {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}
+        codex = self.cli("start")
+        self.assertEqual(codex["collaboration"]["mode"], "on")
+        dsh = self.cli("start", "--host", "dsh")
+        self.assertEqual(codex["goals"], dsh["goals"])
+        pref = dsh["collaboration"]
+        self.assertEqual((pref["mode"], pref["guide"]), ("off", "AGENTS.md"))
+        self.assertNotIn("projectLimit", pref)
+        self.assertEqual(pref, self.cli("check", "--collaboration", "--host", "dsh")["collaboration"])
+        self.assertEqual(self.cli("check", "--memory", "order"), self.cli("check", "--memory", "order", "--host", "dsh"))
+        self.assertEqual(self.cli("tidy"), self.cli("tidy", "--host", "dsh"))
+        self.assertEqual({p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()}, before)
+        board = self.cli("board", "--host", "dsh")
+        page = Path(board["board"])
+        snapshot = self.read_page(page)
+        self.assertEqual(snapshot["host"], "dsh")
+        self.assertEqual(snapshot["collaboration"], pref)
+        self.assertFalse(self.cli("board", "--host", "dsh")["refreshed"])
+        self.assertEqual(self.board()[0], page)
+        self.assertEqual(self.read_page(page)["collaboration"], codex["collaboration"])
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        work.write_bytes(work.read_bytes().replace(b"Next: Try 320px.", b"Verified: OK at 320px."))
+        self.assertEqual(self.cli("start")["goals"][0]["openTasks"], [])
+
+
 class CollaborationTests(ProjectTest):
     def guide(self, enabled, *, legacy=False):
         name = "managed-root-AGENTS.md" if legacy else "root-AGENTS.md"

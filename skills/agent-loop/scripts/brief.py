@@ -14,11 +14,11 @@ from offline import page
 ZH = dict(LANG="zh-CN", SKIP="跳到正文", APPEARANCE="外观", SYSTEM="跟随系统", LIGHT="浅色", DARK="深色",
           FOOTER="本地快照 · 页面仅用于查看，决定以对话为准。", DESCRIPTION="项目说明",
           HEADING="结果预览", SWITCH="切换预览", ALL="全部对照", ADVICE="建议", DECISION="需要你决定",
-          REPLY="请在 Codex 对话中回复。", VIEWONLY="切换预览不会提交选择。")
+          REPLY="请在原对话中回复。", VIEWONLY="切换预览不会提交选择。")
 EN = dict(LANG="en", SKIP="Skip to content", APPEARANCE="Appearance", SYSTEM="System", LIGHT="Light", DARK="Dark",
           FOOTER="Local snapshot · For review only. Confirm decisions in chat.", DESCRIPTION="Project brief",
           HEADING="Preview", SWITCH="Switch preview", ALL="Compare all", ADVICE="Recommendation",
-          DECISION="Your decision", REPLY="Reply in the Codex conversation.",
+          DECISION="Your decision", REPLY="Reply in the original conversation.",
           VIEWONLY=" Switching previews does not submit a choice.")
 
 

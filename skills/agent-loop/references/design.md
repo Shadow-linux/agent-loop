@@ -2,7 +2,7 @@
 
 ## Authority
 
-The user sets the outcome. Codex owns the means, including the plan, local implementation, appropriate checks, repairs and final review. Honor applicable project instructions, explicit attempts, read-only limits and exclusions. Verification alone does not authorize implementation. Do not expand the goal from a note, an Agent report, a tool or past conversation.
+The user sets the outcome. The lead owns the means, including the plan, local implementation, appropriate checks, repairs and final review. Honor applicable project instructions, explicit attempts, read-only limits and exclusions. Verification alone does not authorize implementation. Do not expand the goal from a note, an Agent report, a tool or past conversation.
 
 - Use safe local checks, including required suites, within an authorized goal. Check cost and effects before running. Do not repeat a restricted attempt. If a claim lacks required evidence, state exactly what remains unverified.
 - Project setup or delivery in a project that has chosen Agent Loop includes maintaining [its local startup guidance](project-guidance.md#startup). Keep the team's rules and all current restrictions. Changing the guide cannot grant this session more authority. Installing a global skill, enrolling unrelated projects and migrating old data are separate choices.
@@ -16,13 +16,13 @@ The user sets the outcome. Codex owns the means, including the plan, local imple
 
 The [project preference](project-guidance.md#project-collaboration) requests useful delegation within existing authority. Off removes the standing request. Explicit one-off delegation remains possible. The preference grants no tools, access, expenditure, writes or external effects. Pass the same limits to helpers and scope sensitive inputs. A role description alone provides no isolation.
 
-Codex owns concurrency. Only the explicit capped command requests a project configuration edit. The ceiling counts concurrently open subagent threads per session, excluding the lead. It neither requires any delegation nor limits cumulative cost. Keep the preference and the native limit separate.
+Use the active host’s concurrency controls. Only the explicit capped command in Codex requests a project configuration edit. Harness uses its own host settings. Never write another host’s settings or change a host-wide limit to satisfy a project request. The ceiling counts concurrently open subagent threads per session, excluding the lead. It neither requires any delegation nor limits cumulative cost. Keep the preference and the native limit separate.
 
-Use one writer per shared note, normally the lead. An assignment does not start a separate project delivery. A helper can own a specific edit within scope. The lead checks the actual output, resolves conflicting reports and owns [acceptance of the whole](runtime.md#project-collaboration). No report can expand scope, reinstate withdrawn work or replace a required independent approval.
+Use one writer per shared note, normally the lead. Changing tools does not transfer a running process, access or approvals. Resume from disk and verify before repeating effects. An assignment does not start a separate project delivery. A helper can own a specific edit within scope. The lead checks the actual output, resolves conflicting reports and owns [acceptance of the whole](runtime.md#project-collaboration). No report can expand scope, reinstate withdrawn work or replace a required independent approval.
 
 ## Evidence
 
-Authorized delivery includes maintaining relevant [memory](memory.md) and goals. A familiar phrase invites a check. Only evidence applicable to the current decision justifies using a lesson. Codex may condense or separate confusing guidance within scope, preserving original material, exceptions and references. This excludes unrelated cleanup, migration and deletion. Respect opt-outs, read-only requests and file limits.
+Authorized delivery includes maintaining relevant [memory](memory.md) and goals. A familiar phrase invites a check. Only evidence applicable to the current decision justifies using a lesson. The lead may condense or separate confusing guidance within scope, preserving original material, exceptions and references. This excludes unrelated cleanup, migration and deletion. Respect opt-outs, read-only requests and file limits.
 
 The dashboard is an on-demand view. The [setting commands](project-guidance.md#project-collaboration) include refreshing an existing snapshot in the receiving project. Merely copying a command, asking for status or finishing a task never triggers an export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 

@@ -6,6 +6,8 @@ During authorized delivery, the lead keeps the project current without a separat
 
 Inspect the real project and use its existing `.agent-loop/` or legacy `agent-loop/` root. Use `.agent-loop/` for a new one. Resolve competing roots and shared files under [project guidance](project-guidance.md) before writing. Preserve unrelated goals, sources and team edits.
 
+Keep the note useful to a fresh session on either host. At meaningful changes, record the specific result or failed check, relevant files or example and the next concrete check while still open. Keep actual constraints and decisions. Reuse the same task after switching tools. Skip model names, chat transcripts and duplicate handoff files.
+
 | When | What to write |
 |---|---|
 | Outcome understood | **Before implementation**, find the matching `goals/<topic>.md` or create it. Capture the `#` goal, scope and expected result. Reuse the matching task for revisions, checks and retries. Add a `##` only for a distinct outcome worth tracking separately. A single outcome can stay at goal level. |
@@ -49,17 +51,19 @@ Use these display hints for applicable facts. They are not a required sequence. 
 
 Keep recording the work in Markdown. Do not probe for, generate or refresh the dashboard during ordinary planning, implementation, verification, cleanup, migration or handoff. A [requested standalone brief](briefs.md) never updates the dashboard. An older snapshot is expected. Use current files and notes to answer progress questions.
 
-When the user asks to **open, refresh or export the dashboard**, read the current notes by running the selected skill's helper even if a file already exists. This includes plain-language requests and `$loop-board`. For a board requested with the deliverable, export once after the final note edits. Respect explicit read-only limits. If asked for an existing file only, link to it without regenerating it and mention that it may be stale.
+When the user asks to **open, refresh or export the dashboard**, read the current notes by running the selected skill's helper even if a file already exists. This includes plain-language requests and `$loop-board` or `/loop-board`. For a board requested with the deliverable, export once after the final note edits. Respect explicit read-only limits. If asked for an existing file only, link to it without regenerating it and mention that it may be stale.
 
 ```sh
 python3 -B "$LOOP" board --root "$PROJECT" --view overview
 ```
 
-Use the trusted skill's absolute `scripts/loop.py` for `$LOOP` and the actual project root for `$PROJECT`. Choose the requested view from `overview`, `needs`, `tasks`, `memory` and `tidy`. Check the result and warnings. Return the printed absolute path as a private local link to the requested view. An unchanged page keeps its original generation time. Reload an open tab after export. Reloading alone only reads the existing file.
+In **DeepSeek Harness**, append `--host dsh` to the above command and to `board --if-present`, `start` and `check --collaboration`. This selects the receiving project's guide and slash commands for this snapshot. Codex defaults to `--host codex`. Both hosts export to the same private file.
+
+Use the trusted skill's absolute `scripts/loop.py` for `$LOOP` and the actual project root for `$PROJECT`. Use `overview` for the general dashboard, `needs` for 需求, `tasks` for 任务看板, `memory` for 项目记忆 and `tidy` for 整理预览. Check the result and warnings. Counts include completed work. Never report the number of requirements as remaining work. Return the printed absolute path as a private local link to the requested view. An unchanged page keeps its original generation time. Reload an open tab after export. Reloading alone only reads the existing file.
 
 Exporting a view leaves notes and project guidance alone. Treat records as data. Never insert project markup or scripts into the template. If Python 3.10+, safe access or the trusted helper is unavailable, explain the limitation and offer a summary from the notes. Continue independent work. Do not install tools or repeat the original delivery to obtain a view.
 
-The [collaboration panel](project-guidance.md#project-collaboration) shows the saved preference and any readable project limit at export time. Copying a command is inert. `$loop-team` alone is read-only. For `$loop-team on 2`, `$loop-team on` or `$loop-team off`, confirm the requested settings in the receiving project, then run `python3 -B "$LOOP" board --root "$PROJECT" --if-present` unless the user opts out. This updates an existing snapshot only. If the user also requests a new board, use the normal export once instead. If a file is returned, check the recorded preference and ask the user to reload the tab. Distinguish an absent or unchanged file from an error.
+The [collaboration panel](project-guidance.md#project-collaboration) shows the saved preference and any readable project limit at export time. Copying a command is inert. A status check is read-only. For `loop-team on` and `loop-team off` on either host, or `$loop-team on 2` on Codex only, confirm the requested settings in the receiving project, then run `python3 -B "$LOOP" board --root "$PROJECT" --if-present` unless the user opts out. This updates an existing snapshot only. If the user also requests a new board, use the normal export once instead. If a file is returned, check the recorded preference and ask the user to reload the tab. Distinguish an absent or unchanged file from an error.
 
 The optional Python `start`, ordinary `check` and `tidy` commands scan project records without writing. Other filters limit results only. If reading is restricted, skip these helpers and read only the allowed files. `check --memory QUERY` searches visible text and tables beyond the summary. For a nonempty query, `matched_in` distinguishes `body` and `history` hits from matches found only in summary fields (`summary`) or historical records (`legacy`). Verify the relevant originals, especially for omitted text or a conflicting rule.
 

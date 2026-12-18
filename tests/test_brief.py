@@ -31,7 +31,8 @@ class BriefTests(unittest.TestCase):
                             recommendation="Show both.", question="Preselect a scope?")
         self.assertIn('<html lang="en">', page)
         self.assertIn('Compare all', page)
-        self.assertIn('Reply in the Codex conversation.', page)
+        self.assertIn('Reply in the original conversation.', page)
+        self.assertNotIn('for Codex', page)
         self.assertNotIn("需要你决定", page)
         self.assertNotRegex(page, r"@@[A-Z]+@@")
 

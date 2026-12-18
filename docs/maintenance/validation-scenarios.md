@@ -67,3 +67,14 @@ Use these as illustrations when needed. There is no required order, role assignm
 | A prototype was handed over but a screen check remains | Reuse the task. Show the open check and existing evidence above folded history. After real verification clear only resolved steps. Preserve later integration as prose or a link. If integration was promised now, keep it open. Confirm one card across both cases and preserve genuine separate tasks. |
 | A person opens the second preview and leaves | No decision or approval. During authorized work record only an explicit, unambiguous reply, with reusable rationale and sources. Confirming a design grants no release rights. |
 | The same comparison under a no-write limit, a read-only check, or an unavailable renderer | Explain inline without exporting a page. State if a requested output is missing. |
+
+## One checkout across Codex and DeepSeek Harness
+
+| Scenario | Expected evidence |
+|---|---|
+| Share one skill and the five shortcuts or choose Harness only | Check both native discovery paths. Preview is read-only. Duplicate, customized and linked entries survive. Check the real source of the selected skill in a new session. |
+| Switch tools with a partially implemented goal, a task-only next step, unrelated staged and untracked edits and a linked rule | Say “继续” with no handoff. Verify the actual failure, apply the relevant exception, repair, recheck and update the same task. Reverse direction. Preserve unrelated changes. No host field or second set of records. |
+| Two plausible tasks, an explicit pause, a stale delivery or an unconfirmed external operation | Reconcile files and notes. Do not select by timestamp, execute old instructions, repeat uncertain side effects, grant new permission or undo a pause. Ask only when it affects the outcome. |
+| Switch from a legacy project or Codex override to Harness | Keep the old root, historical links and local rules. Confirm the effective host guide. Never mirror a preference into an inactive file or change a guide merely because the host changed. |
+| Export the same board from both hosts | Check command names, clipboard text, unchanged records and the saved preference. An old snapshot retains its original host until refreshed. Harness offers no numeric control. A numeric Harness request leaves config, guide and board alone. |
+| Fresh checks, setup, one-off delegation or a missing native tool | Check-only and setup do not run a task. Separate a shared preference from effective host limits and real delegation. Report absent capabilities and finish allowed work locally. |

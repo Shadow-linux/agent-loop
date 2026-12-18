@@ -1,16 +1,34 @@
-# Agent Loop for Codex
+# Agent Loop for Codex and DeepSeek Harness
 
 **Current version:** 2.0.7
 
-Tell Codex what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
+Tell your agent what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
 > “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
 
-Before substantial work, Codex writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
+Before substantial work, the agent writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-Codex checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
+The agent checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
 
 [中文使用手册](skills/agent-loop/Usage.md) · [Visual briefs](skills/agent-loop/references/briefs.md) · [Memory](skills/agent-loop/references/memory.md) · [Existing projects](skills/agent-loop/references/project-guidance.md) · [Changes](CHANGELOG.md)
+
+## Continue in the same project
+
+Open **the same working directory** in either tool. Finish or pause the previous turn first. Say “继续” or name the goal if several are open. The agent reads the project's instructions, current task, relevant memory and actual changes, including uncommitted work. It verifies what is still outstanding before continuing. Keep one set of Markdown notes. There is no chat transfer, host field, background sync or new permission to publish. A different clone needs the actual files and notes.
+
+Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work from a shared `.agents/skills/agent-loop/` with a single `AGENTS.md`. A Codex `AGENTS.override.md` can make the active rules differ. Check local instructions in each tool when results diverge.
+
+### Shared setup for both tools
+
+Use the latest contents of [`v2.0.7`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7) or `main`. Earlier copies of 2.0.7 may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+
+For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
+
+```sh
+python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host both --check
+```
+
+For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project root. For Harness alone, use `--host dsh` (defaults to `$DSH_HOME/skills` or `~/.dsh/skills`). Remove `--check` only to install or refresh the five shortcuts. Reopen both tools and confirm each entry appears once. Try `$loop-check` in Codex and `/loop-check` in Harness from the same project.
 
 ## Install for Codex
 
@@ -49,21 +67,21 @@ python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
 
 Run the helper from the target project. It checks conventional skill headers in common personal locations and the project's `.agents/skills` and `.codex/skills` directories from the current folder up to the Git root. It resolves linked skill roots. Inside each root it checks direct linked entries without walking linked subtrees. It preserves custom or conflicting entries and reports the paths. Reopen Codex and type `$` to verify discovery. Re-run the helper after an upgrade or move to refresh shortcuts you opted into.
 
-| Shortcut | What Codex does |
-|---|---|
-| `$loop-start` | Start or resume delivery, tracking progress as work changes |
-| `$loop-check` | Inspect current results and gaps, without editing |
-| `$loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
-| `$loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
-| `$loop-team` | Check collaboration. Use `on 2` for up to two concurrent subagents, `on` to keep Codex limits or `off` to stop requesting delegation |
+| Codex | DeepSeek Harness | Action |
+|---|---|---|
+| `$loop-start` | `/loop-start` | Start or resume delivery, tracking progress as work changes |
+| `$loop-check` | `/loop-check` | Inspect current results and gaps, without editing |
+| `$loop-tidy` | `/loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
+| `$loop-board` | `/loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
+| `$loop-team` | `/loop-team` | Check collaboration. Use `on` to keep host limits or `off` to remove the preference. Only Codex supports `on 2` |
 
-Codex is the only supported host. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
+The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
 
 ## When to use a visual comparison
 
-Codex explains results and trade-offs in chat. Ordinary delivery needs no extra page or question. If an important choice is hard to see in a short explanation or table, Codex can offer a [private HTML comparison](skills/agent-loop/references/briefs.md) once with its recommendation. It creates the page only if you ask for it or accept that offer. To request one directly, say “Show me an offline page comparing which orders each team would export.”
+The agent explains results and trade-offs in chat. Ordinary delivery needs no extra page or question. If an important choice is hard to see in a short explanation or table, the agent can offer a [private HTML comparison](skills/agent-loop/references/briefs.md) once with its recommendation. It creates the page only if you ask for it or accept that offer. To request one directly, say “Show me an offline page comparing which orders each team would export.”
 
-Reply in the conversation to decide. If you choose an option directly, Codex skips the extra page. Viewing the comparison never authorizes a choice, implementation or publication. Independent work continues. Read-only checks stay in chat. A brief leaves the dashboard alone. See the [examples](examples/README.md).
+Reply in the conversation to decide. If you choose an option directly, the agent skips the extra page. Viewing the comparison never authorizes a choice, implementation or publication. Independent work continues. Read-only checks stay in chat. A brief leaves the dashboard alone. See the [examples](examples/README.md).
 
 ## Notes and dashboard
 
@@ -77,7 +95,7 @@ Keep revisions and checks on the same task. Leave unmet commitments in its next 
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/loop.py" board --root "/path/to/project" --view memory
 ```
 
-Ask Codex to open the dashboard or use `$loop-board` whenever you want the latest view. During ordinary delivery, cleanup or migration, Codex maintains Markdown and leaves the dashboard alone. A progress question stays read-only. If the requested deliverable includes the dashboard, Codex exports once after the final notes are ready.
+Use `$loop-board` or `/loop-board` for a fresh snapshot. When running the helper manually for Harness, append `--host dsh`. The snapshot offers commands for the tool that exported it. During ordinary delivery, cleanup or migration, the agent maintains Markdown and leaves the dashboard alone. A progress question stays read-only. If the requested deliverable includes the dashboard, the agent exports once after the final notes are ready.
 
 The page shows when it was generated. An unchanged private snapshot keeps its original time. After requesting a fresh export, reload any open tab. Reloading a saved file alone does not read the notes. Normal Git checkouts store the page in `.git/agent-loop/dashboard.html`. Other folders use `.local/dashboard.html` under the memory directory. Keep these snapshots private and out of commits. Read [how to try a sample](skills/agent-loop/Usage.md#看板).
 
@@ -85,7 +103,7 @@ The [memory views](skills/agent-loop/Usage.md#读懂项目记忆) separate the n
 
 ### Project collaboration
 
-Send `$loop-team` in the project chat to check its saved preference. The **Agent Team** panel offers two ways to enable collaboration.
+Send `$loop-team` or `/loop-team` in the project chat to check its saved preference. A shared guide carries `on` or `off` between tools. Harness offers `/loop-team on` and `/loop-team off`, keeps its own native limits and declines numeric requests without changes. In Codex, the **Agent Team** panel offers two ways to enable collaboration.
 
 - `$loop-team on 2` asks Codex to set a [project limit](https://learn.chatgpt.com/docs/agent-configuration/subagents) in `.codex/config.toml` of at most two open subagent threads per session. The lead is excluded. Keep a lower limit if present. Project settings apply in trusted projects and may require a fresh session.
 - `$loop-team on` keeps the current Codex limit, including a previously configured limit of two.
