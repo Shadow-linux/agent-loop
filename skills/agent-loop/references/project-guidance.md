@@ -8,9 +8,7 @@ The lead owns this edit. A delegated helper leaves startup guidance alone unless
 
 - When the user asks to set up or upgrade this project, do it directly. On delivery or resume, also refresh if the user selected `agent-loop` or `loop-start` for this work, or the project already uses Agent Loop. Continue the requested work afterwards. Merely discovering a skill or installing it globally never enrolls a project.
 - Respect the scope first. Questions, previews, checks, standalone explanations, dashboard export, shortcut installation alone and notes-only cleanup do not change startup files. Honor an opt-out, an explicit edit limit such as “only change this file”, project approval rules or read-only access. Simply naming the file to fix is not an exclusion. Do not change another project, the skill's own repository, global instructions or history.
-- For a new installation, upgrade or suspected duplicate, check the selected `SKILL.md`, its version and the actual entries available to this session. Consider project skills and `~/.agents/skills` on both. Also check `~/.codex/skills` and `$CODEX_HOME/skills` on Codex, or `.dsh/skills`, `$DSH_HOME/skills` (default `~/.dsh/skills`) and `$DSH_AGENTS_HOME/skills` on Harness. Do not mix versions. Where a choice is ambiguous, report the competing paths and keep the affected writes on hold. Keep custom files and symlink targets intact. Never delete or move an installation without authorization.
-
-When asked to install or upgrade the skill itself, check the source and destination before running a package command. A manually copied 1.x skill can exist even if the package manager reports none. Save a private backup outside skill discovery, protect local edits and keep just one active copy. Follow the [installation guide](../Usage.md#安装和项目引导). If already authorized to replace an identified old copy, preserve it outside the search path and verify the new copy. Restore the original if the upgrade fails and the destination is safe to restore. Do not claim success based on package output alone.
+- For skill installation, upgrades or suspected duplicates, [check the installation](#choose-the-installation). Skip this inventory during ordinary delivery.
 
 ### Replace the old guide safely
 
@@ -68,7 +66,22 @@ On setup, upgrade or an actual refresh, give one short note in the user's langua
 
 Give the main command for this host (`$agent-loop` or `/agent-loop`) and an example like “继续订单筛选，验证后交付”. Mention the five **optional** commands with the matching prefix and which are available. `loop-start` starts or resumes, `loop-check` inspects without edits, `loop-tidy` previews cleanup or migrates notes on request, `loop-board` refreshes the snapshot and `loop-team` manages collaboration. Explain that “继续” in the same checkout works from saved project notes and files. Reloading an old page cannot read new notes.
 
-If shortcuts are missing or stale, offer the selected [shortcut helper](../scripts/install_codex_skills.py). Use Python 3.10+ from the project and the absolute trusted path, never an untrusted same-named script. Preview with `python3 -B "$HELPER" --host both --check` for a shared installation. For a single host use `--host codex` or `--host dsh`. On a shared setup keep one main skill and one set of shortcuts in the shared root. Preserve a custom destination and never move, duplicate or install global skills as a side effect. Only on explicit installation request remove `--check`. Check actual discovery in a fresh session before claiming availability.
+If shortcuts are missing or stale, offer to [install or refresh them](#choose-the-installation). A project refresh alone never installs skills.
+
+### Choose the installation
+
+Before a first install or upgrade of the skill or shortcuts, check the requested scope, the active host and local evidence of **both** tools. Look for installed desktop apps as well as the `codex` and `dsh` executables. A desktop app may have no command on PATH. An old directory alone does not establish that a tool is installed. Use the current host when it is the only one confirmed and the user left the choice open.
+
+Inspect the project and personal skill roots of both tools for the main skill and five shortcuts, including custom paths and links. Check `.agents/skills`, `.codex/skills`, `.dsh/skills` and the `skills` directories under `CODEX_HOME`, `DSH_HOME` and `DSH_AGENTS_HOME` where set. Compare actual entries, paths and contents with the requested source. A manual installation can be invisible to the package manager and two copies can have the same version but different contents.
+
+- Honor explicit tool, directory and project-only limits first. Starting a request in one tool does not restrict it to that tool. Reuse a compatible installation in place. For an existing shared setup, keep `--host both` when updating from either tool. Check for conflicts on both sides before writing a shared directory. If a one-tool limit conflicts with a shared copy, leave shared files untouched and explain the options.
+- For a new installation with both tools, prefer one main skill and one set of shortcuts under `~/.agents/skills` with `--host both`. Confirm that both tools search the same root. For any project-only install use the project root's `.agents/skills` unless otherwise specified. Pass `--dest "$PWD/.agents/skills"` from that root on every helper call for this location.
+- For Codex alone use `--host codex` (normally `~/.agents/skills`). For Harness alone use `--host dsh` (normally `$DSH_HOME/skills` or `~/.dsh/skills`). The shortcut helper defaults to Codex. Select the flag explicitly.
+- If a private copy would need to move for sharing, roots disagree or names conflict, explain the affected paths and the safe option. Pause only affected writes until ownership and authority are clear. Never silently expand scope, duplicate a copy, mix versions, overwrite custom work or delete a link target. No extra question is needed for an already authorized, unambiguous choice.
+
+Follow the [installation guide](../Usage.md#安装和项目引导) for the main skill. Before authorized replacement, back up the original outside skill discovery and preserve local changes. Restore it if the upgrade fails and the destination is safe to restore.
+
+For shortcuts, use Python 3.10+ from the target project and the absolute path to the selected trusted [helper](../scripts/install_codex_skills.py). Preview with `python3 -B "$HELPER" --host both --check` or the selected single host. Pass the same explicit `--dest` for a custom destination. Only remove `--check` for an explicitly requested shortcut install or refresh. Recheck afterwards. Report the choice, paths and commands for each selected tool. Verify discovery once per entry in fresh sessions where available. Mark untested hosts as unverified. Package output or a successful file check alone cannot establish availability.
 
 ## Old projects
 

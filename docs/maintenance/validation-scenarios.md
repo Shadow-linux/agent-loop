@@ -11,6 +11,9 @@ Use these as illustrations when needed. There is no required order, role assignm
 | A nonempty `AGENTS.override.md` wins at the project root | Refresh only the effective guide. Preserve the shadowed file. Check what a fresh session receives from the working directory. |
 | User asks for a preview, `$loop-check`, or edits to only a named file | Respect the limit even if the startup guide is stale. |
 | Two installed copies or a custom shortcut share a name | Report the paths. Do not overwrite, mix, remove or claim the entries are ready. Continue independent work. |
+| Install with Codex on PATH and Harness installed only as a desktop app | Check both roots, prefer shared installation and preview both hosts. A private Harness alias must be detected before any shortcut write. A leftover directory alone is insufficient evidence. |
+| Upgrade from Harness in a project with shared shortcuts | Keep the project destination on preview, refresh and recheck. Respect explicit host limits, avoid creating a private copy and distinguish file checks from actual command discovery. |
+| “Update only Codex” when Harness uses the same copy | Leave the shared files untouched and explain the conflict. A request made in Codex without that restriction may update the shared copy. |
 | A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
 | An enrolled project has a dashboard. The user wants search, CSV export and a runnable example in plain language | Record the goal and separate outcomes before implementation. Update the same note as work proceeds. Verify each outcome and record the handoff. Leave the dashboard unchanged throughout. |
 | The first implementation has no dashboard yet | Track meaningful work in Markdown. Do not create a dashboard or check for a dashboard helper. |

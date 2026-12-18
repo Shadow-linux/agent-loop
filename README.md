@@ -18,6 +18,12 @@ Open **the same working directory** in either tool. Finish or pause the previous
 
 Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work from a shared `.agents/skills/agent-loop/` with a single `AGENTS.md`. A Codex `AGENTS.override.md` can make the active rules differ. Check local instructions in each tool when results diverge.
 
+### Install or update from either tool
+
+> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.0.7. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+
+Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
+
 ### Shared setup for both tools
 
 Use the latest contents of [`v2.0.7`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7) or `main`. Earlier copies of 2.0.7 may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
@@ -49,7 +55,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
     fi
   done
   npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 --global --skill agent-loop --agent codex --yes &&
-  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
+  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
 
@@ -62,7 +68,7 @@ Open a fresh Codex session **in the target project**. Try `$agent-loop Set up th
 The main skill handles all five actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or declares all YAML fields inside `{…}`, check its name in Codex first. The helper can miss those aliases. Ask `$agent-loop Install the five optional shortcuts` or run the helper without `--check` from the selected installation.
 
 ```sh
-python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
+python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex
 ```
 
 Run the helper from the target project. It checks conventional skill headers in common personal locations and the project's `.agents/skills` and `.codex/skills` directories from the current folder up to the Git root. It resolves linked skill roots. Inside each root it checks direct linked entries without walking linked subtrees. It preserves custom or conflicting entries and reports the paths. Reopen Codex and type `$` to verify discovery. Re-run the helper after an upgrade or move to refresh shortcuts you opted into.

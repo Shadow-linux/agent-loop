@@ -24,6 +24,14 @@
 
 ## 安装和项目引导
 
+在 Codex 或 DeepSeek Harness 里都可以直接说这句话。首次安装不用先输入技能名。
+
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 安装或更新 Agent Loop 和五个快捷入口。先按新版安装说明检查本机工具和已有副本，保留自定义内容，完成后告诉我哪些命令能用。
+
+Agent 会先读[所选版本的安装引导](references/project-guidance.md#choose-the-installation)，同时检查桌面应用和命令行工具。仅有旧目录不足以判断工具还在使用。首次安装时，只确认一个工具就按该工具配置，两个都在则优先共享。升级时沿用兼容的安装位置。你指定「仅本项目」或「只给 Harness 安装」时，以你的范围为准。需要移动私有副本或遇到同名冲突时，先保留原件，说明处理方案。
+
+平台由 Agent 选择。终端脚本不带 `--host` 时默认按 Codex 检查。只要求更新主技能时，Agent 会提示缺失或过期的快捷入口。确认要安装或刷新快捷入口后才会写入。新会话验证前只能确认文件情况。
+
 ### 两个工具一起使用
 
 请使用 [v2.0.7 分支](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7) 或默认通道 `main` 的最新内容。较早安装的 2.0.7 可能只有 Codex 入口。请确认 `SKILL.md` 提到了 DeepSeek Harness，快捷入口脚本支持 `--host`。如果 Harness 只看到五个旧命令，找不到 `/agent-loop`，请检查主技能是否仍在 Codex 私有目录。
@@ -58,6 +66,8 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
 
 ### 自己在终端安装
 
+以下示例仅用于 Codex。双平台和 Harness 单独安装见[上方说明](#两个工具一起使用)。
+
 **已有旧版先检查。** 核对 `~/.agents/skills/`、`~/.codex/skills/`、自定义的 `$CODEX_HOME/skills/` 和项目内的同名技能。检查 `agent-loop/SKILL.md` 的实际版本和链接指向。手工复制的旧版可能没有更新记录。`skills update` 提示找不到或已是最新时，也要检查加载的来源。
 
 **从固定版本升级。** 用 `tree/vX.Y.Z` 安装后，`skills update` 继续查看原分支。要换到新版本，请告诉 Codex 目标分支，让它核对并替换原副本。手动升级时用新的技能目录整体替换，逐个覆盖文件会留下旧版的开发资料。项目中的 `.agent-loop/` 笔记保持原样。
@@ -73,7 +83,7 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
     fi
   done
   npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 --global --skill agent-loop --agent codex --yes &&
-  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --check
+  python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
 
@@ -84,7 +94,7 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
 需要五个快捷入口时，可以对 Codex 说 `$agent-loop 帮我安装五个快捷入口`，也可以运行以下命令。
 
 ```sh
-python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py"
+python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex
 ```
 
 请从目标项目中运行检查和安装，使用已确认的主技能绝对路径。安装器只读检查常用的个人目录、当前目录至 Git 根之间的 `.agents/skills`、`.codex/skills` 和自定义目标目录。检查时会解析技能根目录的链接。根目录内的链接只检查直接入口，不递归进入链接子目录。遇到同名冲突或托管文件已被修改，保留原件并列出位置。安装时只写指定的快捷入口目录。
