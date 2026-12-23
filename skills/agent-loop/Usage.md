@@ -1,4 +1,4 @@
-# Agent Loop 2.0.7 使用手册
+# Agent Loop 2.0.8 使用手册
 
 这份源码支持 Codex 和 DeepSeek Harness。你提出目标、边界和希望看到的结果，当前 Agent 在本次会话里决定怎样做。它可以自己读项目、拆分工作、动手、检查、修复、复核和交付。关闭会话后没有后台进程继续工作。
 
@@ -26,7 +26,7 @@
 
 在 Codex 或 DeepSeek Harness 里都可以直接说这句话。首次安装不用先输入技能名。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 安装或更新 Agent Loop 和五个快捷入口。先按新版安装说明检查本机工具和已有副本，保留自定义内容，完成后告诉我哪些命令能用。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 安装或更新 Agent Loop 和五个快捷入口。先按新版安装说明检查本机工具和已有副本，保留自定义内容，完成后告诉我哪些命令能用。
 
 Agent 会先读[所选版本的安装引导](references/project-guidance.md#choose-the-installation)，同时检查桌面应用和命令行工具。仅有旧目录不足以判断工具还在使用。首次安装时，只确认一个工具就按该工具配置，两个都在则优先共享。升级时沿用兼容的安装位置。你指定「仅本项目」或「只给 Harness 安装」时，以你的范围为准。需要移动私有副本或遇到同名冲突时，先保留原件，说明处理方案。
 
@@ -34,11 +34,11 @@ Agent 会先读[所选版本的安装引导](references/project-guidance.md#choo
 
 ### 两个工具一起使用
 
-请使用 [v2.0.7 分支](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7) 或默认通道 `main` 的最新内容。较早安装的 2.0.7 可能只有 Codex 入口。请确认 `SKILL.md` 提到了 DeepSeek Harness，快捷入口脚本支持 `--host`。如果 Harness 只看到五个旧命令，找不到 `/agent-loop`，请检查主技能是否仍在 Codex 私有目录。
+请使用 [v2.0.8 分支](https://github.com/Shadow-linux/agent-loop/tree/v2.0.8) 或默认通道 `main` 的最新内容。早期安装可能只有 Codex 入口。请确认 `SKILL.md` 提到了 DeepSeek Harness，快捷入口脚本支持 `--host`。如果 Harness 只看到五个旧命令，找不到 `/agent-loop`，请检查主技能是否仍在 Codex 私有目录。
 
 可在目标项目里直接发送以下请求。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 更新 Agent Loop，让 Codex 和 DeepSeek Harness 共用一份主技能和五个快捷入口。先检查现有副本，备份并保留自定义内容。保留项目约定和已有笔记，不迁移历史数据。核对两边的命令，说明哪些需要重开会话才能确认。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 更新 Agent Loop，让 Codex 和 DeepSeek Harness 共用一份主技能和五个快捷入口。先检查现有副本，备份并保留自定义内容。保留项目约定和已有笔记，不迁移历史数据。核对两边的命令，说明哪些需要重开会话才能确认。
 
 1. 先查已有副本，包含项目、`~/.agents/skills`、`~/.codex/skills`、`~/.dsh/skills` 和自定义目录。旧版只在 Codex 私有目录时，先备份到技能搜索路径之外，经授权再换成共享安装。每个工具只保留一份生效的主入口和一套可选命令。
 2. 全新安装时只复制源码的 `skills/agent-loop/` 到共享根下的 `agent-loop/`。默认个人共享根为 `~/.agents/skills/`。也可只在目标 Git 项目的 `.agents/skills/` 放置。若设置了 `DSH_AGENTS_HOME`，先确认两个工具能发现同一目录。
@@ -56,7 +56,7 @@ python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --h
 
 从源码手动安装时，只复制 `skills/agent-loop/` 到选定的技能目录下。独立包解压后可直接使用其中的 `agent-loop/`。安装后应能直接打开 `agent-loop/SKILL.md`。源码中的开发文档、测试和示例无需安装，手册中的示例链接指向 GitHub。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 为 Codex 安装或升级 Agent Loop 2.0.7 和五个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 为 Codex 安装或升级 Agent Loop 2.0.8 和五个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
 
 只需要主技能时，删掉“五个快捷入口”的要求。若已经安装 2.0，直接新开会话输入下面这句。
 
@@ -82,7 +82,7 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
@@ -111,9 +111,17 @@ python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --h
 
 可以直接描述遇到的麻烦。Agent 会结合项目里的实际例子判断你要的结果，能查清的自己查。确实有不同做法会改变结果时，再用大白话讲清差异，问你需要决定的那一点。你明确说「先复述，等我确认」时，它会等你确认再做。
 
-- **改代码**。修改前先查实际行为，修完检查受影响的结果。比如验证空关键词、选中行、排序和窄屏操作。遵守项目已有测试要求。
+- **改代码**。Agent 根据实际影响选择验证范围。只改筛选按钮间距，可以直接检查窄屏操作。改了共用的数据结构，就核对接口、调用方和受影响的流程。如果影响难以界定且全量测试能覆盖这些风险，可以直接跑全量。
 - **剪视频**。保留原片，输出新文件，核对时长、画面、声音和剪点。旧笔记写着完成但文件无声，就修复并重新检查。文件已经正确就直接更新笔记。
 - **改文字**。查阅上下文，核对修改后的意思、引用和显示效果。小改动可以直接交付，无需建档。
+
+Agent 会复用仍适用于当前代码、输入和环境的验证结果。已有证据充分、项目要求也已满足就收尾。继续开发时只补查受影响的部分。换会话或换工具本身不需要重测。
+
+**只说「提交」时**，Agent 核对提交范围，沿用已有证据，不再启动任何测试，也不委派子 Agent 补测。比如上次测试依赖未暂存的修复，Agent 会说明结果不适用于暂存版本。
+
+如果本次工作包含维护笔记，Agent 只在记录过时时顺手整理相关任务、实际结果、未完成项和可复用经验。记录准确就跳过。无需调用 `loop-tidy`，也不扫描整个项目或刷新看板。指定「只提交暂存区」或「只提交代码」时不改笔记。
+
+明确说「先跑一次订单测试，通过再提交」，Agent 就按这两个要求分别处理。若项目规定或 Git 钩子会额外触发测试，Agent 会在提交前说明冲突，等待决定，不会自行绕过。
 
 Agent 在交付前对照原目标复核产物。风险高时会主动找最容易出错的例子试一遍，同一问题反复出现时先检验前几次修复的共同假设。说清实际测了什么、发现了什么、哪里还没验证。必要时可请获准的子 Agent 独立复核，普通任务无需额外审查轮次。
 

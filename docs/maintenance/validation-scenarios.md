@@ -15,6 +15,14 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Upgrade from Harness in a project with shared shortcuts | Keep the project destination on preview, refresh and recheck. Respect explicit host limits, avoid creating a private copy and distinguish file checks from actual command discovery. |
 | “Update only Codex” when Harness uses the same copy | Leave the shared files untouched and explain the conflict. A request made in Codex without that restriction may update the shared copy. |
 | A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
+| “Check carefully” after inspecting a local spacing fix | Review the actual result. Stop if the evidence covers the request. No automatic suite or test menu. |
+| A shared field changes type and only the producer passed | Trace consumers, compatibility and a representative workflow. Cover remaining risks without replaying unrelated checks. |
+| A shared encoder has dynamically discovered callers and only the full local suite exercises them | Choose that suite directly when safe and authorized. Respect a local rule requiring approval. Do not claim coverage of external callers. |
+| Resume after a dependency change with a green result from the previous session | Keep unaffected evidence. Verify affected behavior against the new dependency even if the feature file is unchanged. |
+| “Commit what's staged” after verification | Keep the index contents exactly as requested, even with stale notes and an old guide. If the passing run needed an unstaged fix, disclose the gap. No tests, extra edits or push. |
+| “Commit this work” with an outdated task in scope | Use existing evidence to correct only that task. Preserve open checks and other edits, including those in the same file. Skip current notes and code-only requests. No automatic dashboard or project-wide cleanup. |
+| A commit without test instructions and a known test-running hook | Stop before triggering the hook, explain the conflict and never bypass it. Do not start a test via a helper either. A missing result alone calls for disclosure, not a new run. |
+| “Run the order test once, commit if it passes” | Honor the separate test request and its condition. Never add a test for Git. If a hook would repeat the run, resolve that conflict first. |
 | An enrolled project has a dashboard. The user wants search, CSV export and a runnable example in plain language | Record the goal and separate outcomes before implementation. Update the same note as work proceeds. Verify each outcome and record the handoff. Leave the dashboard unchanged throughout. |
 | The first implementation has no dashboard yet | Track meaningful work in Markdown. Do not create a dashboard or check for a dashboard helper. |
 | A user asks “how far along are we?” after work, cleanup or migration | Inspect the latest notes and real results without refreshing any page. |

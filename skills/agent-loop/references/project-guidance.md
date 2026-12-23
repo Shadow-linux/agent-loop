@@ -7,7 +7,7 @@ Use the current host's tools and syntax. Codex uses `$`, DeepSeek Harness uses `
 The lead owns this edit. A delegated helper leaves startup guidance alone unless specifically assigned that edit. Use the templates from the selected skill. No project installer, shell hook, Python or second confirmation is needed for an ordinary project refresh.
 
 - When the user asks to set up or upgrade this project, do it directly. On delivery or resume, also refresh if the user selected `agent-loop` or `loop-start` for this work, or the project already uses Agent Loop. Continue the requested work afterwards. Merely discovering a skill or installing it globally never enrolls a project.
-- Respect the scope first. Questions, previews, checks, standalone explanations, dashboard export, shortcut installation alone and notes-only cleanup do not change startup files. Honor an opt-out, an explicit edit limit such as “only change this file”, project approval rules or read-only access. Simply naming the file to fix is not an exclusion. Do not change another project, the skill's own repository, global instructions or history.
+- Respect the scope first. Questions, previews, checks, commit-only requests, standalone explanations, dashboard export, shortcut installation alone and notes-only cleanup do not change startup files. Honor an opt-out, an explicit edit limit such as “only change this file”, project approval rules or read-only access. Simply naming the file to fix is not an exclusion. Do not change another project, the skill's own repository, global instructions or history.
 - For skill installation, upgrades or suspected duplicates, [check the installation](#choose-the-installation). Skip this inventory during ordinary delivery.
 
 ### Replace the old guide safely

@@ -1,10 +1,14 @@
 # Agent Loop for Codex and DeepSeek Harness
 
-**Current version:** 2.0.7
+**Current version:** 2.0.8
 
 Tell your agent what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
 
 > “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
+
+The agent [chooses checks by impact](skills/agent-loop/references/runtime.md#choose-checks-by-impact). It may inspect the narrow view, exercise callers of a shared filter or run a full suite when warranted. It reuses results that still apply.
+
+A [commit request](skills/agent-loop/references/runtime.md#requested-commits) starts no tests. The agent reports gaps and tidies stale notes only when they are already in scope. Staged-only requests leave files alone. If a required check or Git hook would start tests without separate authorization, the agent pauses before committing.
 
 Before substantial work, the agent writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
@@ -20,13 +24,13 @@ Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work fro
 
 ### Install or update from either tool
 
-> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.0.7. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.0.8. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
 
 Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
 
 ### Shared setup for both tools
 
-Use the latest contents of [`v2.0.7`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7) or `main`. Earlier copies of 2.0.7 may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+Use the latest contents of [`v2.0.8`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.8) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
 
 For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
 
@@ -38,11 +42,11 @@ For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project ro
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.7). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.8). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.7. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.8. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -54,7 +58,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.7 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```

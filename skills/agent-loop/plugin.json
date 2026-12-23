@@ -1,6 +1,6 @@
 {
   "name": "agent-loop",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "description": "Agent-owned delivery, plain Markdown project notes and a private offline dashboard for Codex and DeepSeek Harness.",
   "author": {
     "name": "Shadow-linux",

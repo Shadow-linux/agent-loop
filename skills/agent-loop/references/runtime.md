@@ -34,11 +34,29 @@ When tracking is warranted, find or create the goal **before implementation**. R
 
 Write back meaningful results, remaining work and blockers as they arise. If you find stale or duplicate advice or learn something that changes future decisions, [reconcile the affected topic](memory.md) yourself, before switching tasks, waiting or handing off. Continue independent work. No command log or dashboard refresh is needed.
 
-- For code, reproduce the problem or inspect a baseline where useful. Use representative inputs, focused tests, a build or an actual interaction as appropriate. For prose, review the result and links. For media, preserve sources, render a separate file, inspect duration and streams and review relevant frames, sound and transitions. Disclose checks you could not perform.
 - Optimize only for an actual need. For a performance claim, compare the same representative workload before and after, including correctness and trade-offs. Stop when the need is met. Speedups and line counts are not goals by default.
-- Meet project testing requirements. Where a mistake would matter, try a case likely to disprove the result, such as a previous failure or an easily missed boundary. Keep a focused regression test when it will protect real behavior. Avoid unrelated checks and tests of prompt wording.
-- Diagnose, repair within scope and repeat the failing case. If corrections recur or progress stalls, identify what earlier attempts assumed in common. Run the smallest safe check that distinguishes competing explanations before another fix. Recheck the affected cases. A blocker only stops dependent work.
 - If a real choice remains, explain the consequences in chat, recommend a path and ask the decision maker. A short table usually suffices. If the trade-off is hard to show inline, you may offer a [private HTML comparison](briefs.md) once in that message. Do not make one without an explicit request or acceptance. Skip the offer if they decide directly or decline. Continue independent work within [authority](design.md).
+
+## Choose checks by impact
+
+Choose the quickest reliable way to verify the outcome within user limits and project requirements. Before another run, consider what could still fail and which check would expose it. For consequential risks, try a counterexample. Stop when the outcome, material risks and required checks are covered. Disclose any gaps.
+
+- For a local fix, reproduce the failure where useful and check the affected behavior with a focused test or real interaction.
+- For shared changes, trace dependencies and check compatibility. For example, check an API field against its schema and consumers, then exercise a representative flow. A build alone can miss behavioral regressions.
+- Use broader regression or a full suite when required or when it meaningfully covers risks that narrower checks cannot resolve. You can choose it directly. Skip unrelated runs and tests of prompt wording.
+- For prose, review the result and links. For media, preserve sources, render a separate file, inspect duration and streams and review relevant frames, sound and transitions.
+
+Reuse evidence across edits, handoffs and sessions for the behavior and conditions it still covers. Check relevant inputs and environment, including shared dependencies. A dependency change can invalidate a result even if the feature file is unchanged. Recheck affected gaps only.
+
+On failure, diagnose, repair within scope and repeat the failing case. Keep a focused regression test when it protects real behavior. If corrections recur or progress stalls, test the shared assumption with the smallest safe experiment before patching again. A blocker only stops dependent work.
+
+## Requested commits
+
+Commit only on [human instruction](design.md#authority). Check the intended diff against existing evidence. Start no tests for the commit, even through helpers or in the background. Disclose any gaps. For example, a passing run that relied on an unstaged fix does not verify the staged version. Never mark work verified just because it was committed.
+
+If the work already includes maintaining notes, [tidy](memory.md#tidy-as-you-go) only what this change left stale. Reconcile the outcome, evidence and open work. Keep a lesson only if it changes a future decision. Skip this for current notes, staged-only or code-only requests. No separate command, general cleanup, setup or dashboard refresh. Keep unrelated edits out, even within a shared file.
+
+Treat “test first, then commit” as two instructions. Honor the requested scope, run count and conditions for the intended content. If a project rule or hook would start unapproved tests or duplicate a run, explain the conflict before triggering it. Pause only the affected action. Never bypass required checks.
 
 ## Recover and reconcile
 

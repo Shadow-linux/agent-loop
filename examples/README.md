@@ -16,6 +16,10 @@ Try `python3 -B skills/agent-loop/scripts/loop.py check --root examples/notebook
 
 Expand [the order filter](notebook/.agent-loop/goals/orders.md) in Kanban or list view. Compare the verified task with the mobile task, then follow its [sorting rule](notebook/.agent-loop/memory/order.md) to try the chapter links, table and checklist. Return to the requirement to continue reading the same tasks.
 
+Try the same filter with different changes. For a spacing fix, verify the clear button on a narrow screen and reuse the existing ordering check if the behavior is unchanged. If the shared order identifier changes type, check selection and export together with both `007` and `7`. A green layout check says nothing about those identifiers.
+
+Suppose the order check passed but the task still says “in progress”. When asked to commit this work including its notes, record the observed ordering and keep any pending device check open. Use the evidence you have. Do not rerun tests, even if evidence is missing. For “commit only what's staged”, leave the notes and any unstaged fix alone. Say if the staged version lacks that fix.
+
 The other example directories illustrate historical 1.x records. Preserve their original text when practicing migration. See [project guidance](../skills/agent-loop/references/project-guidance.md). They are not instructions for new work.
 
 To try onboarding, put a team rule in an isolated project's `AGENTS.md`. Ask `$agent-loop 接入当前项目，告诉我可用的命令。` Check that Codex keeps the rule and the original file's backup. Repeat with the updated guide. The second run should leave the file alone. Try `$loop-check` in an old project to see a read-only check.

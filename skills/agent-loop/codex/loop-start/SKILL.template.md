@@ -21,4 +21,6 @@ Save verified lessons with the situation that should prompt a future check. Reco
 
 Resolve routine questions yourself and report results in chat. If a real user choice remains hard to show in chat, you may offer a page once with the recommendation. Skip the offer when the explanation suffices. Use `../../references/briefs.md` only when the user asks for a page or accepts that offer. Never wait on the format. A request for a comparison leaves the decision open.
 
-Execute, verify, repair and review. Reconcile evidence and actual delivery with the note before replying.
+During delivery, choose checks by impact, including on resume. Reuse evidence that still applies, repair and recheck affected gaps, then review the result. Reconcile actual delivery with the note.
+
+For a requested commit, follow the commit guidance in `../../references/runtime.md`. Start no tests for the commit. Tidy only stale notes already in scope. Respect staged-only requests and resolve conflicts with test-running hooks before committing.
