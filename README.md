@@ -1,36 +1,36 @@
 # Agent Loop for Codex and DeepSeek Harness
 
-**Current version:** 2.0.8
+**Current version:** 2.0.9
 
-Tell your agent what to deliver. It checks the actual project, chooses the steps, implements the change, verifies the result and fixes what failed. It hands back the work, the evidence and any real limits. A small standalone fix needs no new task log.
+Tell your agent what to deliver. It works from the actual project, chooses the steps and fixes problems within scope. It can hand back the result directly. A small standalone fix needs no task log.
 
-> “Fix the order filter. Clearing the search should restore the original order and preserve selected rows. Verify it on a narrow screen.”
+> “Fix the order filter. Clearing the search should restore the original order and preserve selected rows.”
 
-The agent [chooses checks by impact](skills/agent-loop/references/runtime.md#choose-checks-by-impact). It may inspect the narrow view, exercise callers of a shared filter or run a full suite when warranted. It reuses results that still apply.
+The agent [decides whether to test](skills/agent-loop/references/runtime.md#optional-verification) and prefers focused checks. It may run a quick, useful full suite locally. If a full run could noticeably delay delivery, it asks first unless you already requested it.
 
-A [commit request](skills/agent-loop/references/runtime.md#requested-commits) starts no tests. The agent reports gaps and tidies stale notes only when they are already in scope. Staged-only requests leave files alone. If a required check or Git hook would start tests without separate authorization, the agent pauses before committing.
+A [commit request](skills/agent-loop/references/runtime.md#requested-commits) adds no manual tests. Routine hooks and automatic CI can run with authorized Git operations, including full checks. Explicit limits still apply. The agent reports gaps, respects staged-only requests and keeps push separate.
 
-Before substantial work, the agent writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers and verified outcomes as they occur. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
+Before substantial work, the agent writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers, deliveries and any verification evidence. A task can be delivered without a test result. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-The agent checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it tests the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
+The agent checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it reconsiders the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
 
 [中文使用手册](skills/agent-loop/Usage.md) · [Visual briefs](skills/agent-loop/references/briefs.md) · [Memory](skills/agent-loop/references/memory.md) · [Existing projects](skills/agent-loop/references/project-guidance.md) · [Changes](CHANGELOG.md)
 
 ## Continue in the same project
 
-Open **the same working directory** in either tool. Finish or pause the previous turn first. Say “继续” or name the goal if several are open. The agent reads the project's instructions, current task, relevant memory and actual changes, including uncommitted work. It verifies what is still outstanding before continuing. Keep one set of Markdown notes. There is no chat transfer, host field, background sync or new permission to publish. A different clone needs the actual files and notes.
+Open **the same working directory** in either tool. Finish or pause the previous turn first. Say “继续” or name the goal if several are open. The agent reads the project's instructions, current task, relevant memory and actual changes, including uncommitted work. It resumes outstanding work without automatically retesting it. Keep one set of Markdown notes. There is no chat transfer, host field, background sync or new permission to publish. A different clone needs the actual files and notes.
 
 Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work from a shared `.agents/skills/agent-loop/` with a single `AGENTS.md`. A Codex `AGENTS.override.md` can make the active rules differ. Check local instructions in each tool when results diverge.
 
 ### Install or update from either tool
 
-> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.0.8. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.0.9. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
 
 Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
 
 ### Shared setup for both tools
 
-Use the latest contents of [`v2.0.8`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.8) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+Use the latest contents of [`v2.0.9`](https://github.com/Shadow-linux/agent-loop/tree/v2.0.9) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
 
 For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
 
@@ -42,11 +42,11 @@ For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project ro
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.8). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.0.9). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.8. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.0.9. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -58,7 +58,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.8 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.0.9 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
@@ -95,7 +95,7 @@ Reply in the conversation to decide. If you choose an option directly, the agent
 
 ## Notes and dashboard
 
-Use the existing `.agent-loop/` or `agent-loop/` directory. Each substantial objective has a short note in `goals/`. Ordinary delivery requests in an enrolled project work without a special command. A question, plan-only request or check does not change notes. Use `memory/` for reusable knowledge with an explicit source. See [a small example](examples/notebook/.agent-loop/goals/orders.md). Match the level of verification to the outcome and project obligations. No Python is required to plan, deliver, reconcile or read notes.
+Use the existing `.agent-loop/` or `agent-loop/` directory. Each substantial objective has a short note in `goals/`. Ordinary delivery requests in an enrolled project work without a special command. A question, plan-only request or check does not change notes. Use `memory/` for reusable knowledge with an explicit source. See [a small example](examples/notebook/.agent-loop/goals/orders.md). Missing test notes alone create no new work. No Python is required to plan, deliver, reconcile or read notes.
 
 The optional shortcut installer, visual brief renderer and dashboard helper use Python 3.10+ with the standard library. The dashboard opens offline. Requirements and tasks default to Kanban with a list toggle. The memory graph follows explicit links. Progress labels only describe notes. A page cannot validate an artifact or authorize an action.
 
@@ -120,7 +120,7 @@ Choose **Loop Team** in the command list or send `$loop-team` in Codex or `/loop
 
 When enabled, the panel offers `$loop-team off`. This removes the standing request and keeps the limit. Copy a command and send it in the original project chat. Only the receiving project is affected. Copying alone does nothing. After Codex saves the settings and refreshes an existing snapshot, reload the page. With only the main skill, ask `$agent-loop enable subagent collaboration for this project and refresh the dashboard`.
 
-With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and verification. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#loop-team).
+With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and delivery. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#loop-team).
 
 Helpers return findings, evidence and gaps to the lead. During tracked delivery the lead checks the combined output and updates the matching goal or task. A reviewer can finish while the product still needs work. The next requested dashboard shows what the lead recorded. No extra task per helper, message log or background sync is needed. See the [handoff example](examples/README.md#checking-a-handoff).
 

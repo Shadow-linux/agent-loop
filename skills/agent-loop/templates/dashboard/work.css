@@ -228,6 +228,7 @@
   font-variant-numeric: tabular-nums;
 }
 .live { --tone: var(--pine); }
+.lane.delivered { --tone: var(--wantink); }
 .finished { --tone: var(--ok); }
 .laneEmpty {
   color: var(--mid);

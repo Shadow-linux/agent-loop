@@ -140,7 +140,7 @@ function nodeMarkup(p) {
   const { node: n, selected, near, label, r } = p;
   const status = n.kind === 'record' ? sources[n.id][1] : stage(n.row);
   const symbol = n.kind === 'memory' ? (n.row.note ? 'graph' : 'clock') :
-    n.kind === 'task' ? (done(n.row) ? 'done' : status === '有进展' ? 'pulse' : 'task') :
+    n.kind === 'task' ? taskMark(n.row) :
     n.kind === 'need' ? 'file' : n.id.startsWith('ADR') ? 'shield' : 'proof';
   const style = 'left:' + p.x + 'px;top:' + p.y + 'px;--diam:' + (2 * r) + 'px;--hit:' +
     Math.max(2 * r, Math.min(44, Math.round(p.pitch * .68))) + 'px;--labelW:' + p.width + 'px' +

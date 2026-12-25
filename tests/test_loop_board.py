@@ -51,6 +51,130 @@ class ProjectTest(unittest.TestCase):
         return json.loads(payload[1])
 
 
+class HandoffTests(ProjectTest):
+    def test_past_goal_does_not_close_a_new_plain_task(self):
+        for text in ("本期等财务原件。尚未开始。", "本期等财务原件。尚未开始。本次未运行测试。",
+                     "Waiting for sign-off. Tests not run."):
+            self.note("goals/month.md", f"# 月报\n已交付：一期 CSV。\n## 二期 PDF\n{text}\n")
+            self.assertEqual(self.cli("check")["tasks"][0]["state"], "待推进")
+            self.assertEqual(self.cli("start")["goals"][0]["openTasks"][0]["title"], "二期 PDF")
+
+    def test_ordered_signoffs_remain_in_source_order(self):
+        self.note("goals/sign.md", "# 签署\n已交付：初稿。\n## 核对\n已交付：初稿。\n"
+                  "1. [ ] 法务审核。\n2. [x] 文案修改。\n3. [ ] 财务会签。\n")
+        expected = "1. [ ] 法务审核。\n3. [ ] 财务会签。"
+        self.assertEqual(self.cli("start")["goals"][0]["openTasks"][0]["next"], expected)
+        self.assertEqual(self.board()[1]["tasks"][0]["document"]["next"], expected)
+
+    def test_unchecked_signoff_outlives_a_task_result(self):
+        for result in ("已交付：初稿。", "Verified: draft"):
+            for item in ("店长签字", "核对 /Users/me/private"):
+                with self.subTest(result=result, item=item):
+                    note = self.note("goals/sign.md", f"# 签署\n已交付：初稿。\n## 核对\n{result}\n- [ ] {item}\n")
+                    before = note.read_bytes()
+                    expected = "有后续事项" if "/Users/" in item else "店长签字"
+                    for data in (self.cli("check"), self.board()[1]):
+                        task, = data["tasks"]
+                        self.assertEqual((data["needs"][0]["state"], task["state"]), ("有进展", "有进展"))
+                        self.assertIn(expected, task["next"])
+                        self.assertNotIn("/Users/me/private", json.dumps(data))
+                    self.assertIn(expected, self.cli("start")["goals"][0]["openTasks"][0]["next"])
+                    self.assertEqual(note.read_bytes(), before)
+
+    def test_examples_history_and_later_ideas_are_not_current_signoffs(self):
+        self.note("goals/order.md", "# 交接\n已交付：本期。\n## 核验\n已核验：本期已签署。\n"
+                  "- [x] 已完成\n\n> - [ ] 引用\n\n~~~\n- [ ] 示例\n~~~\n"
+                  "### 后续工作\n- [ ] 下期讨论\n### History\n- [ ] 上期签字\n")
+        self.assertEqual(self.cli("start")["goals"][0]["openTasks"], [])
+        self.assertEqual(self.cli("check")["tasks"][0]["state"], "已核验")
+
+    def test_a_new_handoff_is_not_verified_by_an_older_result(self):
+        self.note("goals/orders.md", "# 报表\n## 订单\nVerified: January\nDelivered: February\n")
+        task, = self.cli("check")["tasks"]
+        self.assertEqual((task["state"], task["proof"], task["handoff"]["summary"]),
+                         ("已交付", "January", "February"))
+
+    def test_private_delivery_does_not_reuse_old_verification(self):
+        self.note("goals/orders.md", "# 报表\n## 订单\n已核验：上月数据。\n已交付：/Users/me/private\n")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("/Users/me/private", json.dumps(data))
+            task, = data["tasks"]
+            self.assertEqual((task["state"], task["proof"]), ("有进展", "上月数据。"))
+
+    def test_single_task_can_be_reconciled_without_claiming_a_check(self):
+        note = self.note("goals/orders.md", "# 筛选\n已交付：按原顺序导出。\n"
+                         "## 还原顺序\n按输入顺序复制列表。本次未运行测试。\n")
+        old = self.cli("check")
+        self.assertEqual(old["needs"][0]["handoff"]["summary"], "按原顺序导出。")
+        self.assertNotIn("handoff", old["tasks"][0])
+        # Only the agent can reconcile the old note with the actual deliverable.
+        note.write_bytes(note.read_bytes() + "已交付：按原顺序导出。\n".encode())
+        before = note.read_bytes()
+        for data in (self.cli("check"), self.board()[1]):
+            goal, = data["needs"]
+            task, = data["tasks"]
+            self.assertEqual((goal["state"], task["state"]), ("已交付", "已交付"))
+            self.assertEqual(task["id"], old["tasks"][0]["id"])
+            self.assertEqual(task["handoff"], {"summary": "按原顺序导出。"})
+            self.assertEqual((task["proof"], task["verification"]), ("", ""))
+            self.assertIn("本次未运行测试", task["goal"])
+        for host in ("codex", "dsh"):
+            self.assertEqual(self.cli("start", "--host", host)["goals"][0]["openTasks"], [])
+        self.assertEqual(note.read_bytes(), before)
+
+    def test_task_delivery_and_verification_are_independent(self):
+        note = self.note("goals/export.md", "# Daily\nDelivered: report\n"
+                         "## Title\nDelivered: corrected heading\n"
+                         "## CSV\n已交付：报表\n已核验：列顺序正确。\n"
+                         "## Notes\n进展：编写中。\n已交付：补充说明。\n")
+        goal, = self.cli("start")["goals"]
+        self.assertEqual((goal["state"], goal["openTasks"]), ("已交付", []))
+        for data in (self.cli("check"), self.board()[1]):
+            title, csv, notes = data["tasks"]
+            self.assertEqual([t["state"] for t in data["tasks"]], ["已交付", "已核验", "已交付"])
+            self.assertEqual(title["handoff"]["summary"], "corrected heading")
+            self.assertEqual(title["proof"], "")
+            self.assertEqual(csv["proof"], "列顺序正确。")
+            self.assertEqual(notes["handoff"]["summary"], "补充说明。")
+        note.write_text(note.read_text() + "## 签字\n等待财务原件。\n")
+        goal, = self.cli("start")["goals"]
+        self.assertEqual(goal["state"], "有进展")
+        self.assertEqual([t["title"] for t in goal["openTasks"]], ["签字"])
+
+    def test_delivery_does_not_mask_follow_up_or_resumed_work(self):
+        for section in ("下一步：确认原件。", "进展：补充新一批数据。", "Progress: /Users/me/private",
+                        "- [ ] 对照原始单据", "初稿。\n- [ ] 对照 /Users/me/private 中的原件",
+                        "初稿。\n下一步：", "Draft\nNext:\n",
+                        "已交付：草稿。\nNext: sign off", "Delivered: Draft\n进展：重排。",
+                        "已核验：上期通过。\n已交付：上期报表。\n进展：补录本期。"):
+            with self.subTest(section=section):
+                self.note("goals/report.md", "# 报表\n已交付：上期结果。\n## 汇总\n" + section)
+                goal, = self.cli("start")["goals"]
+                self.assertEqual(goal["state"], "有进展")
+                self.assertEqual([t["title"] for t in goal["openTasks"]], ["汇总"])
+        for prefix in ("# 报表\n已交付：上期。\n下一步：补录。\n", "# 报表\n已交付：上期。\n进展：本期。\n"):
+            self.note("goals/report.md", prefix + "## 汇总\n重新收集资料。")
+            self.assertTrue(self.cli("start")["goals"][0]["openTasks"])
+
+    def test_stale_checks_cannot_verify_a_later_unchecked_delivery(self):
+        self.note("goals/report.md", "# 汇总\n已交付：本月明细。\n## 订单\n已核验：上月正确。\n"
+                  "进展：修订本月记录。\n已交付：本月订单。\n### 变更记录\n- [ ] 核对上月明细。\n")
+        result = self.cli("check")
+        task, = result["tasks"]
+        self.assertEqual(task["state"], "已交付")
+        self.assertEqual(task["handoff"]["summary"], "本月订单。")
+        self.assertEqual(task["proof"], "上月正确。")
+        self.assertFalse(self.cli("start")["goals"][0]["openTasks"])
+
+    def test_history_examples_and_private_data_do_not_assert_delivery(self):
+        self.note("goals/title.md", "# 标题\n## 文案\n> 已交付：引文\n\n~~~\nDelivered: example\n~~~\n"
+                  "已交付：/Users/me/private\n### History\n已交付：旧版本\n")
+        data = self.board()[1]
+        self.assertEqual(data["tasks"][0]["state"], "待推进")
+        self.assertNotIn("/Users/me/private", json.dumps(data))
+        self.assertEqual(self.cli("start")["goals"][0]["openTasks"][0]["title"], "文案")
+
+
 class ContinuationTests(ProjectTest):
     def test_start_exposes_open_task_details_under_the_right_goal_without_choosing(self):
         one = self.note("goals/orders.md", """# 订单

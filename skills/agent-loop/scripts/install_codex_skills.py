@@ -16,7 +16,7 @@ from checker_support import (
 
 ROOT = Path(__file__).resolve().parents[1]
 SHORTCUTS = {
-    "loop-start": "开始或继续任务，记录进展，核验并交付",
+    "loop-start": "开始或继续任务，记录进展和交付结果",
     "loop-check": "只读核对进度和缺口",
     "loop-tidy": "预览整理建议。明确要求后再修正笔记或迁移旧数据",
     "loop-board": "打开任务看板和记忆关系图",

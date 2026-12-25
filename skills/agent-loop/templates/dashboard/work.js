@@ -4,7 +4,8 @@ function lanes(page) {
   return [
     ['待推进', 'clock', 'idle'],
     ['有进展', 'run', 'live'],
-    [page === 'needs' ? '已交付' : '已核验', 'done', 'finished'],
+    ['已交付', 'box', 'delivered'],
+    ...(page === 'tasks' ? [['已核验', 'done', 'finished']] : []),
   ];
 }
 function laneOf(x, page) {
@@ -54,7 +55,7 @@ function workView() {
       action('layout:' + key, icon(mark) + title, 'pair', 'aria-pressed="' + (key === layout) + '"')
     ).join('') + '</div>';
   const head = heading(task ? '项目任务' : '项目需求',
-    task ? '展开记录查看进展、核验依据和下一步。' : '展开任务对照进展和核验依据，可同时查看多条记录。', toggle);
+    task ? '展开记录查看交付内容、核验依据和下一步。' : '展开任务对照进展和核验依据，可同时查看多条记录。', toggle);
   const statuses = unique(data[page].map((item) => laneOf(item, page)));
   const options = features.filter((f) => task || f.req).map((f) => [f.id, featureLabel(f)]);
   const filters = workSelect('stageFilter', 'task', '按进度筛选',
@@ -87,12 +88,13 @@ function workCard(x, isTask, lane) {
   const fs = rowFeatures(x);
   const flag = x.state !== lane ? badge(x.state) : '';
   const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + (x.document?.next || x.next) :
+    isTask && handedOff(x) ? (x.document?.delivery || x.handoff?.summary) :
     (x.document?.proof || x.proof || x.handoff?.summary || x.goal || x.verification);
   const owner = isTask && x.note && x.req ? nameOf(x.req) : '';
-  const [completed, total] = !isTask ? reqStats(x.id) : [0, 0];
+  const { count, total, delivered, label } = isTask ? {} : reqStats(x.id);
   const bits = isTask ? taskBits(x) : [
     fs.length && fs.length + ' 个功能',
-    total && `${completed} / ${total} 项${x.archived ? '完成' : '已核验'}`,
+    total && (delivered ? label : `${count} / ${total} 项${x.archived ? '完成' : '已核验'}`),
   ].filter(Boolean);
   return `<article class="workCard" data-open="item:${x.id}">
     <div class="cardTop">${meta(x.ref)}${flag || (x.date ? '<span>' + x.date + '</span>' : '')}</div>
@@ -102,7 +104,7 @@ function workCard(x, isTask, lane) {
     ${fs.length === 1 ? featureLink(fs[0]) : x.feature ? '<small>' + x.feature + '</small>' : ''}
     ${fs.length > 1 ? action('item:' + x.id, icon('box') + '查看 ' + fs.length + ' 个功能' + icon('right'), 'featureLink') : ''}
     ${bits.length ? '<div class="cardFoot">' + bits.map((bit) => '<span>' + bit + '</span>').join('') + '</div>' : ''}
-    ${total ? `<progress aria-label="${x.title} ${x.archived ? '已完成任务' : '已核验任务'}" value="${completed}" max="${total}"></progress>` : ''}
+    ${total ? `<progress aria-label="${x.title} ${label}" value="${count}" max="${total}"></progress>` : ''}
     ${flag && x.date ? '<small>' + x.date + '</small>' : ''}
     ${revealButton(x)}
     ${subtitle && subtitle !== x.title ? '<p>' + mdInline(subtitle) + '</p>' : ''}
@@ -118,7 +120,8 @@ function workBoard(rows, page) {
   }
   const narrowed = state.query.trim() || state.filter !== '全部' || state.feature;
   const cards = (items, key) => items.map((x) => workCard(x, page === 'tasks', key)).join('');
-  const main = lanes(page).filter(([name]) => !narrowed || groups.has(name));
+  const main = lanes(page).filter(([name]) =>
+    groups.has(name) || (!narrowed && !(page === 'tasks' && name === '已交付')));
   const mainCount = main.reduce((n, [name]) => n + (groups.get(name)?.length || 0), 0);
   const navigator = main.length < 2 ? '' :
     '<div class="jumpLanes" role="group" aria-label="跳到看板列">' + main.map(([name], index) => {

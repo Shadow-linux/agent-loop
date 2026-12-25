@@ -234,6 +234,10 @@ tr:has(.readRow[aria-expanded=true]) > td:last-child > .ico {
   background: color-mix(in srgb, var(--success) 63%, var(--paper));
   color: var(--ok);
 }
+.readFact.handoff {
+  background: color-mix(in srgb, var(--wantfill) 63%, var(--paper));
+  color: var(--wantink);
+}
 .readFact.partial {
   background: var(--base);
   color: var(--mid);

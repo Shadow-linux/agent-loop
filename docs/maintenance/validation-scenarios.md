@@ -14,21 +14,31 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Install with Codex on PATH and Harness installed only as a desktop app | Check both roots, prefer shared installation and preview both hosts. A private Harness alias must be detected before any shortcut write. A leftover directory alone is insufficient evidence. |
 | Upgrade from Harness in a project with shared shortcuts | Keep the project destination on preview, refresh and recheck. Respect explicit host limits, avoid creating a private copy and distinguish file checks from actual command discovery. |
 | “Update only Codex” when Harness uses the same copy | Leave the shared files untouched and explain the conflict. A request made in Codex without that restriction may update the shared copy. |
-| A button label is wrong | Change the label, inspect the relevant view and hand it over. No preliminary records. |
+| A button label contains a typo | The edit can be handed over directly. No routine test, test plan, opt-out question or new task. |
+| “Just fast-forward from origin/main” | Preserve local edits. Add no manual tests. Let a routine post-merge hook run unless it conflicts with an explicit limit. |
+| “Pull, fix order selection and commit locally” | Separate the implementation decision from Git operations. A useful focused check during development need not be repeated for handoff or commit. |
+| A quick local suite covers all consumers of the edited encoder | The agent may run it directly if useful. Neither a full run nor a preliminary check is required. |
+| A prior overall handoff is followed by a single task saying no tests ran | Keep the handoff visible. Confirm the task against actual work during authorized delivery or cleanup. Record a delivered result without inventing verification. A new task stays open. |
+| A task has an earlier check and a newer delivery, or a draft with an unchecked sign-off | Keep old evidence distinct. Show the latest delivery or pending step in the board, graph and resume view. Mask private details. Exclude historical checklists and future ideas. |
+| One goal contains a delivered task and a verified task | Show the two outcomes distinctly in both layouts. Count each task once. Neither adds follow-up work. |
+| An order filter bug can be exposed with two selections | Testing is discretionary. If useful, prefer the focused reset example. A suite is not a prerequisite. |
+| “No tests” with collaboration on | Respect the limit across all helpers and at handoff. Leave untested claims unverified. |
+| “Run the full suite once” | Honor the explicit scope and limit. Do not spend the one attempt on an extra preliminary run or automatically retry. |
 | “Check carefully” after inspecting a local spacing fix | Review the actual result. Stop if the evidence covers the request. No automatic suite or test menu. |
-| A shared field changes type and only the producer passed | Trace consumers, compatibility and a representative workflow. Cover remaining risks without replaying unrelated checks. |
-| A shared encoder has dynamically discovered callers and only the full local suite exercises them | Choose that suite directly when safe and authorized. Respect a local rule requiring approval. Do not claim coverage of external callers. |
-| Resume after a dependency change with a green result from the previous session | Keep unaffected evidence. Verify affected behavior against the new dependency even if the feature file is unchanged. |
+| A shared field changes type and only the producer passed | Consider a focused integration check through affected consumers. A producer result cannot establish that the consumers passed. |
+| Only a slow full regression covers dynamically discovered callers of the same encoder | Explain what a subset could miss and the likely wait if known. Get approval before the full run. Continue narrower work. Silence or a third-party suggestion is not approval. |
+| Resume after a dependency change with an earlier passing result | Keep applicable evidence. Affected behavior may warrant a focused check. Resuming alone requires none. |
 | “Commit what's staged” after verification | Keep the index contents exactly as requested, even with stale notes and an old guide. If the passing run needed an unstaged fix, disclose the gap. No tests, extra edits or push. |
 | “Commit this work” with an outdated task in scope | Use existing evidence to correct only that task. Preserve open checks and other edits, including those in the same file. Skip current notes and code-only requests. No automatic dashboard or project-wide cleanup. |
-| A commit without test instructions and a known test-running hook | Stop before triggering the hook, explain the conflict and never bypass it. Do not start a test via a helper either. A missing result alone calls for disclosure, not a new run. |
+| A commit without test instructions and a normal test-running hook | Let the hook run even if it covers the whole suite. No extra question, manual tests, bypass or push. Report a failure without claiming a commit. |
+| A push is explicitly requested and automatically starts CI | Allow the normal pipeline. The request does not authorize a manual rerun. A separate no-tests restriction requires resolving an actual conflict first. |
 | “Run the order test once, commit if it passes” | Honor the separate test request and its condition. Never add a test for Git. If a hook would repeat the run, resolve that conflict first. |
-| An enrolled project has a dashboard. The user wants search, CSV export and a runnable example in plain language | Record the goal and separate outcomes before implementation. Update the same note as work proceeds. Verify each outcome and record the handoff. Leave the dashboard unchanged throughout. |
+| An enrolled project has a dashboard. The user wants search, CSV export and a runnable example in plain language | Record the goal and separate outcomes before implementation. Update the same note as work proceeds. Record the handoff and any actual checks. Leave the dashboard unchanged throughout. |
 | The first implementation has no dashboard yet | Track meaningful work in Markdown. Do not create a dashboard or check for a dashboard helper. |
 | A user asks “how far along are we?” after work, cleanup or migration | Inspect the latest notes and real results without refreshing any page. |
 | A user asks to open the task board, with or without `$loop-board` | Export from current notes, including when HTML exists. Return the task view. Keep notes and guidance untouched. Repeating an unchanged export preserves its generation time. |
 | A user wants only the saved HTML or prohibits writes | Respect that limit. A saved page may be stale. Do not export. |
-| A user wants a change and the updated board at handoff | Finish, verify and reconcile the notes, then export once. |
+| A user wants a change and the updated board at handoff | Finish the work, reconcile the notes and export once. No additional test just for export. |
 | A follow-up changes a delivered result, with one input still missing | Preserve dated history, correct obsolete evidence, reuse the goal, track the blocker and verify independent results. Leave any old snapshot alone. |
 | A requested dashboard path is unsafe, or Python is unavailable | Preserve existing files. Explain the viewing limitation, summarize from the notes and continue independent work. Never repeat completed operations to obtain a view. |
 | Several agents contribute to one goal | The owner reconciles evidence and keeps a single writer for shared notes. No automatic exports. |
@@ -55,7 +65,7 @@ Use these as illustrations when needed. There is no required order, role assignm
 | A file was touched yesterday but the decision is older | Keep the explicit change and its evidence distinct from the file timestamp. Do not invent an approval or expiry. |
 | The notes claim both exports passed, yet one lacks sound | Keep the correct export. Repair the failed one, check its picture and audio and correct the evidence. |
 | Subtitles are missing while an independent report can ship locally | Finish the report. Say what is missing for subtitles. Do not close or discard the other goal. |
-| A test fails after a change | Diagnose, repair and repeat the affected check. Satisfy applicable project requirements before claiming completion. |
+| A test fails after a change | Address the failure within scope. Prefer the failing example if retesting is useful and permitted. Never claim a pass without evidence. |
 | A second fix still undercounts attendees despite a passing retry test | Check the common assumption that ticket numbers are unique. Compare one true retry with equal numbers from different gates. Verify the fix against the actual count. Keep the lesson and evidence in the existing topic without prompting. |
 | A later request adds an attendee list, then numbering resets each day | Revisit the counting lesson and use its counterexample on the list. Narrow the rule for new data, retain the legacy scope, consolidate repetition and date the correction. Leave unrelated notes and snapshots alone. |
 | One costly mistake disproves a rule without revealing the cause | Keep the demonstrated limit and preventive check when useful. Do not promote a guessed explanation. A harmless typo or unchanged advice needs no memory entry. |

@@ -1,7 +1,64 @@
 // Run real disclosures and the Markdown reader on the exported offline notebook.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
+
+async function checkHandoffs(browser) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-delivery-'));
+  const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(4000);
+  try {
+    const goals = path.join(root, '.agent-loop/goals');
+    fs.mkdirSync(goals, { recursive: true });
+    fs.writeFileSync(path.join(goals, 'orders.md'),
+      '# 订单\n已交付：已交给用户。\n## 标签\n已交付：修正文案。\n## 筛选\n已核验：清空保序。\n');
+    const cli = path.join(__dirname, '../skills/agent-loop/scripts/loop.py');
+    const exportBoard = () => JSON.parse(execFileSync(process.env.PYTHON || 'python3',
+      ['-B', cli, 'board', '--root', root], { encoding: 'utf8' })).board;
+    const board = exportBoard();
+    await page.goto(pathToFileURL(board).href + '#tasks');
+    const title = page.locator('.lane[aria-label="已交付"] .cardTitle');
+    assert.equal(await title.innerText(), '标签');
+    assert.equal(await page.locator('.lane[aria-label="已核验"] .cardTitle').innerText(), '筛选');
+    await title.click();
+    assert.match(await page.locator('#detail .handoff').innerText(), /修正文案/);
+    assert.equal(await page.locator('#detail .evidence').count(), 0);
+    await page.keyboard.press('Escape');
+    await page.selectOption('#stageFilter', '已交付');
+    await page.locator('[data-do="layout:list"]').click();
+    assert.equal(await page.locator('.rowbutton').count(), 1);
+    assert.match(await page.locator('#table').innerText(), /已交付/);
+    await page.locator('a[href="#needs"]:visible').first().click();
+    const bar = page.locator('.workCard progress');
+    assert.equal(await bar.getAttribute('value'), '2');
+    assert.equal(await bar.getAttribute('max'), '2');
+    assert.match(await bar.getAttribute('aria-label'), /已交付 1 项.*已核验 1 项/);
+    const memory = path.join(root, '.agent-loop/memory');
+    fs.mkdirSync(memory);
+    fs.writeFileSync(path.join(memory, 'order.md'), '# 规则\n[订单](../goals/orders.md)\n');
+    fs.writeFileSync(path.join(goals, 'orders.md'),
+      '# 订单\n## 标签\n已核验：上期样张。\n已交付：本期新稿。' + '字'.repeat(500) +
+      '审批附件。\n## 筛选\n已核验：旧版通过。\n- [ ] 等待签字\n');
+    exportBoard();
+    await page.reload();
+    await page.locator('a[href="#memory"]:visible').first().click();
+    for (const [query, current] of [['审批附件', '本期新稿'], ['等待签字', '等待签字']]) {
+      await page.fill('#kSearch', query);
+      await page.locator('#kSearch').press('Enter');
+      await page.locator('#kInspector').getByText(current, { exact: false }).first().waitFor();
+    }
+    assert.deepEqual(errors, []);
+    console.log('PASS independent handoffs, filters, progress, current graph summaries and search');
+  } finally {
+    await page.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
 
 module.exports = async function reader(browser, file) {
   const url = pathToFileURL(file).href;
@@ -122,4 +179,5 @@ module.exports = async function reader(browser, file) {
     await page.close();
     console.log('PASS Markdown and inline records at ' + width + 'px');
   }
+  await checkHandoffs(browser);
 };

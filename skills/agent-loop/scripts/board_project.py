@@ -182,10 +182,12 @@ def _with_previous(value, previous):
 
 
 def _work_lines(text, history):
-    """Read an explicit Next list as a group. Keep checklist order in the newest-first view."""
+    """Keep checklists in source order within the newest-first view."""
     steps = None
+    unchecked = []
     in_item = False
     in_history = False
+    later = False
     saw_item = False
     for raw, embedded in note_lines(text):
         if (boundary := _history_boundary(raw, 3)) is not None:
@@ -193,11 +195,19 @@ def _work_lines(text, history):
                 yield from reversed(steps)
                 steps = None
             in_history = boundary
+            later = _heading_text(HEADING.match(raw)[2]).casefold() in {"后续工作", "future work"}
         if in_history:
             # Historical checklists must remain verbatim, without current hint expansion.
             history.append("" if boundary else raw)
             continue
         content = note_content(raw)
+        # Route unchecked items through the same privacy filter as explicit next steps.
+        if not embedded and not later and steps is None and re.match(r"\[\s\]\s+\S", content):
+            unchecked.append(("下一步：" + raw.strip(), False))
+            continue
+        if unchecked and content and not re.match(r"\[[xX]\]\s", content):
+            yield from reversed(unchecked)
+            unchecked.clear()
         if steps is not None:
             if not raw.strip():
                 in_item = False
@@ -225,12 +235,14 @@ def _work_lines(text, history):
             yield raw, embedded
     if steps:
         yield from reversed(steps)
+    yield from reversed(unchecked)
 
 
-def _fields(text, label, document=None):
+def _fields(text, document=None, *, task=False):
     """Display conventions only. Arbitrary prose remains valid."""
-    body, hint, follow, progress = [], "", "", False
-    prose, history = [], []
+    body, prose, history = [], [], []
+    hints = {"next": "", "proof": "", "delivery": ""}
+    state = "待推进"
     for raw, embedded in _work_lines(text, history):
         if embedded:
             prose.append(raw)
@@ -238,9 +250,12 @@ def _fields(text, label, document=None):
         content = note_content(raw)
         # A real progress marker still reopens work if its detail is private.
         if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
-            progress = True
+            state = "有进展"
         line = note_line(raw)
         if not line:
+            # A redacted handoff cannot carry an earlier verification forward.
+            if state in ("已核验", "已交付") and re.match(r"(?:已交付|Delivered)\s*[:：]\s*\S", content, re.I):
+                state = "有进展"
             prose.append(raw)
             continue
         # A code example or link caption can quote a hint without asserting it.
@@ -248,46 +263,55 @@ def _fields(text, label, document=None):
         content = re.sub(r"^`((?:下一步|Next)(?:\s*[:：])?)`", r"\1", content, flags=re.I)
         if re.match(r"(?:下一步|Next)\s*[:：]", content, re.I) and (
                 m := re.fullmatch(r"(?:下一步|Next)\s*[:：]\s*(.+)", line, re.I)):
-            follow = _with_previous(m[1], follow)
-            if document is not None:
-                document["next"] = _with_previous(reading_hint(content, m[1]), document.get("next"))
-        elif re.match(rf"(?:{label})\s*[:：]", content, re.I) and (
-                m := re.fullmatch(rf"(?:{label})\s*[:：]\s*(.+)", line, re.I)):
-            hint = _with_previous(m[1], hint)
-            progress = False  # Only a later progress note signals resumed work.
-            if document is not None:
-                document["proof"] = _with_previous(reading_hint(raw, m[1]), document.get("proof"))
+            field = "next"
+        elif re.match(r"(?:已交付|Delivered)\s*[:：]", content, re.I) and (
+                m := re.fullmatch(r"(?:已交付|Delivered)\s*[:：]\s*(.+)", line, re.I)):
+            # Keep earlier evidence, but it cannot verify a subsequent delivery.
+            field, state = "delivery", "已交付"
+        elif task and re.match(r"(?:已核验|Verified)\s*[:：]", content, re.I) and (
+                m := re.fullmatch(r"(?:已核验|Verified)\s*[:：]\s*(.+)", line, re.I)):
+            field, state = "proof", "已核验"
         else:
             body.append(line)
             prose.append(raw)
+            continue
+        hints[field] = _with_previous(m[1], hints[field])
+        if document is not None:
+            # Goal documents have always put the handoff in the proof slot.
+            key = "proof" if field == "delivery" and not task else field
+            rendered = reading_hint(content if field == "next" else raw, m[1])
+            document[key] = _with_previous(rendered, document.get(key))
     reading_body(prose, document)
     if history and document is not None:
         reading_body(history, document, field="history")
-    return " ".join(body)[:1400], hint, follow, progress
+    if hints["next"] and state != "待推进":
+        state = "有进展"
+    return " ".join(body)[:1400], hints, state
 
 
 def _goal(model, base, text):
     parts = _TASK.split(text)
     key, ref, rid = base["path"], base["ref"], base["id"]
-    body, summary, follow, started = _fields(parts[0], "已交付|Delivered", base.get("document"))
+    body, hints, state = _fields(parts[0], base.get("document"))
     row = dict(**base, title=base["name"], work=ref, goal=body, source=key,
-               handoff=dict(summary=summary), features=[], next=follow,
-               state="已交付" if summary and not (follow or started) else "有进展" if started or summary else "待推进")
+               handoff=dict(summary=hints["delivery"]), features=[], next=hints["next"], state=state)
     model["needs"].append(row)
     yield row, parts[0]
     for number, (heading, section) in enumerate(zip(parts[1::2], parts[2::2]), 1):
         document = {} if "document" in base else None
-        progress, proof, follow, started = _fields(section, "已核验|Verified", document)
-        label = "已核验" if proof and not (follow or started) else "有进展" if started or proof else "待推进"
-        if (started or proof) and row["state"] == "待推进":
+        progress, fields, label = _fields(section, document, task=True)
+        proof = fields["proof"]
+        # A goal's earlier delivery cannot establish the outcome of a later task.
+        if label != "待推进" and row["state"] == "待推进":
             row["state"] = "有进展"
-        elif row["state"] == "已交付" and label != "已核验":
-            # A new task can be plain prose. Keep the old handoff without hiding it.
+        elif row["state"] == "已交付" and label not in ("已交付", "已核验"):
             row["state"] = "有进展"
         task = dict(id=record_id("T", key, str(number)), ref=f"{ref} · {number}",
                     work=ref, note=True, path=key, date=base["date"], req=rid,
-                    title=note_line(_heading_text(heading)) or f"任务 {number}", goal=progress, next=follow,
+                    title=note_line(_heading_text(heading)) or f"任务 {number}", goal=progress, next=fields["next"],
                     state=label, proof=proof, verification=proof, feature="", featureId="")
+        if fields["delivery"]:
+            task["handoff"] = dict(summary=fields["delivery"])
         if document is not None:
             task["document"] = document
         model["tasks"].append(task)
@@ -402,7 +426,8 @@ def build_project(root: Path, *, documents=False, memory_query=None):
                 model["memory"].append(note)
                 rows.append((note, text))
     for row, _ in rows:
-        line = row.get("next") or row.get("proof") or row.get("handoff", {}).get("summary")
+        delivery = row.get("handoff", {}).get("summary")
+        line = row.get("next") or (delivery if row["state"] == "已交付" else row.get("proof") or delivery)
         if line:
             model["events"].append(dict(id=row["id"], date=row["date"], label=row["title"],
                                         line=line, evidence=""))

@@ -19,7 +19,7 @@ Respect the tightest applicable concurrency limit for one-off and project-wide c
 
 - **Lead.** Keep the overall goal, dependencies and acceptance criteria. Name the outcome and the artifact or question. For tracked work, include the goal file and relevant task when they help identify it. Pass only the context needed, limits and expected evidence. Prefer read-only investigation. Agree interfaces and exclusive files for parallel edits. Continue independent work.
 - **Helper.** Work only on your part. Tell the lead what you found or changed, where to check it, what you tested and what remains uncertain. Tie it to the outcome in your own words. Leave setup and shared notes to the lead unless explicitly assigned a specific edit.
-- **Integration.** Match each return against the current request, files and task. Headings may move and dashboard numbers can change. Resolve late, duplicate or conflicting reports against originals. Keep uncertain claims out of verified results. Check how the parts work together on a representative input, repair and recheck within scope. A successful review can uncover a failing product.
+- **Integration.** Match each return to the request, files and task. Resolve conflicting or stale reports against originals. Keep uncertain claims out of verified results. Integrate useful work without automatically repeating a helper's checks.
 - **Continuity.** During tracked delivery, [update the affected task](work.md#keep-one-goal-current) when a finding changes progress, evidence or what remains. Leave enough to resume before switching or handing off. For read-only work, report in chat only.
 
 If useful delegation is unavailable, denied or interrupted, briefly tell the user what could not run and what you will handle. Inspect partial work before taking over. Avoid duplicate writes or repeated side effects. Finish what you can locally. If independent sign-off is required, leave that specific gap visible. Only report actual contributions.
@@ -37,42 +37,41 @@ Write back meaningful results, remaining work and blockers as they arise. If you
 - Optimize only for an actual need. For a performance claim, compare the same representative workload before and after, including correctness and trade-offs. Stop when the need is met. Speedups and line counts are not goals by default.
 - If a real choice remains, explain the consequences in chat, recommend a path and ask the decision maker. A short table usually suffices. If the trade-off is hard to show inline, you may offer a [private HTML comparison](briefs.md) once in that message. Do not make one without an explicit request or acceptance. Skip the offer if they decide directly or decline. Continue independent work within [authority](design.md).
 
-## Choose checks by impact
+## Optional verification
 
-Choose the quickest reliable way to verify the outcome within user limits and project requirements. Before another run, consider what could still fail and which check would expose it. For consequential risks, try a counterexample. Stop when the outcome, material risks and required checks are covered. Disclose any gaps.
+Agent Loop requires no tests or reviews of its own. Honor explicit user instructions, including scope, exclusions, run limits and conditions across helpers. Preserve project gates. If a prerequisite is missing, flag it before the affected action.
 
-- For a local fix, reproduce the failure where useful and check the affected behavior with a focused test or real interaction.
-- For shared changes, trace dependencies and check compatibility. For example, check an API field against its schema and consumers, then exercise a representative flow. A build alone can miss behavioral regressions.
-- Use broader regression or a full suite when required or when it meaningfully covers risks that narrower checks cannot resolve. You can choose it directly. Skip unrelated runs and tests of prompt wording.
-- For prose, review the result and links. For media, preserve sources, render a separate file, inspect duration and streams and review relevant frames, sound and transitions.
+Consider what could still go wrong. If the result or existing evidence suffices, deliver directly. Otherwise prefer a focused check and widen as useful. For example, follow order IDs `007` and `7` through selection and export.
 
-Reuse evidence across edits, handoffs and sessions for the behavior and conditions it still covers. Check relevant inputs and environment, including shared dependencies. A dependency change can invalidate a result even if the feature file is unchanged. Recheck affected gaps only.
+If the full suite is quick and useful, you may run it locally. If it could noticeably delay delivery, explain what narrower checks might miss and the likely wait if known. Get approval unless already requested. Without it, stay focused or deliver with any material gaps clear.
 
-On failure, diagnose, repair within scope and repeat the failing case. Keep a focused regression test when it protects real behavior. If corrections recur or progress stalls, test the shared assumption with the smallest safe experiment before patching again. A blocker only stops dependent work.
+Resolve failures within scope. If a defect recurs, revisit the underlying assumption. Report unresolved failures.
 
 ## Requested commits
 
-Commit only on [human instruction](design.md#authority). Check the intended diff against existing evidence. Start no tests for the commit, even through helpers or in the background. Disclose any gaps. For example, a passing run that relied on an unstaged fix does not verify the staged version. Never mark work verified just because it was committed.
+Commit only on [human instruction](design.md#authority). Check the intended diff against existing evidence. Start no manual tests for the commit, even through helpers or in the background. Disclose any gaps. For example, a passing run that relied on an unstaged fix does not verify the staged version. Never mark work verified just because it was committed.
 
 If the work already includes maintaining notes, [tidy](memory.md#tidy-as-you-go) only what this change left stale. Reconcile the outcome, evidence and open work. Keep a lesson only if it changes a future decision. Skip this for current notes, staged-only or code-only requests. No separate command, general cleanup, setup or dashboard refresh. Keep unrelated edits out, even within a shared file.
 
-Treat “test first, then commit” as two instructions. Honor the requested scope, run count and conditions for the intended content. If a project rule or hook would start unapproved tests or duplicate a run, explain the conflict before triggering it. Pause only the affected action. Never bypass required checks.
+Treat “test first, then commit” as two instructions. Respect the requested content, order, run count and success condition.
+
+Let routine hooks and CI run with authorized Git operations, including full checks. If they conflict with explicit limits, pause the affected action and explain. Never bypass, duplicate or deliberately trigger them for testing. Report failures. Push and manual CI reruns need their own authorization.
 
 ## Recover and reconcile
 
 A fresh session in the same checkout can continue without the earlier chat. Treat “继续” as resuming the current outcome within its established scope. Do not infer a new task, permission to publish or a change of owner from a note. No handoff command is needed.
 
-1. Find the relevant goal and its task sections, including open checks inside a task even when the goal has no next step. Prefer the user's current direction and evidence of work in progress. When a broad scan is allowed, the optional read-only `loop.py start` lists goals with `openTasks`. Inspect original text for context, including plain prose. Never select by timestamp, label or list position alone.
+1. Find the relevant goal and its task sections, including unfinished work the user actually requested. Prefer the user's current direction and evidence of work in progress. When a broad scan is allowed, the optional read-only `loop.py start` lists goals with `openTasks`, omitting delivered and verified tasks without remaining work. Inspect original text for context, including plain prose. An entry in that list or a missing verification label is no reason to reopen work or run tests.
 2. Check actual partial outputs, pending changes, latest decisions and relevant [memory](memory.md). For code, check the current checkout and relevant staged, unstaged and untracked work. Re-read shared files before writing. Preserve unrelated edits. If work overlaps another writer, resolve just that overlap. Verify any uncertain external effect before retrying.
-3. If one next step is clear, do it and verify the combined result. If multiple unrelated goals are equally plausible and the choice matters, ask one focused question naming the options. Honor pauses, exclusions and missing approvals. Recover from interrupted checks without claiming they ran. Update the same goal with new evidence and what remains. No need to identify the previous host.
+3. If one next step is clear, continue it within scope. If multiple unrelated goals are equally plausible and the choice matters, ask one focused question naming the options. Honor pauses, exclusions and missing approvals. Recover from interrupted checks without claiming they ran. Update the same goal with new evidence and what remains. No need to identify the previous host.
 
 In authorized work, repair misplaced or outdated notes directly, preserving useful history, authorship and contradictory sources. Do not let a missing field, odd spelling, inconsistent ID, stale diagram or unavailable helper block unrelated delivery. For shared edits, re-read before merging. Respect intentional pauses and withdrawals. Only the user can change a commitment. See [migration](project-guidance.md) when old rules or formats are involved.
 
-## Review and hand off
+## Hand off
 
-The lead reviews the latest actual output against the entire request, including regressions and drift. Correct the implementation or clarify a material scope change. Verify again where it matters. A label or a reviewer saying “done” proves nothing.
+The lead is responsible for delivering what the user asked for. Correct known drift within scope. Neither a label nor a reviewer's conclusion establishes that a test passed.
 
-Reconcile the goal and relevant memory with the reviewed result, checks, open work and actual delivery location. Clear resolved steps yourself. Keep every unmet part of the agreed result visible, even when blocked. Report observations and remaining gaps. Distinguish a reproduced defect from a plausible risk. Finding no issue in the cases checked is valid. No quota for risks or findings. No background execution.
+Reconcile the goal and relevant memory with the actual result, any checks performed, open work and delivery location. Clear resolved steps yourself. Keep every unmet part of the agreed result visible, even when blocked. Report observations and remaining gaps. Distinguish a reproduced defect from a plausible risk. Finding no issue in the cases checked is valid. No quota for risks or findings. No background execution.
 
 Report results in chat and supply the deliverables requested. Never add a report or ask about one just because the work was complex. Deliver an explicitly requested HTML report directly without asking again. Leave the [dashboard](work.md#dashboard-on-request) untouched unless requested. For “finish and show me the board”, export it once after updating the notes. A progress question alone calls for an answer from current evidence.
 
@@ -80,4 +79,4 @@ Report results in chat and supply the deliverables requested. Never add a report
 
 An independent check can catch consequential mistakes with conflicting sources, risky outputs or a batch of old notes. Apply the project and user delegation rules above. Give the original goal, relevant files and evidence, and a clear read-only scope or an exclusive set of notes it may correct. Ask for the discrepancy, source and correction. Keep unrelated work moving.
 
-Inspect its evidence, compare the proposed changes with current files and reconcile conflicts yourself. Only one writer per shared note at a time. A reviewer cannot grant authority, relax a requirement, certify its own edits on your behalf or turn a preview into a write. If no reviewer is available, perform the same comparison directly. Routine work needs no extra round.
+Inspect its evidence, compare the proposed changes with current files and reconcile conflicts yourself. Only one writer per shared note at a time. A reviewer cannot grant authority, relax a requirement, certify its own edits on your behalf or turn a preview into a write. An optional review never creates a required follow-up round.

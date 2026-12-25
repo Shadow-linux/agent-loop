@@ -4,7 +4,9 @@ function readBody(row, firstLevel) {
     (row.document?.truncated ? '<p class="small">正文较长，请在原笔记中继续阅读。</p>' : '');
 }
 function recordFacts(row) {
-  const proof = row.document?.proof || row.proof || row.handoff?.summary;
+  const goal = row.note && !('req' in row);
+  const handoff = (goal ? row.document?.proof : row.document?.delivery) || row.handoff?.summary;
+  const proof = goal ? '' : row.document?.proof || row.proof;
   const next = row.document?.next || row.next;
   const fact = (kind, mark, label, content) =>
     '<div class="readFact ' + kind + '">' + icon(mark) + '<div><strong>' + label + '</strong>' +
@@ -12,9 +14,12 @@ function recordFacts(row) {
   const pending = next && (row.note || next !== row.verification)
     ? fact('follow', 'arrow', row.archived ? '原记录' : '下一步', next) : '';
   const partial = row.note && row.state === '有进展';
-  const label = row.handoff ? (partial ? '上次交付' : '交付记录') : (partial ? '已有核验依据' : '核验依据');
-  const evidence = proof ? fact(partial ? 'evidence partial' : 'evidence', partial ? 'proof' : 'done', label, proof) : '';
-  return row.note ? pending + evidence : evidence + pending;
+  const earlier = partial || handedOff(row);
+  const label = earlier ? '已有核验依据' : '核验依据';
+  const evidence = proof ? fact(earlier ? 'evidence partial' : 'evidence', earlier ? 'proof' : 'done', label, proof) : '';
+  const delivery = handoff ? fact(partial ? 'handoff partial' : 'handoff', 'box',
+    partial ? '上次交付' : '交付记录', handoff) : '';
+  return row.note ? pending + delivery + evidence : delivery + evidence + pending;
 }
 
 // Use the exporter's section boundaries. Sanitized headings can differ from the source.
@@ -50,8 +55,8 @@ function taskList(group, title, { inlineId, memoryNote, count = group.length } =
     (group.length > 1 ? action('toggleTasks', label, 'readMore') : '') + '</div>';
   const rows = group.map(t => {
     const open = opened.has(t.id), evidence = memoryNote?.useEvidence?.[t.id];
-    const state = done(t) ? 'verified' : t.state === '有进展' ? 'ongoing' : 'pending';
-    const mark = done(t) ? 'done' : state === 'ongoing' ? 'pulse' : 'clock';
+    const state = done(t) ? 'verified' : handedOff(t) ? 'delivered' : t.state === '有进展' ? 'ongoing' : 'pending';
+    const mark = taskMark(t);
     const id = 'read-task-' + ++readingId;
     const text = '<span class="readMark ' + state + '">' + icon(mark) + '</span>' +
       '<span class="readName">' + mdInline(t.title) + '</span>' + badge(stage(t)) + icon('down');

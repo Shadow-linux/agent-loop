@@ -51,7 +51,7 @@ def inspect(args, root):
         # Keep a goal's own next step intact. The caller decides what (if anything) to resume.
         goals = {r["id"]: dict(r, openTasks=[]) for r in model["needs"] if r.get("note")}
         for task in model["tasks"]:
-            if task.get("note") and task["req"] in goals and task["state"] != "已核验":
+            if task.get("note") and task["req"] in goals and task["state"] not in ("已交付", "已核验"):
                 goals[task["req"]]["openTasks"].append({
                     key: task[key] for key in ("title", "goal", "proof", "next") if task[key]
                 })

@@ -64,7 +64,7 @@ Verify the native config directly. `check --collaboration` and the dashboard can
 
 On setup, upgrade or an actual refresh, give one short note in the user's language. Include the selected version, guide path, what was kept or changed, backup location if any, and any need to reopen the host. For regular work with a current guide, skip the introduction. If only asked how to use the skill, answer without edits.
 
-Give the main command for this host (`$agent-loop` or `/agent-loop`) and an example like “继续订单筛选，验证后交付”. Mention the five **optional** commands with the matching prefix and which are available. `loop-start` starts or resumes, `loop-check` inspects without edits, `loop-tidy` previews cleanup or migrates notes on request, `loop-board` refreshes the snapshot and `loop-team` manages collaboration. Explain that “继续” in the same checkout works from saved project notes and files. Reloading an old page cannot read new notes.
+Give the main command for this host (`$agent-loop` or `/agent-loop`) and an example like “继续完成订单筛选，保留已选行”. Mention the five **optional** commands with the matching prefix and which are available. `loop-start` starts or resumes, `loop-check` inspects without edits, `loop-tidy` previews cleanup or migrates notes on request, `loop-board` refreshes the snapshot and `loop-team` manages collaboration. Explain that “继续” in the same checkout works from saved project notes and files. Reloading an old page cannot read new notes.
 
 If shortcuts are missing or stale, offer to [install or refresh them](#choose-the-installation). A project refresh alone never installs skills.
 

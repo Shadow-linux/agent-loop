@@ -1,10 +1,16 @@
+:root {
+  --wantink: #7140bd;
+  --wantfill: #f0e7ff;
+}
+:root[data-theme="dark"] {
+  --wantink: #be9cff;
+  --wantfill: #37284d;
+}
 .network {
   --ruleink: #0063ce;
   --rulefill: #e0eeff;
   --workink: #08775b;
   --workfill: #def6ed;
-  --wantink: #7140bd;
-  --wantfill: #f0e7ff;
   --auditink: #a05b04;
   --auditfill: #fff1db;
   --draftink: #666b77;
@@ -16,8 +22,6 @@
   --rulefill: #152f51;
   --workink: #66d2af;
   --workfill: #15392f;
-  --wantink: #be9cff;
-  --wantfill: #37284d;
   --auditink: #ffc573;
   --auditfill: #443120;
   --draftink: #b6bbc8;
@@ -153,6 +157,10 @@ h3 {
 .green {
   color: var(--ok);
   background: var(--success);
+}
+.pill.delivered, .readMark.delivered {
+  color: var(--wantink);
+  background: var(--wantfill);
 }
 .blue {
   color: var(--activity);

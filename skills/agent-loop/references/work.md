@@ -6,7 +6,7 @@ During authorized delivery, the lead keeps the project current without a separat
 
 Inspect the real project and use its existing `.agent-loop/` or legacy `agent-loop/` root. Use `.agent-loop/` for a new one. Resolve competing roots and shared files under [project guidance](project-guidance.md) before writing. Preserve unrelated goals, sources and team edits.
 
-Keep the note useful to a fresh session on either host. At meaningful changes, record the specific result or failed check, relevant files or example and the next concrete check while still open. Keep actual constraints and decisions. Reuse the same task after switching tools. Skip model names, chat transcripts and duplicate handoff files.
+Keep the note useful to a fresh session on either host. At meaningful changes, record the specific result or failed check, relevant files or example and what remains, if anything. Keep actual constraints and decisions. Reuse the same task after switching tools. Skip model names, chat transcripts and duplicate handoff files.
 
 | When | What to write |
 |---|---|
@@ -14,13 +14,14 @@ Keep the note useful to a fresh session on either host. At meaningful changes, r
 | Work starts | Put `进展：` or `Progress:` on a separate line for the part actually underway. Leave future work as plain text. A plan alone is not progress. |
 | A result, blocker or scope change matters | Edit the relevant section now. State what changed, any failed check and what remains (`下一步：` or `Next:`). If the finding changes future work, update and tidy the affected [memory](memory.md) now. Keep independent work moving. Before waiting or handing off, leave enough to resume. |
 | A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Lead with the observed result. Put commands on separate lines. The board omits recognized command lines and private details. Check the snapshot before sharing. Clear only resolved next steps and stale progress, including any duplicate at goal level. |
-| The requested outcome is reviewed and delivered | Put `已交付：` or `Delivered:` above the first task with the actual output and evidence. Check that any lesson used or corrected still fits the result. |
+| A task is delivered without verification | Write `已交付：` or `Delivered:` under the task with its result. Leave verification evidence empty. Keep unfinished commitments in `下一步：`. |
+| The requested outcome is delivered | Put `已交付：` or `Delivered:` above the first task with the actual output and location. Record only checks that really happened. |
 
 For [delegated work](runtime.md#project-collaboration), the lead merges findings into the existing outcome. Re-read the goal before writing. Match by purpose and actual output, especially after a rename or reorder. A displayed number alone is unreliable. If attribution is unclear, check the originals before updating that task. Keep a shared finding with the affected outcome and link related work only where useful. Skip per-helper cards, transcripts and duplicate entries.
 
 For example, a reviewer finds that a printout merges `007` and `7` even though totals match. Reproduce it. Keep the verified export under its own task and the print defect under the print task. After fixing it, compare both rows against the source, record that evidence and keep any outstanding signature in `下一步：`. Save the distinguishing check in [memory](memory.md) only if it will help again.
 
-Would omitting the work break the agreed result? If so, do it and verify it now where possible. Keep outstanding checks and blockers in `下一步：` even after a partial handoff. Consolidate related items and move superseded results to history. Never defer a requirement just to show completion.
+Keep unmet commitments, including requested checks, in `下一步：`. Never test just to move a card. The latest task result sets its label. New progress or open items take precedence. Keep superseded results in history. If an old note only records overall delivery, check the actual work during authorized delivery or cleanup and record the matching task outcomes. Never infer completion from a skipped test.
 
 For clearly separate future work, use plain prose or an optional `### 后续工作` section. Link an existing goal if useful. A later idea needs no new card or `Next:` marker.
 

@@ -234,7 +234,7 @@ for (const m of memory)
 
 const badge = (s) =>
   '<span class="pill ' +
-  (s === '已交付' || s === '已核验' ? 'green' : s === '有进展' ? 'blue' : 'grey') +
+  (s === '已交付' ? 'delivered' : s === '已核验' ? 'green' : s === '有进展' ? 'blue' : 'grey') +
   '">' +
   s +
   '</span>';
@@ -273,6 +273,8 @@ const nameOf = (id) =>
   by(needs, id)?.title || by(tasks, id)?.title || by(memory, id)?.name || sources[id]?.[0] || id;
 const stage = (x) => x.archived && !by(memory, x.id) ? '历史 · ' + x.state : x.state;
 const done = (x) => x.state === (x.archived ? '已完成' : '已核验');
+const handedOff = (x) => x.note && !x.archived && x.state === '已交付';
+const taskMark = (t) => done(t) ? 'done' : handedOff(t) ? 'box' : t.state === '有进展' ? 'pulse' : 'clock';
 const fact = (id) => (by(needs, id) ? '需求' : sources[id]?.[1] || '记录');
 const titleFor = (id) =>
   by(needs, id) ? '需求原文' : by(tasks, id) ? '任务详情' : by(memory, id) ? '记忆详情' : '记录来源';
@@ -283,11 +285,7 @@ function tile(id) {
   const source = t ? stage(t) : m ? m.state : fact(id);
   const role = t ? (done(t) ? 'done' : stage(t) === '有进展' ? 'running' : '') : m ? 'done' : '';
   const mark = t
-    ? done(t)
-      ? 'done'
-      : t.state === '待推进'
-        ? 'clock'
-        : 'pulse'
+    ? taskMark(t)
     : m
       ? 'graph'
       : r
@@ -415,7 +413,7 @@ function tableView(arr, type) {
     ? ['记忆', '分类', '来源', '关联任务', '记录日期']
     : task
       ? ['任务', '需求', '进度', '关联记忆', '更新日期']
-      : ['需求', '进度', '任务核验', '关联记忆', '更新日期'];
+      : ['需求', '进度', '任务进度', '关联记忆', '更新日期'];
   if (!data[type].length) return '<p class="empty muted">暂无' + pages[type][0] + '记录。</p>';
   if (!arr.length)
     return (
@@ -429,8 +427,7 @@ function tableView(arr, type) {
       const selected = mem && x.id === state.mem && state.view === 'map',
         actionName = !mem ? 'reveal:' : state.view === 'map' ? 'choose:' : 'item:';
       const links = memoryCounts.get(x.id) || 0;
-      const related = taskGroups.get(x.id) || [],
-        progress = related.length ? related.filter(done).length + ' / ' + related.length : '—';
+      const stats = !mem && !task && reqStats(x.id);
       const values = mem
         ? [
             x.kind,
@@ -440,7 +437,7 @@ function tableView(arr, type) {
           ]
         : task
           ? [x.req ? mdInline(nameOf(x.req)) : '未关联', badge(stage(x)), links + ' 条', x.date || '—']
-          : [badge(stage(x)), progress, links + ' 条', x.date || '—'];
+          : [badge(stage(x)), stats.total ? stats.count + ' / ' + stats.total : '—', links + ' 条', x.date || '—'];
       const label =
         meta(x.ref) +
         '<span>' +
@@ -486,7 +483,7 @@ function recordTerms(x) {
     x.ref, x.title, x.feature, x.kind, x.name, x.desc, x.path, x.goal, x.rule,
     x.scope, x.files?.join(' '), x.why, x.acceptance?.join(' '),
     x.proof, x.next, x.handoff?.summary,
-    x.document?.body, x.document?.history, x.document?.proof, x.document?.next,
+    x.document?.body, x.document?.history, x.document?.proof, x.document?.delivery, x.document?.next,
     ...(x.history || []).map(([, line]) => line),
   ];
 }
@@ -643,15 +640,17 @@ function memView() {
 }
 const reqStats = (id) => {
   const related = taskGroups.get(id) || [];
-  return [related.filter(done).length, related.length];
+  const checked = related.filter(done).length, delivered = related.filter(handedOff).length;
+  const label = by(needs, id)?.archived ? '原记录已完成任务' :
+    delivered ? `已交付 ${delivered} 项 · 已核验 ${checked} 项` : '已核验任务';
+  return { count: checked + delivered, total: related.length, delivered, label };
 };
 function progress(id) {
-  const [n, total] = reqStats(id);
+  const { count, total, label } = reqStats(id);
   if (!total) return '';
-  const label = by(needs, id)?.archived ? '原记录已完成任务' : '已核验任务';
   return '<div class="track"><div class="spread tiny"><span>' + label +
-    '</span><b>' + n + ' / ' + total + '</b></div><progress aria-label="' +
-    nameOf(id) + ' ' + label + '" value="' + n + '" max="' + total + '"></progress></div>';
+    '</span><b>' + count + ' / ' + total + '</b></div><progress aria-label="' +
+    nameOf(id) + ' ' + label + '" value="' + count + '" max="' + total + '"></progress></div>';
 }
 
 function localTime(value) {
@@ -696,7 +695,8 @@ function overview() {
   const preview = highlights.slice(0, 3).map((row) =>
     action('item:' + row.id,
       '<span><strong>' + mdInline(row.title) + '</strong><span>' +
-      mdInline(row.document?.next || row.next || row.document?.proof || row.proof || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
+      mdInline(row.document?.next || row.next || (handedOff(row) && row.document?.delivery) ||
+        row.document?.proof || row.proof || row.document?.delivery || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
   ).join('');
   const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
     (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
@@ -831,7 +831,8 @@ function kDetails() {
   const summary =
     kind === 'record'
       ? sources[id][3]
-      : row.desc || row.proof || row.handoff?.summary || row.next || row.goal || '没有补充记录。';
+      : row.next || (handedOff(row) && row.handoff?.summary) ||
+        row.desc || row.proof || row.handoff?.summary || row.goal || '没有补充记录。';
   const linked = links
     .slice()
     .sort(
