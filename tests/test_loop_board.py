@@ -136,7 +136,7 @@ class HandoffTests(ProjectTest):
             self.assertEqual(title["proof"], "")
             self.assertEqual(csv["proof"], "列顺序正确。")
             self.assertEqual(notes["handoff"]["summary"], "补充说明。")
-        note.write_text(note.read_text() + "## 签字\n等待财务原件。\n")
+        note.write_bytes(note.read_bytes() + "## 签字\n等待财务原件。\n".encode("utf-8"))
         goal, = self.cli("start")["goals"]
         self.assertEqual(goal["state"], "有进展")
         self.assertEqual([t["title"] for t in goal["openTasks"]], ["签字"])

@@ -44,3 +44,9 @@ macOS 26.5 arm64，Python 3.14.5、Node 22.15.0、Ruby 2.6.10、Playwright 1.62.
 最终快慢测试和 Git 钩子的取舍做了独立情境判断。实际钩子执行记录属于前述中间快照。技能提供引导，无法保证模型的每次选择或拦截外部自动化。看板只反映导出时的记录，不会自动修订缺失的旧笔记。
 
 按本次发布请求和常设安排，目标为 GitHub `Shadow-linux/agent-loop` 的 `v2.0.9` 和同一提交的 `main`。不创建标签，不操作其他远端。远端分支、默认下载及推送 CI 在发布后另行核对。
+
+## Windows 定向复核
+
+首次发布提交 `0503e46` 的[自动检查](https://github.com/Shadow-linux/agent-loop/actions/runs/51749533201)中，Windows Python 3.x 通过，3.10 在单元测试步骤返回 1。公开日志未提供异常栈。在本机 Python 3.12 将未指定编码的 `Path.open` 模拟为 CP1252，复现了新增中文样例在默认解码时的 `UnicodeDecodeError`。改为按 UTF-8 字节追加签字任务后，相同环境的 `HandoffTests` 11/11 通过。远端实际结果以修正提交的检查为准。
+
+唯一变动的验收输入为 `tests/test_loop_board.py`。按同一方法计算，391 个文件的新清单为 `6cc1ff102d2b70c651bc89b9d8f59787eec0915f2cf2e3922d7789366fcea530`。51 个安装文件逐字节未变。
