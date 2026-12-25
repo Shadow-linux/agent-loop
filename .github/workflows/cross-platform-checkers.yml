@@ -1,4 +1,4 @@
-name: Cross-platform Python checkers
+name: Windows Python checkers
 
 on:
   pull_request:
@@ -11,14 +11,11 @@ permissions:
 
 jobs:
   checker-contract:
-    name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
-    runs-on: ${{ matrix.os }}
+    name: windows-latest / Python ${{ matrix.python-version }}
+    runs-on: windows-latest
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - macos-latest
-          - windows-latest
         python-version:
           - "3.10"
           - "3.x"
