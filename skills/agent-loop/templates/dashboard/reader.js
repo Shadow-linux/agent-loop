@@ -47,18 +47,26 @@ function readRequirements(row) {
     ' 已落实</span></div>' + (pending.length ? list(pending) : '') + completed + '</section>';
 }
 
+function readingTimes(row) {
+  if (!row.note) return '';
+  const times = recordTimes(row);
+  const parts = times.map(([label, date]) => labeledTime(label, date));
+  if (!row.createdAt) parts.unshift('<span>创建时间未记录</span>');
+  const file = row.history ? row.date : !times.length && row.fileDate;
+  if (file) parts.push(labeledTime('文件最近修改于', file));
+  if (times.some(([, date]) => date.includes('T'))) parts.push('<span class="clockLabel">' + icon('clock') + '本机时间</span>');
+  return '<div class="small actionDate">' + parts.join('') + '</div>';
+}
+
 // Use the exporter's section boundaries. Sanitized headings can differ from the source.
 function workReading(row, firstLevel) {
   const facts = recordFacts(row);
   if (!row.note) return ('req' in row ? taskContext(row, firstLevel) : readBody(row, firstLevel)) + facts;
   const old = mdBlock(row.document?.history, firstLevel);
-  const time = row.date ? '最近记录 · ' + actionTime(row) :
-    row.fileDate ? '仅有文件修改日期 · ' + row.fileDate : '';
   const links = (row.linkedGoals || []).map(path => needs.find(goal => goal.path === path))
     .filter(Boolean).map(goal => action('item:' + goal.id, icon('file') + mdInline(goal.title), 'readRef')).join('');
-  return readRequirements(row) + facts + readBody(row, firstLevel) +
+  return readRequirements(row) + facts + readingTimes(row) + readBody(row, firstLevel) +
     (links ? '<div class="readActions">相关需求' + links + '</div>' : '') +
-    (time ? '<p class="small actionDate">' + time + '</p>' : '') +
     (old ? '<details class="readHistory"><summary>' + icon('clock') + '变更记录' + icon('down') +
       '</summary>' + old + '</details>' : '');
 }

@@ -10,7 +10,7 @@ from urllib.parse import unquote
 
 from board_inventory import record_id
 from board_text import (
-    ACTION_TIME, HEADING, heading_pattern, next_detail, note_content, note_line, note_lines,
+    ACTION_TIME, HEADING, LOOSE_CLOCK, heading_pattern, next_detail, note_content, note_line, note_lines,
     protect_folded_headings, public_link_text, reading_body, reading_hint, reading_line,
     standalone_line, visible_markdown,
 )
@@ -21,10 +21,14 @@ from markdown_links import markdown_targets, split_definitions
 
 _TITLE = heading_pattern("#")
 _TASK = heading_pattern("##")
+_CREATED = re.compile(r"^(?:创建|Created)\s*[:：]\s*", re.I)
+_ACTION = re.compile(r"^(更新|进展|已核验|已交付|Updated|Progress|Verified|Delivered)\s*[:：]\s*", re.I)
+_ACTION_FIELDS = {"进展": "progressAt", "progress": "progressAt",
+                  "已交付": "deliveredAt", "delivered": "deliveredAt",
+                  "已核验": "verifiedAt", "verified": "verifiedAt"}
 _EMPTY_RESULT = re.compile(
     r"(?:已核验|已交付|Verified|Delivered)\s*[:：]\s*"
-    r"(?:(?:\d{4}-\d\d-\d\d[T ]?)?(?:\d\d:\d\d(?::\d\d)?(?: ?(?:Z|[+-]\d\d:?\d\d))?)?)"
-    r"[\s*—_.。:：|~-]*", re.I)
+    r"(?:" + LOOSE_CLOCK + r")?[\W_]*", re.I)
 
 
 def _collaboration_mode(text):
@@ -184,40 +188,48 @@ def _with_previous(value, previous):
     return combined if len(combined) <= 1400 else combined[:1399] + "…"
 
 
-def _condition(lines):
+def _condition(lines, requirements, links):
     """A hidden line may introduce a secret or qualify the entire condition."""
-    mark = re.match(r"^\[([ xX])\]\s+", lines[0])
+    content = [note_content(lines[0]), *lines[1:]]
+    mark = re.match(r"^\[([ xX])\]\s+", content[0])
     if mark:
-        lines[0] = lines[0][mark.end():]
-    detail = [note_line(line, limit=None) for line in lines]
-    if not all(detail):
-        return dict(text="请查看原始笔记中的要求。", met=None)
-    return dict(text=" ".join(detail), met=mark[1] != " " if mark else None)
+        content[0] = content[0][mark.end():]
+    detail = [note_line(line, limit=None) for line in content]
+    if links:
+        # A private continuation must not create a graph edge or a missing-link hint.
+        yield "\n".join(lines) if all(detail) else "", False
+    elif not all(detail):
+        requirements.append(dict(text="请查看原始笔记中的要求。", met=None))
+    else:
+        requirements.append(dict(text=" ".join(detail), met=mark[1] != " " if mark else None))
 
 
-def _conditions(text, requirements):
+def _conditions(text, requirements, *, links=False):
     """Extract only the goal's current requirements, leaving other notes intact."""
     active = False
     item = []
-    for raw, embedded in note_lines(text):
+    for raw, embedded in note_lines(text, links=links):
         content = note_content(raw)
-        if item and not embedded and raw.startswith("  ") and content == raw.strip() and content and next_detail(raw):
-            item.append(content)
+        # Indented metadata belongs to the condition, including its privacy scope.
+        if (item and raw.startswith(("  ", "\t", " \t")) and content == raw.strip() and content
+                and ((not embedded and next_detail(raw)) or
+                     re.match(r"(?:创建|更新|Created|Updated)\s*[:：]", content, re.I))):
+            item.append(raw)
             continue
         if item:
-            requirements.append(_condition(item))
+            yield from _condition(item, requirements, links)
             item = []
         if requirements is not None and (heading := HEADING.match(raw)) and len(heading[1]) <= 3:
             active = len(heading[1]) == 3 and _heading_text(heading[2]).casefold() in {"本期要求", "requirements"}
         if active and not embedded:
             if content != raw.strip() and content:
-                item = [content]
+                item = [raw]
                 continue
             if re.match(r"\s*(?:下一步|进展|已交付|已核验|Next|Progress|Delivered|Verified)\s*[:：]", raw, re.I):
                 active = False
         yield raw, embedded
     if item:
-        requirements.append(_condition(item))
+        yield from _condition(item, requirements, links)
 
 
 def _work_lines(text, history, requirements):
@@ -266,6 +278,11 @@ def _work_lines(text, history, requirements):
                 else:
                     steps.append(("下一步：" + content, False))
                 continue
+            # A standalone timestamp between Next: and its list is not a step
+            # and does not terminate the list. Unmarked verbs remain prose.
+            if not embedded and (_creation(content) or _dated_update(content)):
+                yield raw, False
+                continue
             if in_item and not HEADING.match(raw):
                 # Preserve explanatory lines without ending a checklist early.
                 yield raw, embedded
@@ -291,25 +308,50 @@ def _utc_stamp(stamp):
     return when.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _record_event(content, line, records):
-    """Only a real action with a timezone can date a card. Never date a due item."""
-    action = re.match(r"^(进展|已核验|已交付|Progress|Verified|Delivered)\s*[:：]\s*", content, re.I)
+def _creation(content):
+    """A standalone creation time has no action, result or other trailing text."""
+    label = _CREATED.match(content)
+    if label and (stamp := ACTION_TIME.fullmatch(content + " ", label.end())):
+        try:
+            return _utc_stamp(stamp)
+        except (ValueError, OverflowError):
+            return None
+
+
+def _dated_update(content):
+    label = re.match(r"(?:更新|Updated)\s*[:：]\s*", content, re.I)
+    if label and (stamp := ACTION_TIME.match(content, label.end())):
+        try:
+            return _utc_stamp(stamp)
+        except (ValueError, OverflowError):
+            return None
+
+
+def _record_event(content, line, hints):
+    """Keep the record's own times separate from its children's activity."""
+    action = _ACTION.match(content)
     if not action or not (stamp := ACTION_TIME.match(content, action.end())):
         return
     try:
         instant = _utc_stamp(stamp)
     except (ValueError, OverflowError):
         return
-    # Hidden progress affects ordering only. Never export its time or text.
+    key = _ACTION_FIELDS.get(action[1].casefold())
+    # Hidden actions affect ordering only. Never export their time or text.
     if detail := line[stamp.end():].strip():
-        records.append((instant, action[1] + " · " + detail))
-    return instant
+        hints["records"].append((instant, action[1] + " · " + detail))
+        dates = hints["dates"]
+        dates["updatedAt"] = max(instant, dates.get("updatedAt", ""))
+        if key:
+            dates[key] = max(instant, dates.get(key, ""))
+    # A scope clarification can update the note without changing its status.
+    return instant if key else None
 
 
 def _fields(text, document=None, *, task=False):
     """Display conventions only. Arbitrary prose remains valid."""
     body, prose, history = [], [], []
-    hints = {"next": "", "proof": "", "delivery": "", "records": [], "requirements": []}
+    hints = {"next": "", "proof": "", "delivery": "", "records": [], "requirements": [], "dates": {}}
     state = "待推进"
     unverified = "有进展"
     latest = {}
@@ -329,16 +371,33 @@ def _fields(text, document=None, *, task=False):
         if current("state", instant):
             state = value
 
+    # Inspect a section as a whole. An undated result may precede or follow a
+    # newer action, and must not resurface through the private-check fallback.
+    rows = []
+    timed_work = timed_hidden_check = False
     for raw, embedded in _work_lines(text, history, None if task else hints["requirements"]):
-        if embedded:
-            prose.append(raw)
+        content = "" if embedded else note_content(raw)
+        line = note_line(raw) if content else ""
+        if line and (created := _creation(content)):
+            hints["dates"].setdefault("createdAt", created)
             continue
-        content = note_content(raw)
-        line = note_line(raw)
         # A date, local clock or placeholder alone cannot establish a result.
         if line and _EMPTY_RESULT.fullmatch(line):
             continue
-        when = _record_event(content, line, hints["records"])
+        when = _record_event(content, line, hints)
+        if when:
+            if task and not line and re.match(r"(?:已核验|Verified)\s*[:：]", content, re.I):
+                # A hidden check can retire old proof but cannot undo a
+                # separate delivery when no other action has a known time.
+                timed_hidden_check = True
+            else:
+                timed_work = True
+        rows.append((raw, content, line, when))
+
+    for raw, content, line, when in rows:
+        if not content:
+            prose.append(raw)
+            continue
         # A real progress marker still reopens work if its detail is private.
         if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
             record_state("有进展", when)
@@ -372,6 +431,9 @@ def _fields(text, document=None, *, task=False):
             prose.append(raw)
             continue
         if field != "next":
+            if not when and (timed_work or (field == "proof" and timed_hidden_check)):
+                history.append(raw)
+                continue
             record_state("已交付" if field == "delivery" else "已核验", when)
         first = current(field, when)
         if field == "proof" and current("visibility", when):
@@ -388,6 +450,7 @@ def _fields(text, document=None, *, task=False):
         # A visible, separate delivery remains one. An older check cannot verify the current work.
         state = unverified
         hints["proof"] = ""
+        hints["dates"].pop("verifiedAt", None)
         if document is not None and (prior := document.pop("proof", "")):
             history[:0] = ["较早的核验记录", "", *prior.splitlines(), ""]
     reading_body(prose, document)
@@ -402,7 +465,8 @@ def _fields(text, document=None, *, task=False):
 
 
 def _add_events(model, row, fields):
-    row["date"] = max((time for time, _ in fields["records"]), default="")
+    row.update(fields["dates"])
+    row["date"] = max(fields["dates"].values(), default="")
     for time, line in fields["records"]:
         model["events"].append(dict(id=row["id"], date=time, label=row["title"], line=line, evidence=""))
 
@@ -416,7 +480,10 @@ def _goal(model, base, text):
                handoff=dict(summary=hints["delivery"]), features=[], next=hints["next"], state=state)
     _add_events(model, row, hints)
     model["needs"].append(row)
-    yield row, parts[0]
+    source = parts[0]
+    if hints["requirements"] and "[" in source:
+        source = "\n".join(raw for raw, _ in _conditions(source, [], links=True))
+    yield row, source
     for number, (heading, section) in enumerate(zip(parts[1::2], parts[2::2]), 1):
         document = {} if "document" in base else None
         progress, fields, label = _fields(section, document, task=True)
@@ -442,24 +509,27 @@ def _goal(model, base, text):
         yield task, section
 
 
-def _memory_summary(text, document=None, query=None):
+def _memory_summary(text, document=None, query=None, *, dates):
     """Display dated lines from an optional history section without guessing a lifecycle."""
     body, history, prose = [], [], []
     matches = set()
     in_history = False
     pending_heading = None
-    for raw, embedded in note_lines(text):
+    for raw, embedded in note_lines(protect_folded_headings(text), memory=True):
         if (boundary := _history_boundary(raw, 2)) is not None:
             in_history = boundary
             pending_heading = raw if in_history and document is not None else None
             if in_history:
                 continue
         content = note_content(raw)
+        if not in_history and not embedded and (created := _creation(content)):
+            dates.setdefault("createdAt", created)
+            continue
         if in_history and not embedded and (item := ACTION_TIME.match(content) or
-                re.match(r"(\d{4}-\d{2}-\d{2})[\s:：]+", content)):
+                re.match(r"(\d{4}-\d{2}-\d{2})(?!\s+\d{1,2}:\d\d)[\s:：]+", content)):
             # Strip the date before checking for commands at the start of the event.
             event = note_line(content[item.end():], limit=None)
-            if not event:
+            if not event or not re.search(r"[^\W_]", event):
                 continue
             try:
                 when = _utc_stamp(item) if item.re is ACTION_TIME else date.fromisoformat(item[1]).isoformat()
@@ -483,6 +553,8 @@ def _memory_summary(text, document=None, query=None):
             body.append(line)
     reading_body(prose, document)
     history.sort(key=lambda row: row[0])
+    if history:
+        dates["updatedAt"] = history[-1][0]
     return " ".join(body)[:1800], history, sorted(matches)
 
 
@@ -551,7 +623,7 @@ def build_project(root: Path, *, documents=False, memory_query=None):
             if group == "goals":
                 rows.extend(_goal(model, base, text))
             else:
-                desc, history, matches = _memory_summary(text, base.get("document"), memory_query)
+                desc, history, matches = _memory_summary(text, base.get("document"), memory_query, dates=base)
                 note = dict(**base, desc=desc, state="项目笔记", kind="项目记忆", why="",
                             history=history, origin=[], uses=[])
                 if memory_query:

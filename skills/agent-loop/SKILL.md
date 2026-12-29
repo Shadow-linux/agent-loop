@@ -5,7 +5,7 @@ description: Use when setting up or upgrading Agent Loop for Codex or DeepSeek H
 
 # Agent Loop
 
-Version: 2.1.0
+Version: 2.1.1
 
 Own the user's outcome, including the requirements that are easy to forget. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
@@ -21,7 +21,7 @@ Own the user's outcome, including the requirements that are easy to forget. Chec
 - [Delegate useful work](references/runtime.md#project-collaboration) with collaboration on. Keep routine upkeep with the lead. Respect one-off instructions, limits and ownership. If help fails, explain and take over.
 - **Start** on delivery, resumption or a switch. Locate the goal, current task and constraints. For substantial work, [keep the user's commitments](references/work.md#keep-one-goal-current) apart from your plan before implementing. Carry exceptions into the affected tasks. No new goal for a standalone trivial fix.
 - **Check** uncertain progress against original requirements, current work and outstanding promises, even when every card looks finished. Resolve known gaps within scope. No tests follow from a status check.
-- **Tidy** as you go. Update affected records at meaningful changes, before switching or handing off. [Recall and maintain](references/memory.md) reusable project rules, sources and exceptions. Use these abilities without requiring shortcut commands.
+- **Tidy** as you go. [Date each new goal and task](references/work.md#record-event-times) and meaningful changes with the system clock and offset. Leave unknown times unknown. [Recall and maintain](references/memory.md) reusable rules with sources, dates and exceptions before switching or handing off. No shortcut required.
 - For unfamiliar or consequential designs [research what changes the decision](references/runtime.md#design-research) with permitted tools. Keep private data local. [Give plain advice](references/runtime.md#hand-off) when it helps. Closing or deleting requires specific user approval.
 - Leave the [dashboard](references/work.md#dashboard-on-request) alone during ordinary work. Export only on request.
 - Give results, evidence and recommendations in chat. If an explanation or table makes the choice clear, leave it there. Only when a consequential difference is still hard to see may you offer a page once alongside the recommendation. Create a separate [HTML brief](references/briefs.md) only on request or clear acceptance for that page. Never wait on the format.

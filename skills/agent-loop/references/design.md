@@ -29,7 +29,7 @@ Use one writer per shared note, normally the lead. Changing tools does not trans
 
 Authorized delivery includes maintaining relevant [memory](memory.md) and goals. A familiar phrase invites a check. Only evidence applicable to the current decision justifies using a lesson. The lead may condense or separate confusing guidance within scope, preserving original material, exceptions and references. This excludes unrelated cleanup, migration and deletion. Respect opt-outs, read-only requests and file limits.
 
-A goal retains its commitments when tasks are split or reassigned. Check them against current outputs. Task counts, tick marks and file timestamps alone establish neither acceptance nor authorization.
+A goal retains its commitments when tasks are split or reassigned. Check them against current outputs. Keep [event times](work.md#record-event-times) with the affected goal, task or memory and preserve the sources of decisions. A creation or update time establishes no progress. A missing timestamp never blocks work. Task counts, tick marks and file timestamps alone establish neither acceptance nor authorization.
 
 The dashboard is an on-demand view. The [setting commands](project-guidance.md#project-collaboration) include refreshing an existing snapshot in the receiving project. Merely copying a command, asking for status or finishing a task never triggers an export. A requested export grants no authority to change notes, start work or modify startup guidance. A missing or unsafe helper affects only the requested view.
 

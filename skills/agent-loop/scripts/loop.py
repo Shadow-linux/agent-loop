@@ -54,6 +54,7 @@ def inspect(args, root):
             if task.get("note") and task["req"] in goals and task["state"] not in ("已交付", "已核验"):
                 goals[task["req"]]["openTasks"].append({
                     key: task[key] for key in ("title", "goal", "proof", "proofHidden", "handoff", "next", "date",
+                                               "createdAt", "updatedAt", "progressAt", "deliveredAt", "verifiedAt",
                                                "linkedGoals", "linkedMemory") if task.get(key)
                 })
         result["goals"] = list(goals.values())

@@ -51,6 +51,294 @@ class ProjectTest(unittest.TestCase):
         return json.loads(payload[1])
 
 
+class RecordTimeTests(ProjectTest):
+    def test_creation_dates_pending_work_without_starting_it(self):
+        file = self.note("goals/sales.md", """# 日报
+创建：2026-12-15 00:30 +08:00
+只导出本店。
+## 导出
+Created: 2026-12-14T09:40:03-07:00
+等列名。
+## 旧任务
+下一步：2027-01-01 00:00 +08:00 收到文件再开始。
+""")
+        original = file.read_bytes()
+        os.utime(file, (1500000000, 1500000000))
+        model = self.board()[1]
+        goal, = model["needs"]
+        new, old = model["tasks"]
+        self.assertEqual(goal["createdAt"], "2026-12-14T16:30:00Z")
+        self.assertEqual(new["createdAt"], "2026-12-14T16:40:03Z")
+        self.assertEqual(goal["date"], new["createdAt"])
+        self.assertEqual([goal["state"], new["state"]], ["待推进"] * 2)
+        self.assertFalse(model["events"] or old["date"])
+        for item in (goal, new, old):
+            self.assertNotIn("updatedAt", item)
+            self.assertEqual(item["document"]["body"], item["goal"])
+        self.assertEqual((goal["goal"], new["goal"]), ("只导出本店。", "等列名。"))
+        for host in ("codex", "dsh"):
+            start, = self.cli("start", "--host", host)["goals"]
+            self.assertEqual(start["createdAt"], goal["createdAt"])
+            self.assertEqual(start["openTasks"][0]["createdAt"], new["createdAt"])
+            self.assertNotIn("createdAt", start["openTasks"][1])
+        self.assertEqual(file.read_bytes(), original)
+
+    def test_own_update_and_children_have_separate_clocks(self):
+        self.note("goals/orders.md", """# 订单
+创建：2026-12-11 16:00 +08:00
+更新：2026-12-11 16:05 +08:00 增加一列。
+## 明细
+Created: 2026-12-11T08:06Z
+Updated: 2026-12-11T08:09Z Include store.
+## 校对
+Verified: 2026-12-10 23:30 -09:00 合计一致。
+进展：2026-12-11 16:12 +08:00 已生成。
+已交付：2026-12-11 16:25 +08:00 输出日报。
+""")
+        result = self.cli("check")
+        goal, = result["needs"]
+        detail, checked = result["tasks"]
+        self.assertEqual(goal["updatedAt"], "2026-12-11T08:05:00Z")
+        self.assertNotIn("verifiedAt", goal)
+        self.assertEqual(detail["updatedAt"], "2026-12-11T08:09:00Z")
+        self.assertEqual(detail["state"], "待推进")
+        self.assertEqual(checked["progressAt"], "2026-12-11T08:12:00Z")
+        self.assertEqual(checked["deliveredAt"], "2026-12-11T08:25:00Z")
+        self.assertEqual(checked["verifiedAt"], "2026-12-11T08:30:00Z")
+        self.assertEqual(goal["date"], checked["updatedAt"])
+        self.assertEqual(checked["state"], "已核验")
+        self.assertEqual(len(self.board()[1]["events"]), 5)
+
+    def test_unordered_legacy_results_cannot_close_dated_work(self):
+        self.note("goals/versions.md", """# 改版
+进展：2026-12-28 15:30 +08:00 正在修改新版本。
+已交付：旧版本。
+## 报价
+进展：2026-12-28 15:30 +08:00 正在修改新版本。
+已核验：旧版已匹配。
+## 文档
+Delivered: Old English version.
+Progress: 2026-12-28T07:30Z Updating.
+Delivered: 2026-12-30 08:00 No offset.
+Verified: 2026-02-29T13:00Z Bad date.
+## 照片
+已交付：2026-12-27T07:30Z 新照片。
+已核验：2026-12-01 旧照片。
+## 旧笔记
+进展：初稿。
+已核验：2026-12-27 旧稿已确认。
+## 隐藏
+已核验：2026-12-27T07:30Z 已匹配。
+进展：继续修订。
+已交付：旧版。
+已核验：2026-12-27T09:45Z token=PRIVATE_SAMPLE
+已核验：旧证据。
+""")
+        page, model = self.board()
+        self.assertEqual([t["state"] for t in model["tasks"]],
+                         ["有进展", "有进展", "已交付", "已核验", "有进展"])
+        self.assertFalse(model["needs"][0]["handoff"]["summary"])
+        self.assertIn("旧版已匹配", model["tasks"][0]["document"]["history"])
+        hidden = model["tasks"][-1]
+        self.assertTrue(hidden["proofHidden"])
+        self.assertNotIn("verifiedAt", hidden)
+        self.assertNotIn("PRIVATE_SAMPLE", page.read_text(encoding="utf-8"))
+        self.assertNotIn("09:45", str(model))
+        for host in ("codex", "dsh"):
+            current, = self.cli("start", "--host", host)["goals"]
+            self.assertEqual([r["title"] for r in current["openTasks"]], ["报价", "文档", "隐藏"])
+            self.assertFalse(any(r.get("proof") for r in current["openTasks"]))
+            self.assertEqual([r["state"] for r in self.cli("check", "--host", host)["tasks"]],
+                             [r["state"] for r in model["tasks"]])
+
+    def test_examples_and_private_text_never_supply_dates(self):
+        self.note("goals/secret.md", """# 样例
+> Created: 2026-12-01T10:00Z
+
+创建：2026-02-30 08:00 +08:00
+更新：2026-12-11 16:05 +08:00 git push PRIVATE_SAMPLE
+## 旧任务
+创建：2026-12-10 12:12
+Updated: 2026-12-01T11:00Z
+<details>
+Created: 2026-12-02T10:00Z
+Updated: 2026-12-02T11:00Z example
+</details>
+### 后续工作
+创建：2026-12-31 00:00 +08:00
+### 变更记录
+更新：2026-12-01 00:00 +08:00 旧稿。
+""")
+        result = self.board()[1]
+        self.assertNotIn("PRIVATE_SAMPLE", str(result))
+        self.assertFalse(result["events"])
+        for item in result["needs"] + result["tasks"]:
+            self.assertNotIn("createdAt", item)
+            self.assertNotIn("updatedAt", item)
+            self.assertFalse(item["date"])
+
+    def test_decorated_private_actions_hide_both_time_and_text(self):
+        self.note("goals/sensitive.md", """# 校对
+Updated: 2026-12-28T15:30Z - git push PRIVATE_SAMPLE
+更新：2026-12-28 git push PRIVATE_SAMPLE
+## 验证
+已核验：2026-12-29T15:30Z - git push PRIVATE_SAMPLE
+## 上传
+Delivered: 2026-12-29 19:30 +08:00 · python3 PRIVATE_SAMPLE
+## 校验
+Verified: 2026-12-29T15:30Z ：git push PRIVATE_SAMPLE
+## 说明
+已交付：2026-12-29T15:30Z _git push PRIVATE_SAMPLE_
+""")
+        self.note("memory/secret.md", """# 规则
+## 变更记录
+- 2026-12-29T15:30Z 形成：git push [PRIVATE_SAMPLE](../memory/PRIVATE_SAMPLE.md)
+- 2026-12-29：git push [PRIVATE_SAMPLE](../memory/PRIVATE_SAMPLE.md)
+""")
+        data = self.board()[1]
+        self.assertFalse(data["events"])
+        self.assertTrue(data["tasks"][0]["proofHidden"])
+        self.assertEqual([t["state"] for t in data["tasks"]], ["有进展"] * 4)
+        self.assertFalse(data["memory"][0]["history"] or self.cli("tidy")["changes"])
+        for result in (data, self.cli("start"), self.cli("check")):
+            self.assertNotIn("PRIVATE_SAMPLE", str(result))
+            self.assertNotIn("15:30", str(result))
+
+    def test_result_needs_more_than_a_date_and_punctuation(self):
+        labels = ["已核验", "Delivered", "已交付", "Verified"]
+        self.note("goals/pending.md", "# 预览\n" + "".join(
+            f"## {label}\nProgress: 2026-12-28T09:00Z 新稿。\n{label}: 2026-12-28T11:00Z {mark}\n"
+            for label, mark in zip(labels, ("·", "–", "…", "：—"))))
+        model = self.board()[1]
+        self.assertEqual([t["state"] for t in model["tasks"]], ["有进展"] * 4)
+        self.assertEqual([r["date"] for r in model["events"]], ["2026-12-28T09:00:00Z"] * 4)
+        for host in ("codex", "dsh"):
+            self.assertEqual([r["title"] for r in self.cli("start", "--host", host)["goals"][0]["openTasks"]], labels)
+
+    def test_fractional_clock_alone_or_with_private_command_is_not_evidence(self):
+        self.note("goals/clock.md", "# 校对\n## 预览\nVerified: 2026-12-28T11:00:00.123Z\n"
+                  "## 清单\n已核验：2026-12-28T11:00:00.123Z git push PRIVATE_SAMPLE\n")
+        model = self.board()[1]
+        self.assertEqual([t["state"] for t in model["tasks"]], ["待推进", "有进展"])
+        self.assertFalse(model["events"])
+        self.assertNotIn("PRIVATE_SAMPLE", str(model))
+
+    def test_hidden_check_keeps_a_separate_legacy_handoff_but_cannot_inherit_proof(self):
+        check = "已核验：2026-12-28T09:00Z token=PRIVATE_SAMPLE\n"
+        self.note("goals/hand.md", "# 订单\n## 交付\n已交付：导出文件。\n" + check +
+                  "## 核验\n" + check + "已核验：旧稿。\n## 继续\n" + check +
+                  "进展：2026-12-28T09:30Z 用户新增要求。\n已交付：旧稿。\n")
+        rows = self.board()[1]["tasks"]
+        self.assertEqual([r["state"] for r in rows], ["已交付", "有进展", "有进展"])
+        self.assertEqual(rows[0]["handoff"]["summary"], "导出文件。")
+        self.assertTrue(all(r.get("proofHidden") and not r["proof"] for r in rows))
+        self.assertNotIn("PRIVATE_SAMPLE", str(rows))
+
+    def test_private_item_preserves_the_fact_of_nested_pending_work(self):
+        self.note("goals/nested.md", "# 订单\n已交付：清单。\n## 导出\n已核验：2026-12-20T09:00Z 初稿。\n"
+                  "- [x] 密码：已脱敏。\n  - [ ] [PRIVATE_SAMPLE](../memory/private-canary.md)\n")
+        for view in (self.cli("check"), self.board()[1]):
+            self.assertEqual(view["needs"][0]["state"], "有进展")
+            self.assertIn("查看原始笔记", view["tasks"][0]["next"])
+            self.assertNotRegex(str(view), "PRIVATE_SAMPLE|private-canary")
+        self.assertEqual(len(self.cli("start")["goals"][0]["openTasks"]), 1)
+
+    def test_folded_memory_examples_and_empty_changes_do_not_update_a_note(self):
+        self.note("memory/decisions.md", """# 规则
+<details>
+## 变更记录
+- 2099-12-13 09:15 +08:00 填写示例。
+</details>
+2026-12-27 仅为发货日期。
+## 变更记录
+- 2026-12-11 真实变化。
+<details>
+- 2099-12-15 09:15 +08:00 第二个示例。
+</details>
+- 2026-12-12 09:15 +08:00 —
+- 2026-12-13 09:15 +08:00 密码：
+  [PRIVATE_SAMPLE](../memory/private-canary.md)
+""")
+        model = self.board()[1]
+        record, = model["memory"]
+        self.assertEqual(record["updatedAt"], "2026-12-11")
+        self.assertEqual(record["history"], [["2026-12-11", "真实变化。"]])
+        self.assertIn("仅为发货日期", record["desc"])
+        self.assertNotRegex(str(model), "PRIVATE_SAMPLE|private-canary")
+
+    def test_timestamps_do_not_swallow_pending_work_or_plain_verbs(self):
+        prior = "已核验：2026-12-20T09:00Z 已给初稿。\n下一步：\n"
+        self.note("goals/followup.md", "# 表单\n" + "".join(
+            f"## 任务 {n}\n{prior}{text}\n" for n, text in enumerate((
+                "更新：补录门店联系人。", "创建：归档文件。",
+                "更新：2026-12-28T11:00Z 追加签字。\n- 等待审批。",
+                "Created: 2026-12-19T08:00Z\nSend draft.",
+                "Updated: 2026-12-28T11:00Z Added reviewer.\nVerify signature."))))
+        tasks = self.board()[1]["tasks"]
+        self.assertEqual([r["state"] for r in tasks], ["有进展"] * 5)
+        self.assertEqual([r["next"] for r in tasks], [
+            "更新：补录门店联系人。", "创建：归档文件。", "等待审批。", "Send draft.", "Verify signature."])
+        self.assertEqual(tasks[2]["updatedAt"], "2026-12-28T11:00:00Z")
+        self.assertEqual(tasks[3]["createdAt"], "2026-12-19T08:00:00Z")
+        self.assertEqual(len(self.cli("start")["goals"][0]["openTasks"]), 5)
+
+    def test_private_continuations_cannot_escape_requirements_or_task_lists(self):
+        private = "[PRIVATE_SAMPLE](../memory/private-canary.md)"
+        self.note("goals/fold.md", "# 订单\n### 本期要求\n" + "".join(
+            f"- [ ] 密码：\n{indent}{label}：2026-12-28T15:31Z {private}\n"
+            for label, indent in (("进展", "  "), ("已核验", "  "), ("更新", "\t"), ("下一步", "  "))) +
+            "- [x] 能导出。\n## 校对\n下一步：\n- [ ] 密码：\n"
+            f"  更新：2026-12-28T15:31Z {private}\n- [ ] 主管签名。\n")
+        data = self.board()[1]
+        self.assertEqual([r["met"] for r in data["needs"][0]["requirements"]], [None] * 4 + [True])
+        self.assertIn("主管签名", data["tasks"][0]["next"])
+        for result in (data, self.cli("check"), self.cli("start"), self.cli("tidy")):
+            self.assertNotRegex(str(result), "PRIVATE_SAMPLE|private-canary|15:31")
+
+    def test_metadata_does_not_end_or_split_a_requirement(self):
+        self.note("memory/visible.md", "# 公开要求\n保留现状。")
+        self.note("goals/codes.md", """# 订单号
+### 本期要求
+更新：2026-12-28T15:30Z 用户补充导出要求。
+- 保留前导零，参考[公开说明](../memory/visible.md)。
+- [ ] 密码：
+  更新：2026-12-28T15:31Z [PRIVATE_SAMPLE](../memory/private-canary.md)
+- [x] 能导出。
+
+已交付：2026-12-29T08:20Z 初稿。
+""")
+        model = self.board()[1]
+        goal, = model["needs"]
+        self.assertEqual(goal["state"], "有进展")
+        self.assertEqual([item["met"] for item in goal["requirements"]], [None, None, True])
+        self.assertIn("保留前导零", goal["next"])
+        self.assertEqual(goal["linkedMemory"], ["memory/visible.md"])
+        self.assertNotIn("PRIVATE_SAMPLE", str(model))
+        self.assertNotIn("15:31", str(model))
+        self.assertNotIn("private-canary", str(model))
+        self.assertFalse(self.cli("tidy")["changes"])
+
+    def test_memory_creation_and_history_stay_independent_of_file_date(self):
+        path = self.note("memory/time.md", """# 结算
+创建：2026-12-10 08:00 +08:00
+按门店时区。
+## 变更记录
+- 2026-12-12 11:00 +08:00 修正结算范围。
+- 2026-12-11 形成规则。
+- 2026-12-14 10:00 +08:00 token=PRIVATE_SAMPLE
+- 2026-12-15 10:00 +08:61 时区有误，留在原文。
+""")
+        os.utime(path, (1500000000, 1500000000))
+        memory, = self.board()[1]["memory"]
+        self.assertEqual(memory["createdAt"], "2026-12-10T00:00:00Z")
+        self.assertEqual(memory["updatedAt"], "2026-12-12T03:00:00Z")
+        self.assertTrue(memory["date"].startswith("2017-"))
+        self.assertEqual(memory["desc"], "按门店时区。")
+        self.assertIn("时区有误", memory["document"]["body"])
+        self.assertNotIn("创建：", memory["document"]["body"])
+        self.assertNotIn("PRIVATE_SAMPLE", str(memory))
+
+
 class HandoffTests(ProjectTest):
     def test_folded_task_and_private_table_cannot_create_results_or_links(self):
         self.note("memory/decision.md", "# 决定\n不在公开表里。")

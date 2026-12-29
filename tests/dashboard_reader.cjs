@@ -6,6 +6,114 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
+function exportBoard(root) {
+  const cli = path.join(__dirname, '../skills/agent-loop/scripts/loop.py');
+  return JSON.parse(execFileSync(process.env.PYTHON || 'python3',
+    ['-B', cli, 'board', '--root', root], { encoding: 'utf8' })).board;
+}
+
+async function checkTimes(browser) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-times-'));
+  try {
+    const notes = path.join(root, '.agent-loop');
+    for (const dir of ['goals', 'memory']) fs.mkdirSync(path.join(notes, dir), { recursive: true });
+    const write = (name, text) => {
+      const file = path.join(notes, name);
+      fs.writeFileSync(file, text);
+      const edited = new Date('2018-08-08T12:00:00');
+      fs.utimesSync(file, edited, edited);
+    };
+    write('goals/orders.md', '# 订单\n创建：2026-11-16 08:00 +08:00\n已交付：2026-11-16 09:00 +08:00 首稿。\n' +
+      '## 界面\nCreated: 2026-11-16T00:45:00Z\n进展：2026-11-16 08:50 +08:00 调整文案。\n' +
+      '已交付：2026-11-16 09:10 +08:00 预览已发。\n已核验：2026-11-16 09:20 +08:00 标签准确。\n' +
+      '## 说明\n创建：2026-11-16 08:55 +08:00\n## 旧稿\n下一步：2028-01-01 再看。\n' +
+      '## 返工\n已核验：2026-11-16 08:10 +08:00 旧稿通过。\n进展：2026-11-16 08:40 +08:00 修改新稿。\n');
+    write('goals/items.md', '# 商品\n更新：2026-11-16 08:30 +08:00 缩小范围。\n');
+    write('memory/policy.md', '# 规则\n创建：2026-11-16 08:00 +08:00\n保留例外。\n## 变更记录\n' +
+      '- 2026-11-14 增加说明。\n- 2026-11-16 09:20 +08:00 说明适用范围。\n');
+    write('memory/new.md', '# 编号\n创建：2026-11-16 08:00 +08:00\n保留前导零。\n');
+    write('memory/old.md', '# 旧约定\n按原文复查。\n');
+    const board = exportBoard(root);
+    for (const [width, timezoneId, local] of [
+      [320, 'America/Los_Angeles', '2026/11/15 17:20'], [1280, 'Asia/Shanghai', '2026/11/16 09:20'],
+    ]) {
+      const page = await browser.newPage({ offline: true, reducedMotion: 'reduce', timezoneId,
+        viewport: { width, height: 900 }, colorScheme: width === 320 ? 'dark' : 'light' });
+      page.setDefaultTimeout(4000);
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      const card = name => page.locator('.workCard').filter({ has: page.getByText(name, { exact: true }) });
+      const row = name => page.locator('tr[data-open]').filter({ has: page.getByText(name, { exact: true }) });
+      const detail = page.locator('#detailbody > .actionDate');
+      const stamp = async (scope, label, hm) => {
+        const time = scope.locator('time[datetime="2026-11-16T' + hm + ':00Z"]');
+        assert.equal(await time.count(), 1, label + ' ' + hm);
+        assert.ok((await time.locator('..').innerText()).includes(label));
+        if (hm === '01:20') assert.equal(await time.innerText(), local);
+      };
+      const fits = async () => assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await page.goto(pathToFileURL(board).href + '#overview');
+      assert.equal(await page.locator('.timeline li').count(), 7, 'creation is not progress');
+      assert.doesNotMatch(await page.locator('.goalSummary .callout').innerText(), /\+08:00/);
+      await page.locator('a[href="#needs"]:visible').first().click();
+      await stamp(card('订单').locator('.cardTop'), '子任务', '01:20');
+      await stamp(card('商品').locator('.cardTop'), '更新', '00:30');
+      await card('订单').locator('.cardTitle').click();
+      await stamp(detail, '创建', '00:00');
+      await stamp(detail, '交付', '01:00');
+      await stamp(detail, '子任务', '01:20');
+      assert.doesNotMatch(await detail.innerText(), /核验|文件/);
+      await page.keyboard.press('Escape');
+      await page.locator('a[href="#tasks"]:visible').first().click();
+      await stamp(card('界面').locator('.cardTop'), '核验', '01:20');
+      await stamp(card('返工').locator('.cardTop'), '进展', '00:40');
+      assert.match(await card('返工').locator(':scope > p').innerText(), /08:10 \+08:00 旧稿通过/);
+      assert.equal(await card('界面').locator(':scope > p').innerText(), '标签准确。');
+      await stamp(card('说明').locator('.cardTop'), '创建', '00:55');
+      assert.equal(await page.locator('.lane[aria-label="待推进"] .cardTitle').count(), 2);
+      assert.equal(await card('旧稿').locator('time').count(), 0);
+      await card('旧稿').locator('.readToggle').click();
+      assert.match(await card('旧稿').innerText(), /创建时间未记录/);
+      assert.doesNotMatch(await card('旧稿').innerText(), /2018-08-08/);
+      await card('界面').locator('.readToggle').click();
+      const dates = card('界面').locator('.actionDate');
+      assert.match(await dates.innerText(), /本机时间/);
+      assert.match(await card('界面').locator('.evidence').innerText(), /09:20 \+08:00 标签准确/);
+      await stamp(dates, '创建', '00:45');
+      await stamp(dates, '进展', '00:50');
+      await stamp(dates, '交付', '01:10');
+      await stamp(dates, '核验', '01:20');
+      await fits();
+      await page.locator('[data-do="layout:list"]').click();
+      await stamp(row('界面'), '核验', '01:20');
+      await stamp(row('说明'), '创建', '00:55');
+      await fits();
+      await page.locator('a[href="#memory"]:visible').first().click();
+      await page.locator('[data-do="view:list"]').click();
+      assert.deepEqual(await page.locator('#table .rowbutton .mono').allTextContents(), ['policy', 'new', 'old']);
+      await stamp(row('规则'), '变更', '01:20');
+      await stamp(row('编号'), '创建', '00:00');
+      assert.match(await row('旧约定').innerText(), /2018-08-08（文件修改）/);
+      await row('规则').locator('.rowbutton').click();
+      await stamp(detail, '创建', '00:00');
+      await stamp(detail, '变更', '01:20');
+      assert.equal(await page.locator('#detail time[datetime="2026-11-14"]').innerText(), '2026-11-14');
+      await page.keyboard.press('Escape');
+      await page.locator('[data-do="view:history"]').click();
+      const history = page.locator('#content .timeline');
+      assert.equal(await history.first().getByText('创建记忆').count(), 2);
+      assert.equal(await history.last().locator('li').count(), 1);
+      assert.match(await history.last().innerText(), /旧约定/);
+      await fits();
+      assert.deepEqual(errors, []);
+      await page.close();
+    }
+    console.log('PASS separate creation, activity, task and file dates across time zones');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
 async function checkHandoffs(browser) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-delivery-'));
   const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
@@ -17,10 +125,7 @@ async function checkHandoffs(browser) {
     fs.mkdirSync(goals, { recursive: true });
     fs.writeFileSync(path.join(goals, 'orders.md'),
       '# 订单\n已交付：已交给用户。\n## 标签\n已交付：修正文案。\n## 筛选\n已核验：清空保序。\n');
-    const cli = path.join(__dirname, '../skills/agent-loop/scripts/loop.py');
-    const exportBoard = () => JSON.parse(execFileSync(process.env.PYTHON || 'python3',
-      ['-B', cli, 'board', '--root', root], { encoding: 'utf8' })).board;
-    const board = exportBoard();
+    const board = exportBoard(root);
     await page.goto(pathToFileURL(board).href + '#tasks');
     const title = page.locator('.lane[aria-label="已交付"] .cardTitle');
     assert.equal(await title.innerText(), '标签');
@@ -44,7 +149,7 @@ async function checkHandoffs(browser) {
     fs.writeFileSync(path.join(goals, 'orders.md'),
       '# 订单\n## 标签\n已核验：上期样张。\n已交付：本期新稿。' + '字'.repeat(500) +
       '审批附件。\n## 筛选\n已核验：旧版通过。\n- [ ] 等待签字\n');
-    exportBoard();
+    exportBoard(root);
     await page.reload();
     await page.locator('a[href="#memory"]:visible').first().click();
     for (const [query, current] of [['审批附件', '本期新稿'], ['等待签字', '等待签字']]) {
@@ -55,7 +160,7 @@ async function checkHandoffs(browser) {
     fs.writeFileSync(path.join(goals, 'orders.md'),
       '# 订单\n已交付：完成旧版。\n\n### 本期要求\n- [x] 区分 007 和 7。\n' +
       '- [ ] 取消后**不再发送**。\n- 沿用用户时区。\n\n## 标签\n已核验：2026-11-16 09:20 +08:00 标签准确。\n');
-    exportBoard();
+    exportBoard(root);
     await page.goto(pathToFileURL(board).href + '#needs');
     await page.reload();
     await page.locator('[data-do="layout:board"]').click();
@@ -83,7 +188,7 @@ async function checkHandoffs(browser) {
     const current = '# 订单\n已交付：预览。\n## 筛选\n已核验：原版顺序正确。\n' +
       '已核验：pilot=True PRIVATE_INPUT\n';
     fs.writeFileSync(path.join(goals, 'orders.md'), current);
-    exportBoard();
+    exportBoard(root);
     assert.doesNotMatch(fs.readFileSync(board, 'utf8'), /PRIVATE_INPUT/);
     await page.goto(pathToFileURL(board).href + '#tasks');
     await page.reload();
@@ -96,7 +201,7 @@ async function checkHandoffs(browser) {
     await detail.locator('details.readHistory summary').click();
     assert.match(await detail.innerText(), /原版顺序正确/);
     fs.writeFileSync(path.join(goals, 'orders.md'), current + '已核验：新版也保留原序。\n');
-    exportBoard();
+    exportBoard(root);
     await page.reload();
     assert.match(await page.locator('.lane[aria-label="已核验"]').innerText(), /新版也保留原序/);
     assert.doesNotMatch(await card.innerText(), /核验说明已隐藏/);
@@ -147,6 +252,8 @@ module.exports = async function reader(browser, file) {
     assert.equal(await detail.locator('.readAnswer code').textContent(), '390 px');
     assert.match(await detail.locator('.follow').innerText(), /320 px/);
     assert.equal(await detail.locator('.readAnswer:not([hidden]) > .follow:first-child').count(), 1);
+    // A longer goal can put this button below the fold. Measure the disclosure after keyboard focus.
+    await all.focus();
     const top = (await all.boundingBox()).y;
     await all.press('Enter');
     assert.equal(await all.innerText(), '全部收起');
@@ -237,4 +344,5 @@ module.exports = async function reader(browser, file) {
     console.log('PASS Markdown and inline records at ' + width + 'px');
   }
   await checkHandoffs(browser);
+  await checkTimes(browser);
 };

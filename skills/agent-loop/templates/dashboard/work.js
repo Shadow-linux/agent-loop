@@ -84,13 +84,23 @@ function taskBits(t) {
     adr ? 'ADR ' + adr : '',
   ].filter(Boolean);
 }
+function resultSummary(row) {
+  // Remove a duplicate prefix only in previews of an explicitly dated result.
+  // The reader keeps the original text, including its source timezone.
+  const task = 'req' in row;
+  const proof = task && !handedOff(row) && (row.document?.proof || row.proof);
+  const text = proof || (task ? row.document?.delivery : row.document?.proof) || row.handoff?.summary;
+  const date = proof ? row.verifiedAt : row.deliveredAt;
+  const current = !task || (date === row.date && row.state === (proof ? '已核验' : '已交付'));
+  return current && date && text ?
+    text.replace(/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d(?::\d\d)? ?(?:Z|[+-]\d\d:\d\d)\s+/, '') : text;
+}
 function workCard(x, isTask, lane) {
   const fs = rowFeatures(x);
   const flag = x.state !== lane ? badge(x.state) : '';
   const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + (x.document?.next || x.next) :
-    isTask && handedOff(x) ? (x.document?.delivery || x.handoff?.summary) :
-    x.proofHidden ? hiddenProofNotice :
-    (x.document?.proof || x.proof || x.handoff?.summary || x.goal || x.verification);
+    x.proofHidden && !handedOff(x) ? hiddenProofNotice :
+    (resultSummary(x) || x.goal || x.verification);
   const owner = isTask && x.note && x.req ? nameOf(x.req) : '';
   const { count, total, delivered, label } = isTask ? {} : reqStats(x.id);
   const bits = isTask ? taskBits(x) : [

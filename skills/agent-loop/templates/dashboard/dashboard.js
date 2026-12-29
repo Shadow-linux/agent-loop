@@ -125,6 +125,10 @@ const data = JSON.parse($('#board-data').textContent, (_, value) =>
   typeof value === 'string' ? escaped(value) : value
 );
 const { needs, tasks, features = [], sources, memory, changes, relations, events } = data;
+// The table and its paged trace must use the same order. File edits are only a fallback display.
+const memoryChange = m => m.updatedAt || m.history.at(-1)?.[0] || (!m.note && m.date) || '';
+const memoryDate = m => memoryChange(m) || m.createdAt || '';
+const memoryRows = [...memory].sort((a, b) => memoryDate(b).localeCompare(memoryDate(a)));
 const firstMemory = memory.find((m) => m.note && m.uses.length) || memory.find((m) => m.note) || memory[0];
 const firstNode = firstMemory?.id || needs[0]?.id || tasks[0]?.id || Object.keys(sources)[0];
 const entries = new Map([...needs, ...tasks, ...memory].map((x) => [x.id, x]));
@@ -178,9 +182,10 @@ const cmds = [
 ];
 document.querySelectorAll('[data-project]').forEach((el) => (el.textContent = sourceText(data.project)));
 const snapshotTime = $('#snapshot-time');
-snapshotTime.textContent = new Date(snapshotTime.dateTime).toLocaleString('zh-CN', {
+const localClock = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
+snapshotTime.textContent = localClock.format(new Date(snapshotTime.dateTime));
 $('[data-root]').textContent = sourceText(data.source || '未建立项目记录');
 if (data.example) {
   document.querySelectorAll('.prototype').forEach((el) => (el.textContent = '示例数据'));
@@ -410,7 +415,7 @@ function tableView(arr, type) {
   const mem = type === 'memory',
     task = type === 'tasks';
   const cols = mem
-    ? ['记忆', '分类', '来源', '关联任务', '记录日期']
+    ? ['记忆', '分类', '来源', '关联任务', '记录时间']
     : task
       ? ['任务', '需求', '进度', '关联记忆', '最近记录']
       : ['需求', '进度', '任务进度', '关联记忆', '最近记录'];
@@ -433,7 +438,7 @@ function tableView(arr, type) {
             x.kind,
             badge(x.state),
             '<span class="linked">' + icon('link') + x.uses.length + ' 项</span>',
-            localTime(x.history.at(-1)?.[0]) || (x.note && x.date ? x.date + '（文件修改）' : '—'),
+            actionTime(x) || '—',
           ]
         : task
           ? [x.req ? mdInline(nameOf(x.req)) : '未关联', badge(stage(x)), links + ' 条', actionTime(x) || '—']
@@ -491,7 +496,7 @@ function recordTerms(x) {
 }
 
 function filteredRows(which) {
-  const all = which === 'memory' ? memory : which === 'needs' ? needs : tasks;
+  const all = which === 'memory' ? memoryRows : which === 'needs' ? needs : tasks;
   return all.filter((x) => {
     const s = stage(x);
     if (which !== 'memory' && state.feature && !rowFeatures(x).some((f) => f.id === state.feature)) return false;
@@ -563,7 +568,9 @@ function fillTable() {
 function renderHistory() {
   const recorded = [], timestamps = [];
   for (const m of memory) {
-    if (m.note && !m.history.length && m.date) {
+    if (m.createdAt) {
+      recorded.push({ date: m.createdAt, id: m.id, label: m.name, line: '创建记忆' });
+    } else if (m.note && !m.history.length && m.date) {
       timestamps.push({ date: m.date, id: m.id, label: m.name, line: '文件最近修改' });
     }
     for (const [date, line] of m.history) {
@@ -573,7 +580,7 @@ function renderHistory() {
   const section = (title, rows) => '<section class="panel"><div class="panelhead pair"><h2>' + title +
     '</h2><span class="mini">' + rows.length + '</span></div>' +
     timeline(rows.sort((a, b) => b.date.localeCompare(a.date))) + '</section>';
-  return (recorded.length || !timestamps.length ? section('记忆变更与来源事件', recorded) : '') +
+  return (recorded.length || !timestamps.length ? section('记忆创建、变更与来源事件', recorded) : '') +
     (timestamps.length ? section('仅有文件时间', timestamps) : '');
 }
 function timeline(items) {
@@ -584,9 +591,8 @@ function timeline(items) {
     items
       .map(
         ({ date, id, label, line, evidence }) =>
-          '<li><time>' +
-          (date ? localTime(date) : '未标注日期') +
-          '</time><span class="dot"></span><div class="linebody">' +
+          '<li>' + (timeTag(date) || '<span class="small">未标注日期</span>') +
+          '<span class="dot"></span><div class="linebody">' +
           (id ? action('item:' + id, mdInline(subject(id, label) + ' · ' + label), 'event-title') : '<b>' + mdInline(label) + '</b>') +
           '<p>' +
           mdInline(line) +
@@ -655,23 +661,43 @@ function progress(id) {
     nameOf(id) + ' ' + label + '" value="' + count + '" max="' + total + '"></progress></div>';
 }
 
-function localTime(value) {
-  if (!/^\d{4}-\d\d-\d\dT/.test(value)) return value;
-  const d = new Date(value);
-  if (!Number.isFinite(+d)) return value;
-  return d.toLocaleString('zh-CN', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
+function timeTag(value) {
+  if (!value) return '';
+  // A calendar day has no timezone. Only convert instants normalized by the exporter.
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) return '<time datetime="' + value + '">' + value + '</time>';
+  if (!/^\d{4}-\d\d-\d\dT.*Z$/.test(value) || !Number.isFinite(Date.parse(value))) return '';
+  return '<time datetime="' + value + '" title="按本机时区显示 · ' + localClock.resolvedOptions().timeZone +
+    '">' + localClock.format(new Date(value)) + '</time>';
+}
+function recordTimes(row) {
+  const times = [];
+  const add = (label, date) => { if (date) times.push([label, date]); };
+  add('创建', row.createdAt);
+  if (row.history) {
+    add('变更', memoryChange(row));
+  } else {
+    add('进展', row.progressAt);
+    add('交付', row.deliveredAt);
+    add('核验', row.verifiedAt);
+    if (![row.progressAt, row.deliveredAt, row.verifiedAt].includes(row.updatedAt)) add('更新', row.updatedAt);
+    // A child's event changes the goal's order, never its own delivery or verification.
+    if (!('req' in row) && row.date > (row.createdAt || '') && row.date > (row.updatedAt || ''))
+      add('子任务记录', row.date);
+  }
+  return times;
+}
+function labeledTime(label, date) {
+  return '<span class="recordTime">' + label + ' ' + timeTag(date) + '</span>';
 }
 function actionTime(row) {
-  if (!row.date) return '';
-  if (!row.note) return row.date;
-  return '<time datetime="' + row.date + '" title="按本机时区显示">' + localTime(row.date) + '</time>';
+  if (!row.note) return timeTag(row.history ? memoryDate(row) : row.date);
+  const times = recordTimes(row);
+  if (!times.length)
+    return row.history && row.date ? '<span>' + timeTag(row.date) + '（文件修改）</span>' : '时间未记录';
+  if (row.history) return labeledTime(...times.at(-1));
+  const latest = times.filter(([label, date]) => date === row.date && label !== '创建');
+  // A shared timestamp does not tell us which of two actions came last.
+  return latest.length > 1 ? labeledTime('记录', row.date) : labeledTime(...(latest[0] || times[0]));
 }
 
 function overview() {
@@ -694,7 +720,7 @@ function overview() {
       mdBlock(clip(latest.document?.body?.split(/\n\s*\n/, 1)[0] || latest.goal || '', 360), 3) +
       (latest.requirements?.length ? '<p class="small">' + requirementCount(latest) + ' 已落实</p>' : '') +
       (latest.handoff?.summary ? '<div class="callout">' + (handedOff(latest) ? '交付记录' : '上次交付') +
-        ' · ' + mdInline(latest.document?.proof || latest.handoff.summary) + '</div>' : '') +
+        ' · ' + mdInline(resultSummary(latest)) + '</div>' : '') +
       (taskGroups.has(latest.id) ? progress(latest.id) : '') +
       action('item:' + latest.id, '查看目标与任务 ' + icon('arrow'), 'link')
     : '<div class="row">' + icon('file') + '<strong>目标笔记</strong></div>' +
@@ -706,8 +732,7 @@ function overview() {
   const preview = highlights.slice(0, 3).map((row) =>
     action('item:' + row.id,
       '<span><strong>' + mdInline(row.title) + '</strong><span>' +
-      mdInline(row.document?.next || row.next || (handedOff(row) && row.document?.delivery) ||
-        row.document?.proof || row.proof || row.document?.delivery || row.handoff.summary) + '</span></span>' + icon('right'), 'noteLink')
+      mdInline(row.document?.next || row.next || resultSummary(row)) + '</span></span>' + icon('right'), 'noteLink')
   ).join('');
   const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
     (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
@@ -721,7 +746,7 @@ function overview() {
     '</section><section class="panel gutter nextNotes">' + sidebar + '</section></div>' +
     '<section class="panel block"><div class="panelhead spread"><h2>近期记录</h2>' +
     action('goto:tasks', '全部任务 ' + icon('arrow'), 'link') + '</div>' +
-    (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无标明时间的进展、交付或核验记录。</p>') +
+    (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无标明时间的更新、进展、交付或核验记录。</p>') +
     '</section>'
   );
 }
@@ -1115,13 +1140,13 @@ function itemDetail(id) {
     '<div class="spread readMeta">' + meta(s ? '原始记录' : labelOf(id)) + badgeTop + '</div><h3>' + mdInline(nameOf(id)) + '</h3>';
   if (m) {
     html +=
+      readingTimes(m) +
       readBody(m) +
       (m.why ? '<div class="callout">' + mdBlock(m.why) + '</div>' : '') +
       where(m.path) + related(m.origin, '依据') +
       taskList(m.uses.map(key => by(tasks, key)), '关联的执行任务', { memoryNote: m });
     if (m.history.length)
       html += '<h4>变更记录</h4>' + timeline(m.history.slice().sort((a, b) => b[0].localeCompare(a[0])).map(([date, label]) => ({ date, label, line: '' })));
-    if (m.note && m.date) html += '<p class="meta">文件最近修改于 ' + m.date + '</p>';
   } else if (t) {
     html += workReading(t);
     const used = work.byTask.get(t.id) || [];

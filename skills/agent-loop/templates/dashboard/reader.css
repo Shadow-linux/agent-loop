@@ -135,8 +135,29 @@ dialog.reader:has(.readGroup, .readHistory) {
   cursor: pointer;
 }
 .actionDate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
   font-variant-numeric: tabular-nums;
-  margin: 12px 0;
+  margin: 8px 0;
+}
+.recordTime {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+.recordTime time {
+  white-space: nowrap;
+}
+.clockLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+.clockLabel .ico {
+  width: 14px;
+  height: 14px;
 }
 .readGroup, .inlineRecord {
   container-type: inline-size;

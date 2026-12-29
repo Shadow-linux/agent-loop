@@ -17,6 +17,11 @@ _SENSITIVE = re.compile(
     r"://|/Users/|/home/|\b[A-Z_]\w*=\S|\$[({A-Z_])"
 )
 _BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+_DECORATION = re.compile(r"^(?:\[[ xX]\]|\d+[.)]|[\W_])+")
+# Strip even imprecise clocks from the start of a command or empty result.
+# Only ACTION_TIME establishes an actual timestamp.
+LOOSE_CLOCK = r"(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d(?::\d\d(?:[.,]\d+)?)?(?: ?(?:Z|[+-]\d\d:?\d\d))?|\d{4}-\d\d-\d\d"
+_DATE_PREFIX = re.compile(r"^(?:" + LOOSE_CLOCK + r")(?=[\s:：])", re.I)
 ACTION_TIME = re.compile(
     r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?) ?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)\s+"
 )
@@ -65,10 +70,11 @@ def _private(text):
         return True
     bare = re.sub(r"[*`~]|__", "", visible)
     for cell in bare.split("|"):
-        cell = re.sub(r"^(?:\s*(?:>+|#{1,6}|[-+]|\d+[.)]|\[[ xX]\])\s*)+", "", cell)
-        cell = re.sub(r"^(?:下一步|进展|已核验|已交付|Next|Progress|Verified|Delivered)\s*[:：]\s*", "", cell.strip(), flags=re.I)
-        # Strip even a local clock for privacy. Only an offset can date an action.
-        cell = re.sub(r"^(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d(?::\d\d)?(?: ?(?:Z|[+-]\d\d:?\d\d))?\s+", "", cell)
+        cell = _DECORATION.sub("", cell)
+        cell = re.sub(r"^(?:创建|更新|下一步|进展|已核验|已交付|Created|Updated|Next|Progress|Verified|Delivered)\s*[:：]\s*", "", cell.strip(), flags=re.I)
+        # A date, local clock or separator must not conceal a private command.
+        cell = _DECORATION.sub("", _DATE_PREFIX.sub("", cell))
+        cell = _DECORATION.sub("", re.sub(r"^(?:形成|修正|失效)\s*[:：]", "", cell))
         if _SENSITIVE.search(cell) or re.fullmatch(r"密码|令牌|密钥|环境变量", cell.strip()):
             return True
     return False
@@ -78,7 +84,7 @@ def public_link_text(text):
     # A hidden line cannot contribute a path to either the graph or the tidy preview.
     if "[" not in text:
         return ""
-    rows = (row for row, _ in note_lines(text, links=True)) if "|" in text else text.splitlines()
+    rows = (row for row, _ in note_lines(text, links=True))
     return "\n".join("" if "[" in row and _private(_captions(row)) else row for row in rows)
 
 
@@ -103,7 +109,7 @@ def protect_folded_headings(text):
     return "\n".join(lines)
 
 
-def note_lines(text, *, fields_only=False, links=False):
+def note_lines(text, *, fields_only=False, links=False, memory=False):
     """Flag examples for field readers. Filter private rows in displayed notes."""
     # A destination can span lines. Keep link syntax until progress hints are parsed.
     if not (fields_only or links) and "](" in text and "\n" in text:
@@ -111,12 +117,32 @@ def note_lines(text, *, fields_only=False, links=False):
     lines = text.splitlines()
     in_table = hidden = quoted = listed = False
     folded = 0
+    private_indent = None
+    private_open = False
     for i, line in enumerate(lines):
+        # Apply the same list boundary to the reader, action parser and link index.
+        # A private item can introduce a value on a further-indented line.
+        if private_indent is not None and line.strip():
+            expanded = line.expandtabs(4)
+            if len(expanded) - len(expanded.lstrip()) > private_indent:
+                # Preserve the existence of nested work without exporting any
+                # of its text, timestamp or links, once per private parent.
+                detail = note_content(line)
+                if (not (links or memory or private_open) and
+                        (re.match(r"\[\s\]\s+\S", detail) or _OPEN_WORK.match(detail))):
+                    yield "- [ ] 有后续事项，请查看原始笔记。", False
+                    private_open = True
+                continue
+            private_indent = None
         in_example = folded
         if not fields_only and "<" in line:
             folded = _fold_depth(folded, line)
         # An unmarked line can still be a short table row or continue a quote or list.
         item = _BULLET.match(line.lstrip())
+        if item and not fields_only and _private(_captions(line)):
+            expanded = line.expandtabs(4)
+            private_indent = len(expanded) - len(expanded.lstrip())
+            private_open = bool(re.match(r"\[\s\]\s+\S", note_content(line)))
         if not line.strip() or HEADING.match(line) or _BREAK.match(line) or line.startswith("\0agent-loop:"):
             in_table = hidden = quoted = listed = False
         elif item:
@@ -136,7 +162,7 @@ def note_lines(text, *, fields_only=False, links=False):
         # establish a project setting, a delivery or an approval.
         continued = listed and not item and (fields_only or bool(_RESULT.match(line)))
         # Folded examples do not establish success. Keep actual open items visible.
-        yield line, in_table or quoted or continued or bool(in_example and _RESULT.match(note_content(line)))
+        yield line, in_table or quoted or continued or bool(in_example and (memory or _RESULT.match(note_content(line))))
 
 
 def reading_line(raw):
@@ -202,11 +228,14 @@ _TAG = re.compile(r"""<(/?)([a-zA-Z][\w:-]*)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*'
 _RAW = {"pre", "code", "script", "style", "textarea", "samp", "template"}
 _GUIDE_WRAPPERS = {"details", "div", "article", "section", "aside", "figure", "table", "ul", "ol", "dl"}
 _OPEN_WORK = re.compile(r"\s*(?:下一步|进展|Next|Progress)\s*[:：]", re.I)
-_RESULT = re.compile(r"\s*(?:已核验|已交付|Verified|Delivered)\s*[:：]", re.I)
+_RESULT = re.compile(r"\s*(?:创建|更新|已核验|已交付|Created|Updated|Verified|Delivered)\s*[:：]", re.I)
 
 
 def next_detail(line):
     """A bare Next marker can wrap onto one plain line, never a field or section."""
+    # Without a timestamp these may be literal verbs in a pending instruction.
+    if re.match(r"\s*(?:创建|更新|Created|Updated)\s*[:：]", line, re.I):
+        return True
     return not any(pattern.match(line) for pattern in (HEADING, _BREAK, _OPEN_WORK, _RESULT))
 
 

@@ -1,6 +1,6 @@
 # Agent Loop for Codex and DeepSeek Harness
 
-**Current version:** 2.1.0
+**Current version:** 2.1.1
 
 Tell your agent what to deliver. It works from the actual project, chooses the steps and fixes problems within scope. It can hand back the result directly. A small standalone fix needs no task log.
 
@@ -12,7 +12,7 @@ A [commit request](skills/agent-loop/references/runtime.md#requested-commits) ad
 
 Before substantial work, the agent writes or resumes the [goal and its tasks](skills/agent-loop/references/work.md) in plain Markdown. It records real progress, blockers, deliveries and any verification evidence. A task can be delivered without a test result. The offline dashboard is generated on request. Multiple goals can coexist. A missing subtitle file need not delay another requested deliverable. No state machine, JSON reports, required Feature package or extra task command.
 
-The agent checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it reconsiders the assumption behind the previous fix. During delivery it keeps useful lessons, when to revisit them and the evidence behind them. No separate cleanup command is needed.
+The agent checks [project memory](skills/agent-loop/references/memory.md) when past experience could change a decision. It looks for exceptions in the current inputs and rechecks the scope after switching tasks. If a bug returns, it reconsiders the assumption behind the previous fix. It records when a lesson was learned or revised, the source and when to revisit it. No separate cleanup command is needed.
 
 [中文使用手册](skills/agent-loop/Usage.md) · [Visual briefs](skills/agent-loop/references/briefs.md) · [Memory](skills/agent-loop/references/memory.md) · [Existing projects](skills/agent-loop/references/project-guidance.md) · [Changes](CHANGELOG.md)
 
@@ -24,13 +24,13 @@ Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work fro
 
 ### Install or update from either tool
 
-> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.0. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.1. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
 
 Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
 
 ### Shared setup for both tools
 
-Use the latest contents of [`v2.1.0`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.0) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+Use the latest contents of [`v2.1.1`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.1) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
 
 For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
 
@@ -42,11 +42,11 @@ For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project ro
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.0). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.1). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.0. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.1. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -58,7 +58,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.0 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
@@ -99,7 +99,9 @@ Write requirements and observed results in plain language. Keep commands and par
 
 Use the existing `.agent-loop/` or `agent-loop/` directory. Each substantial objective has a short note in `goals/`. Ordinary delivery requests in an enrolled project work without a special command. A question, plan-only request or check does not change notes. Use `memory/` for reusable knowledge with an explicit source. See [a small example](examples/notebook/.agent-loop/goals/orders.md). Missing test notes alone create no new work. No Python is required to plan, deliver, reconcile or read notes.
 
-For multi-part work, the agent keeps the user's requirements above the tasks in the [goal](skills/agent-loop/references/work.md#keep-one-goal-current). A short `### Requirements` checklist preserves exceptions and later changes across interruptions. The dashboard shows coverage separately from task counts. A checked entry records a result. The lead checks it against the actual work and follows relevant linked goals before claiming completion. Dated entries use the recorded action time and offset. An edit elsewhere in the file cannot re-date a task.
+For multi-part work, the agent keeps the user's requirements above the tasks in the [goal](skills/agent-loop/references/work.md#keep-one-goal-current). A short `### Requirements` checklist preserves exceptions and later changes across interruptions. The dashboard shows coverage separately from task counts. A checked entry records a result. The lead checks it against the actual work and follows relevant linked goals before claiming completion.
+
+Each new goal and task gets its own [creation time](skills/agent-loop/references/work.md#record-event-times), even while pending. Progress, delivery and verification carry the actual time and UTC offset. A change in scope can have its own update. Editing another task leaves these times alone. Missing historical times stay unknown and never block work.
 
 The agent follows existing conventions and looks up original sources when a design decision warrants research. It can suggest closing finished work while retaining history. Closing, archiving and deleting each need specific approval.
 
