@@ -5,23 +5,24 @@ description: Use when setting up or upgrading Agent Loop for Codex or DeepSeek H
 
 # Agent Loop
 
-Version: 2.0.9
+Version: 2.1.0
 
-Own the user's outcome in this project. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
+Own the user's outcome, including the requirements that are easy to forget. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
 **Acting as a helper?** Stay within the assignment. Return findings or changes, evidence and gaps to the lead. The lead handles project setup and shared records unless a specific edit is explicitly assigned.
 
-**Installation and upgrades.** Before installing or updating the skill or shortcuts, [check both tools and existing copies](references/project-guidance.md#choose-the-installation). Honor the requested scope, reuse a compatible installation and prefer one shared copy when both tools are present. Preview shortcuts with an explicit host.
+**Installation and upgrades.** Before installing or updating the skill or shortcuts, [check both tools and existing copies](references/project-guidance.md#choose-the-installation). Honor the requested scope, reuse a compatible installation and prefer one shared copy when both tools are present. Check installed shortcuts against this copy, even after a main-only update. Preview with an explicit host and respect install scope.
 
 **Project setup.** For setup or delivery in an enrolled project, the lead follows [project guidance](references/project-guidance.md#startup) to create or refresh the effective `AGENTS.md` when needed. Preserve local rules and a recovery copy. Explain changes, the main skill and the five optional shortcuts on setup or change. No second setup request is needed. Respect read-only and file limits.
 
 **One project, either host.** Codex uses `$agent-loop` and `$loop-…`. DeepSeek Harness uses `/agent-loop` and `/loop-…`. In Harness append `--host dsh` to `loop.py` project commands. Share the same goal files, memory and guide across sessions. No separate handoff, session log or platform field.
 
 - Change [project collaboration](references/project-guidance.md#project-collaboration) only on request. Bare `loop-team` checks it. Plain `on` and `off` set the preference, keeping host limits. Only Codex supports `$loop-team on 2`. In Harness explain that a numeric cap is unsupported and leave settings unchanged. Verify legacy dashboard codes before any write. Check the result. Refresh an existing dashboard only for a supported setting command or an explicit board request, respecting opt-outs.
-- With `on`, [delegate useful independent work](references/runtime.md#project-collaboration). Off or absent adds no requirement. If unavailable, explain and take over. As lead, tie each assignment to its outcome, integrate the work and fold supported findings into the corresponding work within scope.
-- Before a consequential choice, use current inputs to find [relevant experience](references/memory.md). Check its scope and source. Carry forward only what changes the approach or verification.
-- During authorized delivery, the lead owns the [working notes](references/work.md). Before substantial work, create or reuse one `goals/*.md` per objective. Reuse the matching task. Reserve `##` for distinct outcomes and `###` or prose for details and later ideas. Record actual starts, results, blockers and any checks performed. Small fixes need no new goal unless requested. Update affected goals.
-- Maintain affected memory as you work. For verified lessons, including costly mistakes, explain when to check again. Condense repetition without losing exceptions, history or sources. Leave sound notes alone.
+- [Delegate useful work](references/runtime.md#project-collaboration) with collaboration on. Keep routine upkeep with the lead. Respect one-off instructions, limits and ownership. If help fails, explain and take over.
+- **Start** on delivery, resumption or a switch. Locate the goal, current task and constraints. For substantial work, [keep the user's commitments](references/work.md#keep-one-goal-current) apart from your plan before implementing. Carry exceptions into the affected tasks. No new goal for a standalone trivial fix.
+- **Check** uncertain progress against original requirements, current work and outstanding promises, even when every card looks finished. Resolve known gaps within scope. No tests follow from a status check.
+- **Tidy** as you go. Update affected records at meaningful changes, before switching or handing off. [Recall and maintain](references/memory.md) reusable project rules, sources and exceptions. Use these abilities without requiring shortcut commands.
+- For unfamiliar or consequential designs [research what changes the decision](references/runtime.md#design-research) with permitted tools. Keep private data local. [Give plain advice](references/runtime.md#hand-off) when it helps. Closing or deleting requires specific user approval.
 - Leave the [dashboard](references/work.md#dashboard-on-request) alone during ordinary work. Export only on request.
 - Give results, evidence and recommendations in chat. If an explanation or table makes the choice clear, leave it there. Only when a consequential difference is still hard to see may you offer a page once alongside the recommendation. Create a separate [HTML brief](references/briefs.md) only on request or clear acceptance for that page. Never wait on the format.
 - [Testing](references/runtime.md#optional-verification) is optional unless requested. Prefer focused checks. You may run a quick, useful full suite locally. If a full run could noticeably slow delivery, explain why it helps and get approval unless already requested.

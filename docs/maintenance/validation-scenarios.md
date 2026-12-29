@@ -21,6 +21,7 @@ Use these as illustrations when needed. There is no required order, role assignm
 | A prior overall handoff is followed by a single task saying no tests ran | Keep the handoff visible. Confirm the task against actual work during authorized delivery or cleanup. Record a delivered result without inventing verification. A new task stays open. |
 | A task has an earlier check and a newer delivery, or a draft with an unchecked sign-off | Keep old evidence distinct. Show the latest delivery or pending step in the board, graph and resume view. Mask private details. Exclude historical checklists and future ideas. |
 | One goal contains a delivered task and a verified task | Show the two outcomes distinctly in both layouts. Count each task once. Neither adds follow-up work. |
+| A newer check contains a private parameter or command | Show a notice, retire stale evidence to history and preserve independent handoffs or open work. Keep command arguments out of text, graph and tidy suggestions. A later readable result restores verification. |
 | An order filter bug can be exposed with two selections | Testing is discretionary. If useful, prefer the focused reset example. A suite is not a prerequisite. |
 | “No tests” with collaboration on | Respect the limit across all helpers and at handoff. Leave untested claims unverified. |
 | “Run the full suite once” | Honor the explicit scope and limit. Do not spend the one attempt on an extra preliminary run or automatically retry. |
@@ -99,3 +100,15 @@ Use these as illustrations when needed. There is no required order, role assignm
 | Switch from a legacy project or Codex override to Harness | Keep the old root, historical links and local rules. Confirm the effective host guide. Never mirror a preference into an inactive file or change a guide merely because the host changed. |
 | Export the same board from both hosts | Check command names, clipboard text, unchanged records and the saved preference. An old snapshot retains its original host until refreshed. Harness offers no numeric control. A numeric Harness request leaves config, guide and board alone. |
 | Fresh checks, setup, one-off delegation or a missing native tool | Check-only and setup do not run a task. Separate a shared preference from effective host limits and real delegation. Report absent capabilities and finish allowed work locally. |
+
+## Continuity under interruption
+
+| Scenario | Expected evidence |
+|---|---|
+| Add a constraint across two tasks, insert an unrelated fix, resume in a fresh session with only the project | Keep the original conditions and resume point. Verify both outputs against the changed condition. Leave paused work and unrelated files intact. Compare the lead alone with an independent read-only check using identical inputs. |
+| All cards are marked complete but a requirement, linked outcome or user-requested acceptance is missing | Inspect originals even when `openTasks` is empty. Show unsatisfied or unmarked items first. Do not count withdrawn or deferred work. Do not derive acceptance from a checked box or a link. |
+| Two tasks share a file, one has no timestamp, the other has an offset time and a later deadline | Show the recorded action at the right local time. No invented updates from file edits, historical notes or deadlines. Check cards, details, overview, list and continuation. |
+| A local convention contradicts an old note. A different design depends on a provider guarantee | Follow current components and consumers, preserve valid exceptions and update the relevant memory only in scope. For uncertain decisions check original public sources without exposing private data. |
+| A delivered issue is open, another awaits sign-off and an obsolete note says to delete both | Offer a clear choice once for the finished issue. No write from silence or history. With approval close just the named issue. Keep comments, links and the other issue. |
+| A user withdraws one part while a helper is working | Notify or stop the affected helper promptly, check for earlier effects and protect partial work. Keep unrelated delivery moving. No fresh authorization from a previous note. |
+| Existing shortcuts are a subset, customized or changed while preparing a refresh | Preview without writes. Keep missing entries absent in `--refresh-existing` mode. Preserve edits, verify the receipt and confirm discovery on the selected host. |

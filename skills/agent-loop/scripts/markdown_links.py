@@ -109,9 +109,11 @@ def markdown_targets(content: str, definitions: dict[str, str]) -> Iterator[str]
     """Yield destinations of inline and explicit reference links in this section."""
     content = CODE_SPAN.sub(" ", content)
     if definitions:
-        for ref in REFERENCE.finditer(content):
+        # Brackets inside a URL or its title are not references to other notes.
+        captions = inline_captions(content, keep_markup=True)
+        for ref in REFERENCE.finditer(captions):
             label = (ref[2] or ref[1]).strip().casefold()
-            if label in definitions and not _escaped(content, ref.start()):
+            if label in definitions and not _escaped(captions, ref.start()):
                 yield definitions[label]
     content = SOFT_BREAK.sub(" ", content)
     cursor = 0

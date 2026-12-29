@@ -17,6 +17,9 @@ _SENSITIVE = re.compile(
     r"://|/Users/|/home/|\b[A-Z_]\w*=\S|\$[({A-Z_])"
 )
 _BULLET = re.compile(r"^(?:[-*+]|\d+[.)])\s+")
+ACTION_TIME = re.compile(
+    r"(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?) ?(Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)\s+"
+)
 
 
 def heading_pattern(marker):
@@ -51,8 +54,12 @@ def _private(text):
     # Check the readable text as well as the decorated line. A quote, heading,
     # checklist or bold marker must not hide a command or a private field.
     # Runner names in prose are useful evidence. Invocation arguments are private.
-    if re.search(r"\b(?:p?npm\s+(?:run|exec)\b|pytest\s+(?:[-./~]|tests?/))", text, re.I):
-        return True
+    if re.search(r"pytest|npm", text, re.I):
+        invocation = (r"\b(?:p?npm\s+(?:-|(?:run|exec|test)\b)|"
+                      r"pytest\s+(?:[-./~]|tests?\b|[^\s/\\]+[/\\]|[^\s/\\]+\.py\b))")
+        plain = re.sub(r"[*`]|~~|__", "", text)
+        if re.search(invocation, text, re.I) or re.search(invocation, plain, re.I):
+            return True
     visible = re.sub(r"\b(?:pytest|npm|pnpm)\b", "", text)
     if _SENSITIVE.search(visible):
         return True
@@ -60,19 +67,54 @@ def _private(text):
     for cell in bare.split("|"):
         cell = re.sub(r"^(?:\s*(?:>+|#{1,6}|[-+]|\d+[.)]|\[[ xX]\])\s*)+", "", cell)
         cell = re.sub(r"^(?:下一步|进展|已核验|已交付|Next|Progress|Verified|Delivered)\s*[:：]\s*", "", cell.strip(), flags=re.I)
+        # Strip even a local clock for privacy. Only an offset can date an action.
+        cell = re.sub(r"^(?:\d{4}-\d\d-\d\d[T ])?\d\d:\d\d(?::\d\d)?(?: ?(?:Z|[+-]\d\d:?\d\d))?\s+", "", cell)
         if _SENSITIVE.search(cell) or re.fullmatch(r"密码|令牌|密钥|环境变量", cell.strip()):
             return True
     return False
 
 
-def note_lines(text, *, fields_only=False):
+def public_link_text(text):
+    # A hidden line cannot contribute a path to either the graph or the tidy preview.
+    if "[" not in text:
+        return ""
+    rows = (row for row, _ in note_lines(text, links=True)) if "|" in text else text.splitlines()
+    return "\n".join("" if "[" in row and _private(_captions(row)) else row for row in rows)
+
+
+def _fold_depth(depth, line):
+    for tag in _TAG.finditer(CODE_SPAN.sub("", line)):
+        if tag[2].lower() == "details" and not tag[0].endswith("/>"):
+            depth = max(0, depth + (-1 if tag[1] else 1))
+    return depth
+
+
+def protect_folded_headings(text):
+    """Keep a heading in a nested example from starting a task or history."""
+    if "<" not in text:
+        return text
+    lines = text.split("\n")
+    depth = 0
+    for i, row in enumerate(lines):
+        if depth and HEADING.match(row):
+            lines[i] = row.replace("#", r"\#", 1)
+        if "<" in row:
+            depth = _fold_depth(depth, row)
+    return "\n".join(lines)
+
+
+def note_lines(text, *, fields_only=False, links=False):
     """Flag examples for field readers. Filter private rows in displayed notes."""
     # A destination can span lines. Keep link syntax until progress hints are parsed.
-    if not fields_only and "](" in text and "\n" in text:
+    if not (fields_only or links) and "](" in text and "\n" in text:
         text = inline_captions(text, keep_markup=True)
     lines = text.splitlines()
     in_table = hidden = quoted = listed = False
+    folded = 0
     for i, line in enumerate(lines):
+        in_example = folded
+        if not fields_only and "<" in line:
+            folded = _fold_depth(folded, line)
         # An unmarked line can still be a short table row or continue a quote or list.
         item = _BULLET.match(line.lstrip())
         if not line.strip() or HEADING.match(line) or _BREAK.match(line) or line.startswith("\0agent-loop:"):
@@ -93,7 +135,8 @@ def note_lines(text, *, fields_only=False):
         # Keep real checklist items and open work. A continuation alone cannot
         # establish a project setting, a delivery or an approval.
         continued = listed and not item and (fields_only or bool(_RESULT.match(line)))
-        yield line, in_table or quoted or continued
+        # Folded examples do not establish success. Keep actual open items visible.
+        yield line, in_table or quoted or continued or bool(in_example and _RESULT.match(note_content(line)))
 
 
 def reading_line(raw):

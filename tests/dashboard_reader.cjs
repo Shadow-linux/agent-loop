@@ -52,8 +52,56 @@ async function checkHandoffs(browser) {
       await page.locator('#kSearch').press('Enter');
       await page.locator('#kInspector').getByText(current, { exact: false }).first().waitFor();
     }
+    fs.writeFileSync(path.join(goals, 'orders.md'),
+      '# 订单\n已交付：完成旧版。\n\n### 本期要求\n- [x] 区分 007 和 7。\n' +
+      '- [ ] 取消后**不再发送**。\n- 沿用用户时区。\n\n## 标签\n已核验：2026-11-16 09:20 +08:00 标签准确。\n');
+    exportBoard();
+    await page.goto(pathToFileURL(board).href + '#needs');
+    await page.reload();
+    await page.locator('[data-do="layout:board"]').click();
+    const goal = page.locator('.workCard');
+    assert.match(await goal.innerText(), /要求 1 \/ 3/);
+    assert.match(await goal.innerText(), /1 \/ 1 项已核验/);
+    await goal.locator('.readToggle').click();
+    const checklist = goal.locator('.readRequirements');
+    assert.equal(await checklist.locator('li').count(), 3);
+    assert.equal(await checklist.locator('li strong').first().innerText(), '不再发送');
+    assert.match(await checklist.innerText(), /待核对/);
+    assert.match(await checklist.innerText(), /待落实/);
+    assert.equal(await goal.locator('.inlineRecord .follow').count(), 0);
+    await goal.locator('.cardTitle').click();
+    assert.equal(await page.locator('#detail .readRequirements li').count(), 3);
+    await page.keyboard.press('Escape');
+    await page.locator('a[href="#tasks"]:visible').first().click();
+    assert.equal(await page.locator('#table td time').first().getAttribute('datetime'), '2026-11-16T01:20:00Z');
+    await page.locator('[data-do="layout:board"]').click();
+    assert.equal(await page.locator('.workCard time').first().getAttribute('datetime'), '2026-11-16T01:20:00Z');
+    await page.locator('a[href="#overview"]:visible').first().click();
+    assert.match(await page.locator('.goalSummary').innerText(), /要求 1 \/ 3/);
+    assert.match(await page.locator('.nextNotes').innerText(), /不再发送/);
+    assert.equal(await page.locator('.timeline li').count(), 1);
+    const current = '# 订单\n已交付：预览。\n## 筛选\n已核验：原版顺序正确。\n' +
+      '已核验：pilot=True PRIVATE_INPUT\n';
+    fs.writeFileSync(path.join(goals, 'orders.md'), current);
+    exportBoard();
+    assert.doesNotMatch(fs.readFileSync(board, 'utf8'), /PRIVATE_INPUT/);
+    await page.goto(pathToFileURL(board).href + '#tasks');
+    await page.reload();
+    const card = page.locator('.workCard').filter({ hasText: '筛选' });
+    assert.match(await card.innerText(), /核验说明已隐藏/);
+    await card.locator('.cardTitle').click();
+    const detail = page.locator('#detail');
+    assert.match(await detail.innerText(), /核验说明已隐藏/);
+    assert.doesNotMatch(await detail.innerText(), /原版顺序正确/);
+    await detail.locator('details.readHistory summary').click();
+    assert.match(await detail.innerText(), /原版顺序正确/);
+    fs.writeFileSync(path.join(goals, 'orders.md'), current + '已核验：新版也保留原序。\n');
+    exportBoard();
+    await page.reload();
+    assert.match(await page.locator('.lane[aria-label="已核验"]').innerText(), /新版也保留原序/);
+    assert.doesNotMatch(await card.innerText(), /核验说明已隐藏/);
     assert.deepEqual(errors, []);
-    console.log('PASS independent handoffs, filters, progress, current graph summaries and search');
+    console.log('PASS independent handoffs, progress, requirements, action dates, graph summaries and search');
   } finally {
     await page.close();
     fs.rmSync(root, { recursive: true, force: true });
@@ -89,6 +137,10 @@ module.exports = async function reader(browser, file) {
     const order = page.locator('.workCard').filter({ hasText: '订单列表筛选' });
     const openTasks = root => root.locator('.readSummary[aria-expanded=true] .readName').allTextContents();
     const all = detail.locator('[data-do=toggleTasks]');
+    await page.locator('a[href="#overview"]:visible').first().click();
+    const inlineSize = page.locator('.noteLink > span > span strong').filter({ hasText: '320 px' });
+    assert.equal(await inlineSize.evaluate(el => getComputedStyle(el).display), 'inline');
+    await page.locator('a[href="#needs"]:visible').first().click();
     await order.locator('.cardTitle').click();
     assert.deepEqual(await openTasks(detail), ['手机布局']);
     assert.equal(await detail.locator('.markdown strong').first().textContent(), '原始排序');
@@ -98,6 +150,7 @@ module.exports = async function reader(browser, file) {
     const top = (await all.boundingBox()).y;
     await all.press('Enter');
     assert.equal(await all.innerText(), '全部收起');
+    assert.ok(Math.abs(top - (await all.boundingBox()).y) < 2);
     assert.equal(await detail.locator('.readAnswer li').count(), 2);
     assert.match(await detail.locator('.evidence').innerText(), /12 笔/);
     const verified = detail.locator('.readAnswer').filter({ hasText: '12 笔' });
@@ -107,9 +160,13 @@ module.exports = async function reader(browser, file) {
     await history.press('Enter');
     assert.equal(await verified.locator('details strong').innerText(), '原始顺序');
     await history.press('Space');
+    // Moving focus back from a distant history item can scroll a long dialog.
+    // Folding it should still leave the newly focused control in place.
+    await all.focus();
+    const beforeFold = (await all.boundingBox()).y;
     await all.press('Space');
     assert.deepEqual(await openTasks(detail), []);
-    assert.ok(Math.abs(top - (await all.boundingBox()).y) < 2);
+    assert.ok(Math.abs(beforeFold - (await all.boundingBox()).y) < 2);
     const headers = detail.locator('.readSummary');
     await headers.nth(0).press('Enter');
     await headers.nth(2).press('Space');

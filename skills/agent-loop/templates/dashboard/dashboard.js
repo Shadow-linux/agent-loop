@@ -412,8 +412,8 @@ function tableView(arr, type) {
   const cols = mem
     ? ['记忆', '分类', '来源', '关联任务', '记录日期']
     : task
-      ? ['任务', '需求', '进度', '关联记忆', '更新日期']
-      : ['需求', '进度', '任务进度', '关联记忆', '更新日期'];
+      ? ['任务', '需求', '进度', '关联记忆', '最近记录']
+      : ['需求', '进度', '任务进度', '关联记忆', '最近记录'];
   if (!data[type].length) return '<p class="empty muted">暂无' + pages[type][0] + '记录。</p>';
   if (!arr.length)
     return (
@@ -433,15 +433,16 @@ function tableView(arr, type) {
             x.kind,
             badge(x.state),
             '<span class="linked">' + icon('link') + x.uses.length + ' 项</span>',
-            x.history.at(-1)?.[0] || (x.note && x.date ? x.date + '（文件修改）' : '—'),
+            localTime(x.history.at(-1)?.[0]) || (x.note && x.date ? x.date + '（文件修改）' : '—'),
           ]
         : task
-          ? [x.req ? mdInline(nameOf(x.req)) : '未关联', badge(stage(x)), links + ' 条', x.date || '—']
-          : [badge(stage(x)), stats.total ? stats.count + ' / ' + stats.total : '—', links + ' 条', x.date || '—'];
+          ? [x.req ? mdInline(nameOf(x.req)) : '未关联', badge(stage(x)), links + ' 条', actionTime(x) || '—']
+          : [badge(stage(x)), stats.total ? stats.count + ' / ' + stats.total : '—', links + ' 条', actionTime(x) || '—'];
       const label =
         meta(x.ref) +
         '<span>' +
         mdInline(x.name || x.title) +
+        (x.requirements?.length ? '<small>' + requirementCount(x) + '</small>' : '') +
         (!owners.length && x.feature ? '<small>' + x.feature + '</small>' : '') +
         (x.archived ? '<small>历史记录</small>' : '') +
         '</span>';
@@ -483,6 +484,7 @@ function recordTerms(x) {
     x.ref, x.title, x.feature, x.kind, x.name, x.desc, x.path, x.goal, x.rule,
     x.scope, x.files?.join(' '), x.why, x.acceptance?.join(' '),
     x.proof, x.next, x.handoff?.summary,
+    ...(x.requirements || []).map(item => item.text),
     x.document?.body, x.document?.history, x.document?.proof, x.document?.delivery, x.document?.next,
     ...(x.history || []).map(([, line]) => line),
   ];
@@ -666,6 +668,12 @@ function localTime(value) {
     hour12: false,
   });
 }
+function actionTime(row) {
+  if (!row.date) return '';
+  if (!row.note) return row.date;
+  return '<time datetime="' + row.date + '" title="按本机时区显示">' + localTime(row.date) + '</time>';
+}
+
 function overview() {
   const counts = { needs: needs.length, tasks: tasks.length, memory: memory.length, tidy: changes.length };
   const stats = Object.entries(counts).map(([page, n]) =>
@@ -675,15 +683,18 @@ function overview() {
   // Multiple goals may coexist. A recent note is a reading suggestion, never the assigned job.
   const newest = (a, b) => (b.date || '').localeCompare(a.date || '');
   const notes = [...needs, ...tasks].filter((row) => row.note && !row.archived).sort(newest);
-  const latest = notes.find((row) => by(needs, row.id));
+  const latest = notes.find(row => by(needs, row.id) && (row.next || row.state === '有进展')) ||
+    notes.find(row => by(needs, row.id));
   const next = notes.filter((row) => row.next);
   const highlights = next.length ? next : notes.filter((row) => row.proof || row.handoff?.summary);
   const historyOnly = !notes.length && (needs.length || tasks.length);
   const goal = latest
-    ? '<div class="spread"><strong class="row">' + icon('file') + '最近目标</strong>' + badge(latest.state) +
+    ? '<div class="spread"><strong class="row">' + icon('file') + '关注目标</strong>' + badge(latest.state) +
       '</div><h2>' + mdInline(latest.title) + '</h2>' +
       mdBlock(clip(latest.document?.body?.split(/\n\s*\n/, 1)[0] || latest.goal || '', 360), 3) +
-      (latest.handoff?.summary ? '<div class="callout">交付记录 · ' + mdInline(latest.document?.proof || latest.handoff.summary) + '</div>' : '') +
+      (latest.requirements?.length ? '<p class="small">' + requirementCount(latest) + ' 已落实</p>' : '') +
+      (latest.handoff?.summary ? '<div class="callout">' + (handedOff(latest) ? '交付记录' : '上次交付') +
+        ' · ' + mdInline(latest.document?.proof || latest.handoff.summary) + '</div>' : '') +
       (taskGroups.has(latest.id) ? progress(latest.id) : '') +
       action('item:' + latest.id, '查看目标与任务 ' + icon('arrow'), 'link')
     : '<div class="row">' + icon('file') + '<strong>目标笔记</strong></div>' +
@@ -710,7 +721,7 @@ function overview() {
     '</section><section class="panel gutter nextNotes">' + sidebar + '</section></div>' +
     '<section class="panel block"><div class="panelhead spread"><h2>近期记录</h2>' +
     action('goto:tasks', '全部任务 ' + icon('arrow'), 'link') + '</div>' +
-    (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无可展示的目标笔记更新。</p>') +
+    (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无标明时间的进展、交付或核验记录。</p>') +
     '</section>'
   );
 }

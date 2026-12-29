@@ -1324,7 +1324,7 @@ body:has(dialog[open]) {
 .noteLink + .noteLink {
   border-top: 1px solid var(--rule);
 }
-.noteLink strong {
+.noteLink > span > strong {
   display: block;
   font-size: 15px;
 }

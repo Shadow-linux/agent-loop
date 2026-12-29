@@ -13,9 +13,30 @@ Keep the note useful to a fresh session on either host. At meaningful changes, r
 | Outcome understood | **Before implementation**, find the matching `goals/<topic>.md` or create it. Capture the `#` goal, scope and expected result. Reuse the matching task for revisions, checks and retries. Add a `##` only for a distinct outcome worth tracking separately. A single outcome can stay at goal level. |
 | Work starts | Put `进展：` or `Progress:` on a separate line for the part actually underway. Leave future work as plain text. A plan alone is not progress. |
 | A result, blocker or scope change matters | Edit the relevant section now. State what changed, any failed check and what remains (`下一步：` or `Next:`). If the finding changes future work, update and tidy the affected [memory](memory.md) now. Keep independent work moving. Before waiting or handing off, leave enough to resume. |
-| A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Lead with the observed result. Put commands on separate lines. The board omits recognized command lines and private details. Check the snapshot before sharing. Clear only resolved next steps and stale progress, including any duplicate at goal level. |
+| A task is verified | After inspecting the current result, give a concise check and evidence under that task with `已核验：` or `Verified:`. Write requirements and results in plain language. Keep commands and assignments on separate lines outside checklists and status lines. Never include secrets. Check the snapshot before sharing. Clear only resolved next steps and stale progress, including any duplicate at goal level. |
 | A task is delivered without verification | Write `已交付：` or `Delivered:` under the task with its result. Leave verification evidence empty. Keep unfinished commitments in `下一步：`. |
 | The requested outcome is delivered | Put `已交付：` or `Delivered:` above the first task with the actual output and location. Record only checks that really happened. |
+
+For a goal with several conditions, separate what the user expects from the tasks chosen to deliver it. While the request is available, preserve key qualifiers such as “only”, “unless”, “even if” and “never”. Link existing requirements where available and record new constraints while they are fresh. Compare the result with the original intent, without asking the user to sign off routinely.
+
+Use an optional `### 本期要求` or `### Requirements` **above the first task** with one short list item per requirement. A checked item records an observed result, not proof or authority. Keep unmet commitments unchecked. Plain list items in this section invite review. Carry the affected conditions into the current task. Update the list as requests change. Put withdrawn items in history and future ideas outside the list. A simple goal can remain prose.
+
+```markdown
+# 多账号发布
+按工作区时间发送，允许重试和取消。
+
+### 本期要求
+- [x] 只重试失败的账号，已成功的不重发。
+- [ ] 取消后，即使已排队也不能再发，重试同样适用。
+
+## 失败重试
+进展：2026-12-28 10:20 +08:00 已排除成功账号。
+下一步：让排队重试也遵守取消要求。
+```
+
+A requirement may affect multiple tasks. For a large goal split independently deliverable parts into linked sibling files in `goals/` only when useful. Link back to the overall goal, keep shared constraints and integration commitments there, and leave detailed evidence with the work. Links alone do not mean dependency or completion. A heading, checkbox or date is never a prerequisite for working. When resuming, check the original even if all entries are ticked.
+
+Use the system clock at meaningful starts, changes and outcomes. For example, use `python3 -c "from datetime import datetime; print(datetime.now().astimezone().isoformat(timespec='minutes'))"`. Put that local timestamp with offset immediately after an action label and before its description. The board dates `进展：`, `已交付：`, `已核验：` and their English equivalents. Keep actions chronological when possible. Later recorded times take precedence over out-of-order older entries, with document order for ties or missing times. Never date a task from a file touch, a future step or the present time during a retrospective. Leave unknown times unknown. Keep important past milestones with their times in history.
 
 For [delegated work](runtime.md#project-collaboration), the lead merges findings into the existing outcome. Re-read the goal before writing. Match by purpose and actual output, especially after a rename or reorder. A displayed number alone is unreliable. If attribution is unclear, check the originals before updating that task. Keep a shared finding with the affected outcome and link related work only where useful. Skip per-helper cards, transcripts and duplicate entries.
 
@@ -27,7 +48,7 @@ For clearly separate future work, use plain prose or an optional `### 后续工�
 
 In goal files, the dashboard reads every `##` as a task. Put current results before `### 变更记录`, `### 历史记录` or `### History`. The reader folds that section, including old progress labels, until the next heading of the same or higher level. When updating an affected note, fix an accidental task heading without losing history. Keep genuine tasks intact. Memory files have their own [history convention](memory.md).
 
-Use these display hints for applicable facts. They are not a required sequence. Write one current hint per fact, without bullets, dates or emphasis before the label. Leave a blank line after a list or quote so a result starts its own paragraph. Put dates, details or previous observations on separate lines. A failed check never earns a success hint. If prior success no longer holds, preserve its history as dated prose and correct stale hints on both task and goal. On resume, compare the actual files first. Never manufacture intermediate steps or replace the original request.
+Use these display hints for applicable facts. They are not a required sequence. Write one current hint per fact, without bullets, dates or emphasis before the label. Leave a blank line after a list or quote so a result starts its own paragraph. Keep extra details or previous observations on separate lines. A failed check never earns a success hint. If prior success no longer holds, preserve its history as dated prose and correct stale hints on both task and goal. On resume, compare the actual files first. Never manufacture intermediate steps or replace the original request.
 
 ```markdown
 # 交付订单筛选

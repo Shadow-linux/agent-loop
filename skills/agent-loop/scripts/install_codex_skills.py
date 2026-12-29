@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check or install optional shortcuts for Codex, DeepSeek Harness or both."""
+"""Check, install or refresh optional shortcuts for Codex, DeepSeek Harness or both."""
 
 import argparse
 import hashlib
@@ -42,6 +42,74 @@ def installed(target):
     if (target / RECEIPT).read_bytes() != receipt(files):
         raise ValueError(f"已保留本地修改过的入口 {target}。请先备份并核对差异。")
     return files
+
+
+def shortcut_files(name):
+    source = ROOT / "codex" / name
+    # Codex would discover a nested SKILL.md even before the user opts in.
+    body = (source / "SKILL.template.md").read_bytes()
+    return {"SKILL.md": body.replace(b"../../", ROOT.as_posix().encode() + b"/"),
+            "agents/openai.yaml": (source / "agents/openai.yaml").read_bytes()}
+
+
+def matches_existing(path, expected):
+    direct_destination(path.parent)
+    exists = direct_exists(path)
+    return not exists if expected is None else exists and path.read_bytes() == expected
+
+
+def write_checked(path, expected, data, *, attempted=None, confirm=None):
+    """Expect None for a new path. Check again after staging, just before replacement."""
+    def verify():
+        if not matches_existing(path, expected):
+            raise ValueError(f"刷新期间文件发生变化，已保留 {path}。")
+
+    def before_replace():
+        verify()
+        if confirm is not None:
+            confirm()
+        if attempted is not None:
+            attempted.append((path, expected, data))
+
+    verify()
+    atomic_write_bytes(path, data, before_replace=before_replace)
+
+
+def refresh_shortcut(target, files, previous):
+    """Keep the old receipt valid on a failed update unless another writer intervenes."""
+    if installed(target) != previous or shortcut_files(target.name) != files:
+        raise ValueError(f"检查后入口或来源已变化，请重新检查 {target}。")
+
+    def confirm_files():
+        if (any(not matches_existing(target / name, data) for name, data in files.items())
+                or shortcut_files(target.name) != files):
+            raise ValueError(f"刷新期间入口或来源已变化，请重新检查 {target}。")
+
+    attempted = []
+    try:
+        for name, data in files.items():
+            if previous[name] != data:
+                write_checked(target / name, previous[name], data, attempted=attempted)
+        write_checked(target / RECEIPT, receipt(previous), receipt(files), confirm=confirm_files)
+    except (OSError, ValueError, KeyboardInterrupt) as error:
+        # Another refresh may have committed the same bytes before our receipt check.
+        try:
+            complete = installed(target)
+        except (OSError, ValueError):
+            complete = None
+        if complete:
+            raise
+        unrestored = []
+        for path, original, replacement in reversed(attempted):
+            try:
+                if not matches_existing(path, original):
+                    write_checked(path, replacement, original)
+            except (OSError, ValueError):
+                unrestored.append(str(path))
+        if unrestored:
+            failure = KeyboardInterrupt if isinstance(error, KeyboardInterrupt) else ValueError
+            raise failure(f"{error}。未能恢复 {'、'.join(unrestored)}。请先备份并核对差异。") from error
+        raise
 
 
 def harness_home(key, fallback):
@@ -171,7 +239,7 @@ def check_homes(dest, hosts):
     return visible
 
 
-def install(dest, *, check=False, host="codex"):
+def install(dest, *, check=False, host="codex", refresh_existing=False):
     hosts = tuple(HOSTS) if host == "both" else (host,)
     if dest is None:
         shared = Path.home() / ".agents"
@@ -200,34 +268,52 @@ def install(dest, *, check=False, host="codex"):
         raise ValueError(f"Cannot identify the Agent Loop version in {ROOT}")
     labels = " + ".join(HOSTS[h][0] for h in hosts)
     print(f"快捷入口目录 {dest}")
-    print(f"Agent Loop {version[1]} · {labels} · {'只读检查' if check else '快捷入口安装'}")
+    mode = "只读检查" if check else "快捷入口安装"
+    if refresh_existing:
+        mode = "只读检查已安装入口" if check else "仅刷新已安装入口"
+    print(f"Agent Loop {version[1]} · {labels} · {mode}")
     print(f"来源 {ROOT}")
     print(f"检查个人和项目技能目录。解析根目录链接，根内的链接只检查直接入口。当前目录 {Path.cwd()}")
     status = {}
     for name in SHORTCUTS:
-        source = ROOT / "codex" / name
-        # Codex discovers nested SKILL.md files, including otherwise inactive templates.
-        files = {"SKILL.md": (source / "SKILL.template.md").read_bytes(),
-                 "agents/openai.yaml": (source / "agents/openai.yaml").read_bytes()}
-        files["SKILL.md"] = files["SKILL.md"].replace(b"../../", ROOT.as_posix().encode() + b"/")
+        files = shortcut_files(name)
         target = dest / name
         previous = installed(target)
-        if previous != files:
-            updates[target] = files
-        status[name] = "文件一致" if previous == files else "待更新" if previous else "未安装"
+        if previous == files:
+            status[name] = "文件一致"
+        elif refresh_existing and not previous:
+            status[name] = "未安装，跳过"
+        else:
+            updates[target] = (files, previous)
+            status[name] = "待更新" if previous else "未安装"
 
     if check:
-        print(f"只读检查结束。有 {len(updates)} 个入口可安装或更新，未写入文件。")
-        if updates:
-            print("如需安装，请在目标项目中重新运行同一份 install_codex_skills.py，去掉 --check。")
+        pending = f"待更新 {len(updates)} 个" if refresh_existing else f"有 {len(updates)} 个入口可安装或更新"
+        print(f"只读检查结束。{pending}，未写入文件。")
+        if updates and refresh_existing:
+            print("如需刷新，请保留 --refresh-existing 和原有目标参数，仅去掉 --check 后重跑。")
+        elif updates:
+            if any(previous for _, previous in updates.values()):
+                print("如只需刷新已安装入口，请加上 --refresh-existing 再做只读检查。")
+            print("如需安装全部入口，请在目标项目中重新运行同一份 install_codex_skills.py，去掉 --check。")
     else:
-        for target, files in updates.items():
-            for path, data in files.items():
-                atomic_write_bytes(target / path, data)
-            atomic_write_bytes(target / RECEIPT, receipt(files))
-            status[target.name] = "已写入"
-        print(f"已写入 {len(updates)} 个，保留 {len(SHORTCUTS) - len(updates)} 个。目录 {dest}")
-        print("请保留来源目录，移动或升级后重新运行安装器。")
+        for target, (files, previous) in updates.items():
+            if previous:
+                refresh_shortcut(target, files, previous)
+            else:
+                direct_destination(target.parent)
+                target.mkdir(parents=True)
+                for path, data in files.items():
+                    write_checked(target / path, None, data)
+                write_checked(target / RECEIPT, None, receipt(files))
+            if installed(target) != files:
+                raise ValueError(f"入口校验失败，请重新检查 {target}。")
+            status[target.name] = "已更新" if refresh_existing else "已写入"
+        if refresh_existing:
+            print(f"已更新 {len(updates)} 个，未安装的入口已跳过。目录 {dest}")
+        else:
+            print(f"已写入 {len(updates)} 个，保留 {len(SHORTCUTS) - len(updates)} 个。目录 {dest}")
+        print("请保留来源目录。移动或升级后，可用 --refresh-existing 只刷新已安装的入口。")
     for h in hosts:
         label, prefix = HOSTS[h]
         print(f"在目标项目新开 {label} 会话，输入 {prefix} 确认可用入口。")
@@ -254,12 +340,15 @@ def main():
     require_supported_python()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Show entry points and conflicts without writing files")
+    parser.add_argument("--refresh-existing", action="store_true",
+                        help="Update only installed, managed shortcuts in the selected directory. Skip missing ones.")
     parser.add_argument("--host", choices=(*HOSTS, "both"), default="codex",
                         help="codex (default), dsh (DeepSeek Harness), or both (shared skills)")
     parser.add_argument("--dest", type=Path, help="Shortcut directory (default: ~/.agents/skills, DSH only: $DSH_HOME/skills)")
     args = parser.parse_args()
     try:
-        install(args.dest.expanduser().absolute() if args.dest else None, check=args.check, host=args.host)
+        install(args.dest.expanduser().absolute() if args.dest else None, check=args.check, host=args.host,
+                refresh_existing=args.refresh_existing)
     except (OSError, ValueError, RuntimeError) as error:
         parser.error(str(error))
 

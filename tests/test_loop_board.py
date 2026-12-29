@@ -52,6 +52,157 @@ class ProjectTest(unittest.TestCase):
 
 
 class HandoffTests(ProjectTest):
+    def test_folded_task_and_private_table_cannot_create_results_or_links(self):
+        self.note("memory/decision.md", "# 决定\n不在公开表里。")
+        self.note("goals/sample.md", """# 样本
+<details>
+<summary>演示</summary>
+
+## 旧例
+Verified: 通过。
+</details>
+
+## 实际任务
+Next: 核对。
+
+| token | 日期 |
+| -- | -- |
+| [旧](../memory/decision.md) | 2025-01-01 |
+| [未知](../memory/PRIVATE_SAMPLE.md) | 2025-01-02 |
+""")
+        model = self.board()[1]
+        self.assertEqual([t["title"] for t in model["tasks"]], ["实际任务"])
+        self.assertNotIn("linkedMemory", model["tasks"][0])
+        self.assertNotIn("PRIVATE_SAMPLE", str(model))
+        self.assertIn("核对", model["tasks"][0]["next"])
+
+    def test_empty_delivery_and_local_time_cannot_close_or_replace_a_check(self):
+        self.note("goals/sign.md", """# 交付
+已交付：2026-12-01T02:30Z
+## 占位
+Delivered: ---
+## 日期
+已核验：2026-12-01
+## 时间
+已核验：2026-12-29T02:00Z token=FAKE
+已核验：2026-12-29 03:00
+## 示例
+<details>
+<summary>例子</summary>
+Verified: Example only.</details>
+## 有依据
+已核验：2026-12-01 样本一致。
+""")
+        model = self.board()[1]
+        self.assertFalse(model["needs"][0]["handoff"]["summary"])
+        self.assertEqual([t["state"] for t in model["tasks"]],
+                         ["待推进", "待推进", "有进展", "待推进", "已核验"])
+        self.assertTrue(model["tasks"][2]["proofHidden"])
+        self.assertEqual(len(self.cli("start")["goals"][0]["openTasks"]), 4)
+
+    def test_hidden_latest_check_retires_old_evidence_until_a_visible_result(self):
+        old = "已核验：2026-12-02 09:10 +08:00 初版合同日期正确。\n"
+        hidden = "Verified: 2026-12-01T18:15-07:00 pilot=True PRIVATE_SAMPLE\n"
+        path = self.note("goals/contract.md", "# 合同\n已交付：预览。\n## 月底\n" + hidden + old)
+        original = path.read_bytes()
+        for host in ("codex", "dsh"):
+            with self.subTest(host=host):
+                goal, = self.cli("start", "--host", host)["goals"]
+                self.assertEqual(goal["state"], "有进展")
+                opened, = goal["openTasks"]
+                self.assertTrue(opened["proofHidden"])
+                self.assertNotIn("proof", opened)
+                task, = self.cli("check", "--task", "月底", "--host", host)["tasks"]
+                self.assertEqual(task["state"], "有进展")
+                self.assertTrue(task["proofHidden"])
+                self.assertFalse(task["proof"] or task["verification"] or task["next"])
+        page, model = self.board()
+        task, = model["tasks"]
+        self.assertNotIn("proof", task["document"])
+        self.assertIn("初版合同日期正确", task["document"]["history"])
+        self.assertEqual(task["date"], "2026-12-02T01:10:00Z")
+        self.assertNotIn("PRIVATE_SAMPLE", page.read_text(encoding="utf-8"))
+        self.assertNotIn("01:15:00Z", str(model["events"]))
+        self.assertEqual(path.read_bytes(), original)
+        path.write_bytes(original + "已核验：2026-12-02T01:20Z 闰月与下月均正确。\n`pilot=True`\n".encode())
+        page, model = self.board()
+        task, = model["tasks"]
+        self.assertEqual(task["state"], "已核验")
+        self.assertNotIn("proofHidden", task)
+        self.assertIn("闰月与下月均正确", task["proof"])
+        self.assertNotIn("pilot=True", page.read_text(encoding="utf-8"))
+        self.assertFalse(self.cli("start")["goals"][0]["openTasks"])
+
+    def test_hidden_verification_preserves_independent_delivery_and_real_open_work(self):
+        delivery = "已交付：2026-12-01T01:10Z 初版。\n"
+        proof = "Verified: 2026-12-01T01:12Z Initial sample.\n"
+        masked = "已核验：2026-12-01T01:13Z token=PRIVATE_SAMPLE\n"
+        progress = "进展：2026-12-01T01:11Z 补充样本。\n"
+        self.note("goals/review.md", "# 校对\n## 独立交付\n" + masked + delivery + proof +
+                  "## 补充\n" + delivery + progress + proof + masked +
+                  "## 等确认\n" + delivery + proof + masked + "- [ ] 等签字。\n"
+                  "## 等时间\n已核验：第一版。\n已核验：key=PRIVATE_SAMPLE\n"
+                  "## 新结果\n" + masked + "Verified: 2026-12-01T01:13Z New version.\n")
+        data = self.board()[1]
+        self.assertEqual([t["state"] for t in data["tasks"]],
+                         ["已交付", "有进展", "有进展", "有进展", "已核验"])
+        self.assertEqual([t.get("proofHidden", False) for t in data["tasks"]], [True] * 4 + [False])
+        self.assertIn("初版", data["tasks"][0]["handoff"]["summary"])
+        self.assertIn("等签字", data["tasks"][2]["next"])
+        self.assertNotIn("PRIVATE_SAMPLE", str(data))
+        self.assertEqual([t["title"] for t in self.cli("start")["goals"][0]["openTasks"]],
+                         ["补充", "等确认", "等时间"])
+
+    def test_blank_checks_folded_examples_and_history_cannot_assert_success(self):
+        self.note("goals/sample.md", """# 样本
+## 单独时间
+已核验：2026-12-01T02:30Z
+Verified: [](unused)
+已核验：---
+## 折叠示范
+<details>
+<summary>示例</summary>
+Verified: Example only.
+下一步：核对实际凭据。
+</details>
+## 已完成
+已核验：本月确认。
+### 变更记录
+已核验：token=PRIVATE_SAMPLE
+""")
+        data = self.board()[1]
+        self.assertEqual([t["state"] for t in data["tasks"]], ["待推进", "待推进", "已核验"])
+        self.assertIn("核对实际凭据", data["tasks"][1]["next"])
+        self.assertFalse(any(t.get("proofHidden") or t["date"] for t in data["tasks"]))
+        self.assertFalse(data["events"])
+
+    def test_hidden_commands_and_links_stay_out_of_all_views(self):
+        self.note("memory/token-refresh.md", "# 刷新规则\n到期续用。")
+        self.note("memory/public.md", "# 未引用\n保留原文。")
+        commands = ["`pytest` ~qa/PRIVATE_SAMPLE", "**pnpm** exec PRIVATE_SAMPLE",
+                    "pytest qa/PRIVATE_SAMPLE.py", "pytest test_PRIVATE_SAMPLE.py",
+                    "npm test -- PRIVATE_SAMPLE", "pnpm test PRIVATE_SAMPLE",
+                    "pytest tests -k PRIVATE_SAMPLE", "npm --workspace PRIVATE_SAMPLE test"]
+        text = "# 核对\n" + "".join(f"## 检查 {i}\nVerified: {cmd}\n" for i, cmd in enumerate(commands))
+        text += """## 正常结果
+已核验：`pytest` 通过，详见[规则](../memory/token-refresh.md)。
+重读[缺失原件](../memory/missing.md)。
+[说明](../memory/token%3DPRIVATE_SAMPLE.md)
+token=PRIVATE_SAMPLE [隐去](../memory/PRIVATE_SAMPLE.md) [无关联](../memory/public.md)
+"""
+        self.note("goals/review.md", text)
+        page, data = self.board()
+        for view in (page.read_text(encoding="utf-8"), self.cli("start"), self.cli("check"), self.cli("tidy")):
+            self.assertNotIn("PRIVATE_SAMPLE", str(view))
+        self.assertFalse(self.cli("check", "--task", "PRIVATE_SAMPLE")["tasks"])
+        for task in data["tasks"][:-1]:
+            self.assertTrue(task["proofHidden"])
+            self.assertFalse(task["proof"])
+        visible = data["tasks"][-1]
+        self.assertIn("pytest 通过", visible["proof"])
+        self.assertEqual(visible["linkedMemory"], ["memory/token-refresh.md"])
+        self.assertIn("memory/missing.md", str(data["changes"]))
+
     def test_past_goal_does_not_close_a_new_plain_task(self):
         for text in ("本期等财务原件。尚未开始。", "本期等财务原件。尚未开始。本次未运行测试。",
                      "Waiting for sign-off. Tests not run."):
@@ -84,7 +235,7 @@ class HandoffTests(ProjectTest):
     def test_examples_history_and_later_ideas_are_not_current_signoffs(self):
         self.note("goals/order.md", "# 交接\n已交付：本期。\n## 核验\n已核验：本期已签署。\n"
                   "- [x] 已完成\n\n> - [ ] 引用\n\n~~~\n- [ ] 示例\n~~~\n"
-                  "### 后续工作\n- [ ] 下期讨论\n### History\n- [ ] 上期签字\n")
+                  "### 后续工作\n- [ ] 下期讨论\n下一步：下期考虑短信。\n### History\n- [ ] 上期签字\n")
         self.assertEqual(self.cli("start")["goals"][0]["openTasks"], [])
         self.assertEqual(self.cli("check")["tasks"][0]["state"], "已核验")
 
@@ -173,6 +324,275 @@ class HandoffTests(ProjectTest):
         self.assertEqual(data["tasks"][0]["state"], "待推进")
         self.assertNotIn("/Users/me/private", json.dumps(data))
         self.assertEqual(self.cli("start")["goals"][0]["openTasks"][0]["title"], "文案")
+
+
+class GoalContextTests(ProjectTest):
+    def test_all_cards_finished_does_not_discharge_the_goal(self):
+        file = self.note("goals/post.md", """# 定时发布
+保留原始账号。
+已交付：旧版已发布。
+
+### 本期要求
+- [x] 失败不重发成功账号。
+- [ ] 取消后连[排队中的内容](queue.md)也不能发。
+- 遵守工作区时区。
+
+### 变更记录
+- [ ] 已撤销的条件。
+
+## 定时
+已核验：使用两个时区。
+## 重试
+已交付：按账号重试。
+""")
+        self.note("goals/queue.md", "# 排队规则\n详见[定时发布](post.md)。\n")
+        before = file.read_bytes()
+        for host in ("codex", "dsh"):
+            goals = self.cli("start", "--host", host)["goals"]
+            item = next(g for g in goals if g["work"] == "post")
+            self.assertEqual(item["openTasks"], [])
+            self.assertEqual(item["state"], "有进展")
+            self.assertEqual([r["met"] for r in item.get("requirements", [])], [True, False, None])
+            self.assertIn("排队中的内容", item["requirements"][1]["text"])
+            self.assertIn("工作区时区", item["next"])
+            self.assertNotIn("已撤销", json.dumps(item, ensure_ascii=False))
+            self.assertEqual(item["linkedGoals"], ["goals/queue.md"])
+        data = self.board()[1]
+        goal = next(g for g in data["needs"] if g["work"] == "post")
+        self.assertEqual(goal["requirements"], item["requirements"])
+        self.assertEqual(len(data["tasks"]), 2)
+        self.assertNotIn("失败不重发", goal["document"]["body"])
+        self.assertEqual(before, file.read_bytes())
+
+    def test_plain_unmatched_requirement_survives_old_handoff_and_bounded_summary(self):
+        self.note("goals/demo.md", "# Export\nDelivered: old file\n### Requirements\n" +
+                  "".join(f"- [x] field {n:04d} now present\n" for n in range(110)) +
+                  "- keep 007 separate from 7\n\n### Future work\n- [ ] PDF next year\n"
+                  "## CSV\nVerified: filename.\n")
+        goal, = self.cli("start")["goals"]
+        self.assertEqual(goal["state"], "有进展")
+        self.assertIn("007 separate", goal["next"])
+        self.assertNotIn("PDF", goal["next"])
+        self.assertEqual(len(goal["requirements"]), 111)
+        self.assertEqual(self.cli("tidy")["written"], 0)
+
+    def test_only_active_goal_requirements_count_and_private_text_is_omitted(self):
+        self.note("goals/r.md", """# 订单
+### 本期要求
+> - [ ] 引用范例
+
+~~~
+- [ ] 演示数据
+~~~
+- [X] 对照订单号。
+- [ ] password: privateValue
+
+### 后续工作
+- [ ] 另期安排
+## 交付
+### 本期要求
+- [ ] 补齐签字
+""")
+        for data in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("privateValue", json.dumps(data))
+            goal, = data["needs"]
+            self.assertEqual(len(goal.get("requirements", [])), 2)
+            self.assertIn("原始笔记", goal["next"])
+            self.assertIn("补齐签字", data["tasks"][0]["next"])
+
+    def test_continued_condition_keeps_its_exception_and_follow_up_is_separate(self):
+        self.note("goals/paper.md", "# 票签\n### 本期要求\n- [ ] 编号最多 12 位，\n"
+                  "  但所有海外场次必须保留原编号。\n- [ ] " + "范围" * 260 + "只含本月。\n"
+                  "\n下一步：\n- 让柜台确认。\n")
+        goal, = self.cli("start")["goals"]
+        self.assertEqual(len(goal["requirements"]), 2)
+        self.assertIn("海外", goal["requirements"][0]["text"])
+        self.assertIn("只含本月", goal["requirements"][1]["text"])
+        self.assertIn("柜台确认", goal["next"])
+        row, = self.board()[1]["needs"]
+        self.assertIn("柜台确认", row["document"]["next"])
+        self.assertNotIn("海外", row["document"]["body"])
+
+    def test_sensitive_requirement_cannot_reopen_in_a_continuation(self):
+        self.note("goals/a.md", "# 权限\n### 本期要求\n- [ ] 密码：\n  fake-private-canary\n"
+                  "- [x] 测试可发，\n  但仅限 host: local.example，禁止对外。\n  fake-private-other\n"
+                  "- [ ] 只在本机。\n")
+        for row in (self.cli("start")["goals"][0], self.board()[1]["needs"][0]):
+            self.assertNotIn("fake-private", json.dumps(row))
+            self.assertNotIn("local.example", json.dumps(row))
+            first, partial, third = row["requirements"]
+            self.assertIn("原始笔记", first["text"])
+            self.assertIn("原始笔记", partial["text"])
+            self.assertFalse(partial["met"])
+            self.assertEqual(third["text"], "只在本机。")
+
+    def test_memory_changes_accept_offset_and_iso_clocks_without_disclosing_commands(self):
+        self.note("memory/fees.md", """# 金额
+## 变更记录
+- 2026-11-20 初次接入。
+- 2026-12-29T14:47+08:00 旧接口仍返回元。
+- 2026-12-29 13:55 +08:00 其余接口使用分。
+- 2026-12-29T06:51Z 参见接口原文。
+- 2026-12-29T14:56+08:00 git push trial-value-341
+- 2026-12-29 14:56 +08:00 git show trial-value-341
+- 2026-12-29 14:56 git show trial-value-341
+- 2026-12-29T14:56 git show trial-value-341
+- 2026-12-29T28:99+08:00 错误时间。
+""")
+        page, data = self.board()
+        row, = data["memory"]
+        self.assertEqual([d for d, _ in row["history"]], ["2026-11-20", "2026-12-29T05:55:00Z",
+                                                          "2026-12-29T06:47:00Z", "2026-12-29T06:51:00Z"])
+        self.assertNotIn("trial-value-341", json.dumps(data))
+        hit, = self.cli("check", "--memory", "仍返回元")["memory"]
+        self.assertIn("history", hit["matched_in"])
+
+    def test_linked_notes_are_distinct_documents_not_anchor_counts(self):
+        self.note("goals/full.md", "# 总览\n[售票](sell.md#A) 和 [退票](./sell.md#B)\n"
+                  "## 集成\n[自己](full.md#集成) 见 [交接](../memory/r.md#A) 和 [补充](../memory/r.md#B)\n")
+        self.note("goals/sell.md", "# 售票\n")
+        self.note("memory/r.md", "# 票价\n")
+        one = next(g for g in self.cli("start")["goals"] if g["work"] == "full")
+        self.assertEqual(one["linkedGoals"], ["goals/sell.md"])
+        task, = one["openTasks"]
+        self.assertEqual(task["linkedMemory"], ["memory/r.md"])
+        self.assertFalse(task.get("linkedGoals"))
+
+    def test_url_parameters_do_not_create_a_memory_reference(self):
+        self.note("goals/full.md", "# 订单\n## 查询\n"
+                  "下一步：查看[文档](https://example.invalid/report?filters[order][old]=1)。\n"
+                  "## 旧项目\n[看](a\\(d\\).md) [参考][old]。\n\n[old]: ../memory/r.md\n")
+        self.note("memory/r.md", "# 旧规则\n")
+        first, second = self.cli("start")["goals"][0]["openTasks"]
+        self.assertFalse(first.get("linkedMemory"))
+        self.assertEqual(second["linkedMemory"], ["memory/r.md"])
+        data = self.board()[1]
+        self.assertEqual(data["memory"][0]["uses"], [data["tasks"][1]["id"]])
+
+    def test_subheadings_keep_requirements_and_open_task_includes_new_delivery(self):
+        self.note("goals/rules.md", """# 订单
+已交付：初稿
+
+### 本期要求
+- [x] 保留前导零。
+
+#### 排队
+- 取消后禁止发送。
+
+## 报表
+已核验：2026-12-01 08:00 +08:00 初稿两列相符。
+已交付：2026-12-17 14:00 +08:00 二版改了金额列。
+下一步：等待签字。
+""")
+        for host in ("codex", "dsh"):
+            goal, = self.cli("start", "--host", host)["goals"]
+            self.assertIn("取消后禁止发送", goal["next"])
+            task, = goal["openTasks"]
+            self.assertIn("初稿两列相符", task["proof"])
+            self.assertIn("二版改了金额列", task["handoff"]["summary"])
+            self.assertIn("等待签字", task["next"])
+
+    def test_check_marks_alone_never_assert_verification_or_delivery(self):
+        self.note("goals/solo.md", "# 标题\n### 本期要求\n- [x] 保留标点。\n")
+        goal, = self.cli("check")["needs"]
+        self.assertEqual(goal.get("requirements"), [{"text": "保留标点。", "met": True}])
+        self.assertNotIn(goal["state"], ("已核验", "已交付"))
+        self.assertEqual(goal["handoff"]["summary"], "")
+
+    def test_distinct_task_times_come_from_recorded_actions_not_file_changes(self):
+        note = self.note("goals/times.md", """# 两次交付
+## 订单
+进展：2026-12-10 10:15 +08:00 开始比对。
+已核验：2026-12-11 02:19 +08:00 与原件一致。
+## 导出
+Delivered: 2026-12-10T19:21:05Z Sent to local folder.
+## 说明
+下一步：2027-01-01 14:00 +08:00 等用户提供素材。
+### 变更记录
+已交付：2026-12-31 15:00 +08:00 旧版。
+""")
+        first = self.board()[1]
+        one, two, three = first["tasks"]
+        self.assertEqual(one["date"], "2026-12-10T18:19:00Z")
+        self.assertEqual(two["date"], "2026-12-10T19:21:05Z")
+        self.assertEqual(three["date"], "")
+        self.assertEqual(first["needs"][0]["date"], two["date"])
+        self.assertEqual(len(first["events"]), 3)
+        os.utime(note, (1500000000, 1500000000))
+        again = self.board()[1]
+        self.assertEqual([t["date"] for t in again["tasks"]], [one["date"], two["date"], ""])
+        self.assertEqual(first["events"], again["events"])
+        self.assertNotEqual(again["needs"][0]["fileDate"], first["needs"][0]["fileDate"])
+        note.write_bytes(note.read_bytes().replace(b"19:21:05Z", b"20:21:05Z"))
+        changed = self.cli("check")["tasks"]
+        self.assertEqual([t["date"] for t in changed], [one["date"], "2026-12-10T20:21:05Z", ""])
+
+    def test_invalid_timestamps_and_examples_do_not_create_timeline_facts(self):
+        self.note("goals/s.md", """# 单据
+## 查对
+> 已交付：2026-12-11 13:54 +08:00 example
+
+进展：2026-11-31 13:54 +08:00 typo
+进展：2026-11-30 13:54 +08:61 typo
+进展：2026-11-30 13:54 本地时区未知。
+已交付：2026-11-30 13:54 +08:00 git push private-name
+""")
+        data = self.board()[1]
+        self.assertNotIn("private-name", json.dumps(data))
+        self.assertEqual(data["tasks"][0]["date"], "")
+        self.assertEqual(data["events"], [])
+
+    def test_older_evidence_below_newer_work_cannot_hide_the_task(self):
+        self.note("goals/mix.md", """# 订单
+已交付：一版
+## 本期
+进展：2026-12-17 14:00 +08:00 二版进行中。
+已核验：2026-12-01 08:00 +08:00 一版通过。
+## 交付
+Delivered: 2026-12-17T06:01Z Second version.
+Verified: 2026-12-17 14:00 +08:00 First version only.
+Delivered: 2026-12-01T05:00Z First version.
+## 同时
+已交付：2026-12-17 14:00 +08:00 二版。
+已核验：2026-12-17T06:00Z 二版一致。
+## 兼容
+已核验：2026-12-17 14:00 +08:00 旧版。
+进展：又补了一条。
+""")
+        data = self.board()[1]
+        self.assertEqual([t["state"] for t in data["tasks"]], ["有进展", "已交付", "已核验", "有进展"])
+        self.assertEqual(data["tasks"][0]["date"], "2026-12-17T06:00:00Z")
+        self.assertIn("Second version", data["tasks"][1]["handoff"]["summary"].splitlines()[0])
+        self.assertIn("Second version", data["tasks"][1]["document"]["delivery"].splitlines()[0])
+        goal, = self.cli("start")["goals"]
+        self.assertEqual([t["title"] for t in goal["openTasks"]], ["本期", "兼容"])
+
+    def test_markdown_labels_are_not_dated_evidence(self):
+        self.note("goals/r.md", """# 改版
+## 交付
+[已交付：2026-12-10 18:00 +08:00 引用](r.md)
+""")
+        self.assertEqual(self.board()[1]["events"], [])
+
+    def test_undated_or_private_updates_do_not_erase_a_newer_known_milestone(self):
+        old = "已核验：2026-11-01 08:00 +08:00 已核对旧稿。\n"
+        new = "2026-12-17 14:00 +08:00 核对 /Users/owner/private。\n"
+        self.note("goals/mix.md", "# 审核\n## 有补充\n进展：2026-12-06T11:30Z 新稿。\n进展：在检查。\n" +
+                  old + "## 私有进度\n进展：" + new + old + "## 私有交付\n已交付：" + new + old +
+                  "## 旧进展\n已核验：2026-12-19T17:12Z 核对后通过。\n进展：" + new)
+        data = self.board()[1]
+        self.assertEqual([t["state"] for t in data["tasks"]], ["有进展"] * 3 + ["已核验"])
+        self.assertNotIn("/Users/owner", json.dumps(data))
+        self.assertNotIn("2026-12-17", json.dumps(data))
+        self.assertEqual(len(self.cli("start")["goals"][0]["openTasks"]), 3)
+
+    def test_goal_follow_up_not_truncated_by_long_requirements(self):
+        self.note("goals/a.md", "# 报表\n下一步：等待经理签字。\n### 本期要求\n" +
+                  "".join(f"- [ ] 还有第 {n} 项报告没有归档。\n" for n in range(120)))
+        goal, = self.cli("start")["goals"]
+        self.assertIn("等待经理签字", goal["next"])
+        self.assertLessEqual(len(goal["next"]), 1400)
+        self.assertIn("119", goal["requirements"][-1]["text"])
 
 
 class ContinuationTests(ProjectTest):

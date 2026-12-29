@@ -3,11 +3,14 @@ function readBody(row, firstLevel) {
   return mdBlock(row.document?.body ?? (row.desc || row.goal), firstLevel) +
     (row.document?.truncated ? '<p class="small">正文较长，请在原笔记中继续阅读。</p>' : '');
 }
+const hiddenProofNotice = '核验说明已隐藏，请查看原始笔记。';
 function recordFacts(row) {
   const goal = row.note && !('req' in row);
   const handoff = (goal ? row.document?.proof : row.document?.delivery) || row.handoff?.summary;
   const proof = goal ? '' : row.document?.proof || row.proof;
-  const next = row.document?.next || row.next;
+  // The portable "next" summary also includes unmet requirements. Show those
+  // once, in the checklist, and keep the separately written next step intact.
+  const next = row.document?.next || (row.requirements?.length ? '' : row.next);
   const fact = (kind, mark, label, content) =>
     '<div class="readFact ' + kind + '">' + icon(mark) + '<div><strong>' + label + '</strong>' +
     mdBlock(content) + '</div></div>';
@@ -19,7 +22,29 @@ function recordFacts(row) {
   const evidence = proof ? fact(earlier ? 'evidence partial' : 'evidence', earlier ? 'proof' : 'done', label, proof) : '';
   const delivery = handoff ? fact(partial ? 'handoff partial' : 'handoff', 'box',
     partial ? '上次交付' : '交付记录', handoff) : '';
-  return row.note ? pending + delivery + evidence : delivery + evidence + pending;
+  const hidden = row.proofHidden ? '<p class="small">' + hiddenProofNotice + '</p>' : '';
+  return row.note ? pending + delivery + hidden + evidence : delivery + evidence + pending;
+}
+
+function requirementCount(row) {
+  const items = row.requirements;
+  return items?.length ? '要求 ' + items.filter(item => item.met).length + ' / ' + items.length : '';
+}
+
+function readRequirements(row) {
+  if (!row.requirements?.length) return '';
+  const pending = row.requirements.filter(item => !item.met);
+  const covered = row.requirements.filter(item => item.met);
+  const list = items => '<ul>' + items.map(({ text, met }) =>
+    '<li><span class="requirementMark ' + (met ? 'met' : 'open') + '">' +
+    (met ? '已落实' : met === false ? '待落实' : '待核对') +
+    '</span><span>' + mdInline(text) + '</span></li>').join('') + '</ul>';
+  const completed = covered.length > 3
+    ? '<details><summary>已落实 ' + covered.length + ' 项</summary>' + list(covered) + '</details>'
+    : covered.length ? list(covered) : '';
+  return '<section class="readRequirements" aria-label="本期要求"><div class="spread">' +
+    '<b>本期要求</b><span class="small">' + covered.length + ' / ' + row.requirements.length +
+    ' 已落实</span></div>' + (pending.length ? list(pending) : '') + completed + '</section>';
 }
 
 // Use the exporter's section boundaries. Sanitized headings can differ from the source.
@@ -27,7 +52,13 @@ function workReading(row, firstLevel) {
   const facts = recordFacts(row);
   if (!row.note) return ('req' in row ? taskContext(row, firstLevel) : readBody(row, firstLevel)) + facts;
   const old = mdBlock(row.document?.history, firstLevel);
-  return facts + readBody(row, firstLevel) +
+  const time = row.date ? '最近记录 · ' + actionTime(row) :
+    row.fileDate ? '仅有文件修改日期 · ' + row.fileDate : '';
+  const links = (row.linkedGoals || []).map(path => needs.find(goal => goal.path === path))
+    .filter(Boolean).map(goal => action('item:' + goal.id, icon('file') + mdInline(goal.title), 'readRef')).join('');
+  return readRequirements(row) + facts + readBody(row, firstLevel) +
+    (links ? '<div class="readActions">相关需求' + links + '</div>' : '') +
+    (time ? '<p class="small actionDate">' + time + '</p>' : '') +
     (old ? '<details class="readHistory"><summary>' + icon('clock') + '变更记录' + icon('down') +
       '</summary>' + old + '</details>' : '');
 }

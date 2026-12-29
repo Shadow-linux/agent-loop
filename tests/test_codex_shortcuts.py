@@ -1,5 +1,6 @@
 """Exercise opt-in shortcuts without touching either real skill home."""
 
+import io
 import os
 import shutil
 import subprocess
@@ -7,11 +8,16 @@ import sys
 import tempfile
 import unicodedata
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
 MODES = ("start", "check", "tidy", "board", "team")
+
+with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
+    import install_codex_skills as installer
 
 
 class CodexShortcutTests(unittest.TestCase):
@@ -24,12 +30,15 @@ class CodexShortcutTests(unittest.TestCase):
                         CODEX_HOME=str(self.home / ".codex"), DSH_HOME=str(self.home / ".dsh"),
                         DSH_AGENTS_HOME=str(self.home / ".agents"), PYTHONUTF8="1")
 
-    def invoke(self, *, default=False, source=ROOT, success=True, check=False, cwd=None, host=None):
+    def invoke(self, *, default=False, source=ROOT, success=True, check=False, cwd=None, host=None,
+               refresh_existing=False):
         command = [sys.executable, "-B", str(source / "scripts/install_codex_skills.py")]
         if not default:
             command.extend(["--dest", str(self.dest)])
         if check:
             command.append("--check")
+        if refresh_existing:
+            command.append("--refresh-existing")
         if host:
             command.extend(["--host", host])
         result = subprocess.run(command, cwd=cwd or self.home, env=self.env, encoding="utf-8",
@@ -362,6 +371,222 @@ class CodexShortcutTests(unittest.TestCase):
         self.assertEqual(before, {f: f.stat().st_mtime_ns for f in before})
         self.assertIn("$loop-team  文件一致", self.invoke(check=True).stdout)
 
+    def test_refresh_existing_does_not_create_an_empty_install(self):
+        for check in (True, False):
+            result = self.invoke(default=True, host="dsh", refresh_existing=True, check=check)
+            self.assertIn(str(self.home / ".dsh/skills"), result.stdout)
+            self.assertEqual(result.stdout.count("未安装，跳过"), len(MODES))
+            self.assertNotIn("可安装或更新", result.stdout)
+            self.assertFalse((self.home / ".dsh").exists())
+            self.assertFalse((self.home / ".agents").exists())
+
+    def test_refresh_existing_only_replaces_stale_managed_shortcuts_in_the_chosen_project(self):
+        project = self.home / "项目"
+        self.dest = project / ".agents/skills"
+        source = self.dest / "agent-loop"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        options = dict(host="both", cwd=project, source=source)
+        self.install(**options)
+        missing = self.dest / "loop-team"
+        shutil.rmtree(missing)
+        personal = self.dest / "loop-start/personal.txt"
+        personal.write_bytes(b"personal")
+        page = self.dest / "loop-start/SKILL.md"
+        menu = self.dest / "loop-tidy/agents/openai.yaml"
+        # Simulate an in-place upgrade of the main skill, with an unchanged version label.
+        for name in ("loop-start/SKILL.template.md", "loop-tidy/agents/openai.yaml"):
+            template = source / "codex" / name
+            template.write_bytes(template.read_bytes() + b"\n# Updated\n")
+        before = {p: p.stat().st_mtime_ns for p in self.dest.rglob("*") if p.is_file()}
+        self.assertIn("--refresh-existing", self.invoke(**options, check=True).stdout)
+        options["refresh_existing"] = True
+        preview = self.invoke(**options, check=True).stdout
+        self.assertIn("--refresh-existing", preview)
+        self.assertIn("待更新 2 个", preview)
+        self.assertIn("$loop-start  待更新", preview)
+        self.assertIn("/loop-tidy  待更新", preview)
+        self.assertIn("/loop-team  未安装，跳过", preview)
+        self.assertEqual(before, {p: p.stat().st_mtime_ns for p in before})
+        self.assertFalse(missing.exists())
+        result = self.invoke(**options).stdout
+        self.assertIn("已更新 2 个", result)
+        self.assertIn("$loop-team  未安装，跳过", result)
+        self.assertIn("/loop-board  文件一致", result)
+        for path in (page, menu):
+            self.assertTrue(path.read_bytes().endswith(b"# Updated\n"))
+        self.assertIn(source.as_posix(), page.read_text(encoding="utf-8"))
+        self.assertEqual(personal.read_bytes(), b"personal")
+        self.assertIn("已更新 0 个", self.invoke(**options).stdout)
+        self.assertFalse(missing.exists())
+        self.assertFalse((self.home / ".agents").exists())
+        receipts = {self.dest / name / ".agent-loop-shortcut.sha256" for name in ("loop-start", "loop-tidy")}
+        for path in before.keys() - {page, menu} - receipts:
+            self.assertEqual(path.stat().st_mtime_ns, before[path], path)
+
+    def test_refresh_existing_preserves_customizations_and_checks_receipts_before_writing(self):
+        self.install()
+        moved = self.home / "new location"
+        shutil.copytree(ROOT, moved, ignore=shutil.ignore_patterns("__pycache__"))
+        page = self.dest / "loop-start/SKILL.md"
+        before = page.read_bytes()
+        team = self.dest / "loop-team"
+        edited = team / "agents/openai.yaml"
+        edited.write_bytes(b"personal menu")
+        for reason in ("本地修改", "未托管"):
+            if reason == "未托管":
+                (team / ".agent-loop-shortcut.sha256").unlink()
+            for check in (True, False):
+                error = self.install(source=moved, refresh_existing=True, check=check, success=False)
+                self.assertIn(reason, error)
+                self.assertIn(str(team), error)
+                self.assertEqual(edited.read_bytes(), b"personal menu")
+                self.assertEqual(page.read_bytes(), before)
+
+    def stale_menu(self):
+        source = self.home / "bundle"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        self.install(source=source)
+        template = source / "codex/loop-start/agents/openai.yaml"
+        template.write_bytes(template.read_bytes() + b"\n# Updated\n")
+        return source, self.dest / "loop-start"
+
+    def refresh_in_process(self, source, *, refresh_existing=True):
+        with (patch.dict(os.environ, self.env), patch.object(Path, "cwd", return_value=self.home),
+              patch.object(installer, "ROOT", source), redirect_stdout(io.StringIO())):
+            installer.install(self.dest, refresh_existing=refresh_existing)
+
+    def test_refresh_preserves_a_menu_edit_during_staging(self):
+        source, target = self.stale_menu()
+        menu = target / "agents/openai.yaml"
+        receipt = (target / installer.RECEIPT).read_bytes()
+        fsync = os.fsync
+
+        def save_during_flush(fd):
+            fsync(fd)
+            nonlocal writes
+            writes += 1
+            if writes == save_at:
+                menu.write_bytes(b"editor customization")
+
+        original = menu.read_bytes()
+        for existing in (False, True):
+            for save_at in (1, 2):  # staging the menu or its receipt
+                menu.write_bytes(original)
+                (target / installer.RECEIPT).write_bytes(receipt)
+                writes = 0
+                with self.subTest(existing=existing, save_at=save_at):
+                    with patch.object(os, "fsync", save_during_flush), self.assertRaises(ValueError):
+                        self.refresh_in_process(source, refresh_existing=existing)
+                    self.assertEqual(menu.read_bytes(), b"editor customization")
+                    self.assertEqual((target / installer.RECEIPT).read_bytes(), receipt)
+                    self.assertEqual(list(menu.parent.iterdir()), [menu])
+
+    def test_refresh_interrupt_immediately_before_or_after_menu_replacement(self):
+        source, target = self.stale_menu()
+        template = source / "codex/loop-start/SKILL.template.md"
+        template.write_bytes(template.read_bytes() + b"\n# Updated\n")
+        before = installer.installed(target)
+        menu = target / "agents/openai.yaml"
+        replace = os.replace
+
+        def interrupt_at_replace(temp, path):
+            if path == menu and menu.read_bytes() == before["agents/openai.yaml"]:
+                if after:
+                    replace(temp, path)
+                raise KeyboardInterrupt("interrupted")
+            replace(temp, path)
+
+        for after in (False, True):
+            with patch.object(os, "replace", interrupt_at_replace), self.assertRaisesRegex(KeyboardInterrupt, "^interrupted$"):
+                self.refresh_in_process(source)
+            self.assertEqual(menu.read_bytes(), before["agents/openai.yaml"])
+            self.assertEqual(installer.installed(target), before)
+
+    def test_install_preserves_a_file_created_after_preview(self):
+        target = self.dest / "loop-start/SKILL.md"
+        fsync = os.fsync
+
+        def create_during_flush(fd):
+            fsync(fd)
+            if not target.exists():
+                target.write_bytes(b"another owner")
+
+        with patch.object(os, "fsync", create_during_flush), self.assertRaises((OSError, ValueError)):
+            self.refresh_in_process(ROOT, refresh_existing=False)
+        self.assertEqual(target.read_bytes(), b"another owner")
+        self.assertFalse((target.parent / installer.RECEIPT).exists())
+
+    def test_failed_or_interrupted_receipt_write_leaves_the_old_menu_valid_for_retry(self):
+        source, target = self.stale_menu()
+        menu = target / "agents/openai.yaml"
+        before = menu.read_bytes()
+        replace = os.replace
+
+        def deny_receipt(temp, path):
+            if path == target / installer.RECEIPT:
+                self.assertNotEqual(menu.read_bytes(), before)
+                raise failure("receipt denied")
+            replace(temp, path)
+
+        for failure in (PermissionError, KeyboardInterrupt):
+            with patch.object(os, "replace", deny_receipt), self.assertRaisesRegex(failure, "receipt denied"):
+                self.refresh_in_process(source)
+            self.assertEqual(menu.read_bytes(), before)
+        self.assertIn("待更新 1 个", self.invoke(source=source, refresh_existing=True, check=True).stdout)
+        self.assertIn("已更新 1 个", self.invoke(source=source, refresh_existing=True).stdout)
+
+    def test_concurrent_refresh_committed_before_our_menu_replace_survives_rollback(self):
+        source, target = self.stale_menu()
+        menu = target / "agents/openai.yaml"
+        updated = (source / "codex/loop-start/agents/openai.yaml").read_bytes()
+        replace = os.replace
+
+        def finish_another_refresh_first(temp, path):
+            if path == menu and menu.read_bytes() != updated:
+                self.install(source=source, refresh_existing=True)
+            replace(temp, path)
+
+        with patch.object(os, "replace", finish_another_refresh_first), self.assertRaises(ValueError):
+            self.refresh_in_process(source)
+        self.assertEqual(menu.read_bytes(), updated)
+        self.assertIn("待更新 0 个", self.invoke(source=source, refresh_existing=True, check=True).stdout)
+
+    def test_failed_refresh_undoes_its_own_writes_and_keeps_concurrent_edits(self):
+        source, target = self.stale_menu()
+        page = target / "SKILL.md"
+        menu = target / "agents/openai.yaml"
+        before = page.read_bytes()
+        template = source / "codex/loop-start/SKILL.template.md"
+        template.write_bytes(template.read_bytes() + b"\n# Updated\n")
+        replace = os.replace
+
+        def edit_during_failure(temp, path):
+            if path == target / installer.RECEIPT:
+                menu.write_bytes(b"concurrent edit")
+                raise ValueError("receipt failed")
+            replace(temp, path)
+
+        with patch.object(os, "replace", edit_during_failure), self.assertRaisesRegex(ValueError, "未能恢复") as error:
+            self.refresh_in_process(source)
+        self.assertIn(str(menu), str(error.exception))
+        self.assertEqual(menu.read_bytes(), b"concurrent edit")
+        self.assertEqual(page.read_bytes(), before)
+
+    def test_refresh_rechecks_the_source_after_preflight(self):
+        source, target = self.stale_menu()
+        menu = target / "agents/openai.yaml"
+        before = menu.read_bytes()
+        installed = installer.installed
+
+        def upgrade_after_read(path):
+            if path.name == "loop-team":
+                (source / "codex/loop-start/agents/openai.yaml").write_bytes(b"newer template")
+            return installed(path)
+
+        with patch.object(installer, "installed", upgrade_after_read), self.assertRaises(ValueError):
+            self.refresh_in_process(source)
+        self.assertEqual(menu.read_bytes(), before)
+
     def test_conflicting_team_skill_stops_the_entire_install(self):
         own = self.home / ".agents/skills/team-tools/SKILL.md"
         own.parent.mkdir(parents=True)
@@ -369,6 +594,7 @@ class CodexShortcutTests(unittest.TestCase):
         own.write_bytes(original)
         for check in (True, False):
             self.assertIn("$loop-team", self.install(check=check, success=False))
+            self.assertIn("$loop-team", self.install(check=check, refresh_existing=True, success=False))
             self.assertFalse(self.dest.exists())
             self.assertEqual(own.read_bytes(), original)
 
@@ -448,6 +674,7 @@ class CodexShortcutTests(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("symlinks unavailable")
         self.install(success=False)
+        self.install(refresh_existing=True, success=False)
         self.assertEqual(list(outside.iterdir()), [])
         self.dest.unlink()
         self.install()
@@ -457,6 +684,7 @@ class CodexShortcutTests(unittest.TestCase):
             path.rename(saved)
             path.symlink_to(saved, target_is_directory=saved.is_dir())
             self.assertIn("loop-tidy", self.install(success=False))
+            self.assertIn("loop-tidy", self.install(refresh_existing=True, success=False))
             self.assertTrue(path.is_symlink())
             path.unlink()
             saved.rename(path)

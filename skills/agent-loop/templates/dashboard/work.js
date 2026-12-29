@@ -89,15 +89,17 @@ function workCard(x, isTask, lane) {
   const flag = x.state !== lane ? badge(x.state) : '';
   const subtitle = x.next ? (x.archived ? '原记录 · ' : '下一步 · ') + (x.document?.next || x.next) :
     isTask && handedOff(x) ? (x.document?.delivery || x.handoff?.summary) :
+    x.proofHidden ? hiddenProofNotice :
     (x.document?.proof || x.proof || x.handoff?.summary || x.goal || x.verification);
   const owner = isTask && x.note && x.req ? nameOf(x.req) : '';
   const { count, total, delivered, label } = isTask ? {} : reqStats(x.id);
   const bits = isTask ? taskBits(x) : [
+    requirementCount(x),
     fs.length && fs.length + ' 个功能',
     total && (delivered ? label : `${count} / ${total} 项${x.archived ? '完成' : '已核验'}`),
   ].filter(Boolean);
   return `<article class="workCard" data-open="item:${x.id}">
-    <div class="cardTop">${meta(x.ref)}${flag || (x.date ? '<span>' + x.date + '</span>' : '')}</div>
+    <div class="cardTop">${meta(x.ref)}${flag || actionTime(x)}</div>
     ${action('item:' + x.id, mdInline(x.title), 'cardTitle', 'aria-label="' + x.ref + ' ' + x.title + '"')}
     ${owner ? action('item:' + x.req, icon('file') + '<span>' + mdInline(owner) + '</span>' + icon('right'),
         'featureLink goalLink', 'aria-label="所属目标 · ' + owner + '"') : ''}
@@ -105,7 +107,7 @@ function workCard(x, isTask, lane) {
     ${fs.length > 1 ? action('item:' + x.id, icon('box') + '查看 ' + fs.length + ' 个功能' + icon('right'), 'featureLink') : ''}
     ${bits.length ? '<div class="cardFoot">' + bits.map((bit) => '<span>' + bit + '</span>').join('') + '</div>' : ''}
     ${total ? `<progress aria-label="${x.title} ${label}" value="${count}" max="${total}"></progress>` : ''}
-    ${flag && x.date ? '<small>' + x.date + '</small>' : ''}
+    ${flag && x.date ? '<small>' + actionTime(x) + '</small>' : ''}
     ${revealButton(x)}
     ${subtitle && subtitle !== x.title ? '<p>' + mdInline(subtitle) + '</p>' : ''}
     ${inlinePanel(x, false)}

@@ -1,7 +1,7 @@
 """Project notes -> disposable display data. Nothing here selects or runs work."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 import posixpath
 import re
@@ -10,8 +10,9 @@ from urllib.parse import unquote
 
 from board_inventory import record_id
 from board_text import (
-    HEADING, heading_pattern, next_detail, note_content, note_line, note_lines,
-    reading_body, reading_hint, reading_line, standalone_line, visible_markdown,
+    ACTION_TIME, HEADING, heading_pattern, next_detail, note_content, note_line, note_lines,
+    protect_folded_headings, public_link_text, reading_body, reading_hint, reading_line,
+    standalone_line, visible_markdown,
 )
 from checker_support import direct_exists, discover_memory_root_authority
 from legacy import add_history
@@ -20,6 +21,10 @@ from markdown_links import markdown_targets, split_definitions
 
 _TITLE = heading_pattern("#")
 _TASK = heading_pattern("##")
+_EMPTY_RESULT = re.compile(
+    r"(?:已核验|已交付|Verified|Delivered)\s*[:：]\s*"
+    r"(?:(?:\d{4}-\d\d-\d\d[T ]?)?(?:\d\d:\d\d(?::\d\d)?(?: ?(?:Z|[+-]\d\d:?\d\d))?)?)"
+    r"[\s*—_.。:：|~-]*", re.I)
 
 
 def _collaboration_mode(text):
@@ -175,13 +180,47 @@ def notes(folder, warnings):
 
 def _with_previous(value, previous):
     """Keep the last hint first, without dropping parallel checks on the same card."""
-    if not previous:
-        return value
-    combined = value + "\n" + previous
+    combined = "\n".join(filter(None, (value, previous)))
     return combined if len(combined) <= 1400 else combined[:1399] + "…"
 
 
-def _work_lines(text, history):
+def _condition(lines):
+    """A hidden line may introduce a secret or qualify the entire condition."""
+    mark = re.match(r"^\[([ xX])\]\s+", lines[0])
+    if mark:
+        lines[0] = lines[0][mark.end():]
+    detail = [note_line(line, limit=None) for line in lines]
+    if not all(detail):
+        return dict(text="请查看原始笔记中的要求。", met=None)
+    return dict(text=" ".join(detail), met=mark[1] != " " if mark else None)
+
+
+def _conditions(text, requirements):
+    """Extract only the goal's current requirements, leaving other notes intact."""
+    active = False
+    item = []
+    for raw, embedded in note_lines(text):
+        content = note_content(raw)
+        if item and not embedded and raw.startswith("  ") and content == raw.strip() and content and next_detail(raw):
+            item.append(content)
+            continue
+        if item:
+            requirements.append(_condition(item))
+            item = []
+        if requirements is not None and (heading := HEADING.match(raw)) and len(heading[1]) <= 3:
+            active = len(heading[1]) == 3 and _heading_text(heading[2]).casefold() in {"本期要求", "requirements"}
+        if active and not embedded:
+            if content != raw.strip() and content:
+                item = [content]
+                continue
+            if re.match(r"\s*(?:下一步|进展|已交付|已核验|Next|Progress|Delivered|Verified)\s*[:：]", raw, re.I):
+                active = False
+        yield raw, embedded
+    if item:
+        requirements.append(_condition(item))
+
+
+def _work_lines(text, history, requirements):
     """Keep checklists in source order within the newest-first view."""
     steps = None
     unchecked = []
@@ -189,20 +228,28 @@ def _work_lines(text, history):
     in_history = False
     later = False
     saw_item = False
-    for raw, embedded in note_lines(text):
+    for raw, embedded in _conditions(text, requirements):
         if (boundary := _history_boundary(raw, 3)) is not None:
             if steps is not None:
                 yield from reversed(steps)
                 steps = None
             in_history = boundary
-            later = _heading_text(HEADING.match(raw)[2]).casefold() in {"后续工作", "future work"}
+            heading = HEADING.match(raw)
+            title = _heading_text(heading[2]).casefold()
+            later = title in {"后续工作", "future work"}
+            if requirements is not None and len(heading[1]) == 3 and title in {"本期要求", "requirements"}:
+                continue
         if in_history:
             # Historical checklists must remain verbatim, without current hint expansion.
             history.append("" if boundary else raw)
             continue
+        if later:
+            # Explicitly deferred items stay readable, never as current progress.
+            yield raw, True
+            continue
         content = note_content(raw)
         # Route unchecked items through the same privacy filter as explicit next steps.
-        if not embedded and not later and steps is None and re.match(r"\[\s\]\s+\S", content):
+        if not embedded and steps is None and re.match(r"\[\s\]\s+\S", content):
             unchecked.append(("下一步：" + raw.strip(), False))
             continue
         if unchecked and content and not re.match(r"\[[xX]\]\s", content):
@@ -238,24 +285,73 @@ def _work_lines(text, history):
     yield from reversed(unchecked)
 
 
+def _utc_stamp(stamp):
+    offset = "+00:00" if stamp[3] == "Z" else stamp[3]
+    when = datetime.fromisoformat(stamp[1] + "T" + stamp[2] + offset)
+    return when.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _record_event(content, line, records):
+    """Only a real action with a timezone can date a card. Never date a due item."""
+    action = re.match(r"^(进展|已核验|已交付|Progress|Verified|Delivered)\s*[:：]\s*", content, re.I)
+    if not action or not (stamp := ACTION_TIME.match(content, action.end())):
+        return
+    try:
+        instant = _utc_stamp(stamp)
+    except (ValueError, OverflowError):
+        return
+    # Hidden progress affects ordering only. Never export its time or text.
+    if detail := line[stamp.end():].strip():
+        records.append((instant, action[1] + " · " + detail))
+    return instant
+
+
 def _fields(text, document=None, *, task=False):
     """Display conventions only. Arbitrary prose remains valid."""
     body, prose, history = [], [], []
-    hints = {"next": "", "proof": "", "delivery": ""}
+    hints = {"next": "", "proof": "", "delivery": "", "records": [], "requirements": []}
     state = "待推进"
-    for raw, embedded in _work_lines(text, history):
+    unverified = "有进展"
+    latest = {}
+
+    def current(key, instant):
+        # Ties and undated legacy notes retain their original document order.
+        if instant and instant < latest.get(key, ""):
+            return False
+        if instant:
+            latest[key] = instant
+        return True
+
+    def record_state(value, instant):
+        nonlocal state, unverified
+        if value != "已核验" and current("work", instant):
+            unverified = value
+        if current("state", instant):
+            state = value
+
+    for raw, embedded in _work_lines(text, history, None if task else hints["requirements"]):
         if embedded:
             prose.append(raw)
             continue
         content = note_content(raw)
+        line = note_line(raw)
+        # A date, local clock or placeholder alone cannot establish a result.
+        if line and _EMPTY_RESULT.fullmatch(line):
+            continue
+        when = _record_event(content, line, hints["records"])
         # A real progress marker still reopens work if its detail is private.
         if re.match(r"(?:进展|Progress)\s*[:：]\s*\S", content, re.I):
-            state = "有进展"
-        line = note_line(raw)
+            record_state("有进展", when)
         if not line:
+            # Keep hidden checks in ordering, never in exported evidence or events.
+            if task and re.match(r"(?:已核验|Verified)\s*[:：]\s*\S", content, re.I):
+                if current("visibility", when):
+                    hints["proofHidden"] = True
+                continue
             # A redacted handoff cannot carry an earlier verification forward.
-            if state in ("已核验", "已交付") and re.match(r"(?:已交付|Delivered)\s*[:：]\s*\S", content, re.I):
-                state = "有进展"
+            if ((when or state in ("已核验", "已交付"))
+                    and re.match(r"(?:已交付|Delivered)\s*[:：]\s*\S", content, re.I)):
+                record_state("有进展", when)
             prose.append(raw)
             continue
         # A code example or link caption can quote a hint without asserting it.
@@ -267,34 +363,58 @@ def _fields(text, document=None, *, task=False):
         elif re.match(r"(?:已交付|Delivered)\s*[:：]", content, re.I) and (
                 m := re.fullmatch(r"(?:已交付|Delivered)\s*[:：]\s*(.+)", line, re.I)):
             # Keep earlier evidence, but it cannot verify a subsequent delivery.
-            field, state = "delivery", "已交付"
+            field = "delivery"
         elif task and re.match(r"(?:已核验|Verified)\s*[:：]", content, re.I) and (
                 m := re.fullmatch(r"(?:已核验|Verified)\s*[:：]\s*(.+)", line, re.I)):
-            field, state = "proof", "已核验"
+            field = "proof"
         else:
             body.append(line)
             prose.append(raw)
             continue
-        hints[field] = _with_previous(m[1], hints[field])
+        if field != "next":
+            record_state("已交付" if field == "delivery" else "已核验", when)
+        first = current(field, when)
+        if field == "proof" and current("visibility", when):
+            hints.pop("proofHidden", None)
+        previous = hints[field]
+        hints[field] = _with_previous(m[1], previous) if first else _with_previous(previous, m[1])
         if document is not None:
             # Goal documents have always put the handoff in the proof slot.
             key = "proof" if field == "delivery" and not task else field
             rendered = reading_hint(content if field == "next" else raw, m[1])
-            document[key] = _with_previous(rendered, document.get(key))
+            previous = document.get(key)
+            document[key] = _with_previous(rendered, previous) if first else _with_previous(previous, rendered)
+    if hints.get("proofHidden"):
+        # A visible, separate delivery remains one. An older check cannot verify the current work.
+        state = unverified
+        hints["proof"] = ""
+        if document is not None and (prior := document.pop("proof", "")):
+            history[:0] = ["较早的核验记录", "", *prior.splitlines(), ""]
     reading_body(prose, document)
     if history and document is not None:
         reading_body(history, document, field="history")
+    pending = [r["text"] for r in hints["requirements"] if not r["met"]]
+    if pending:
+        hints["next"] = _with_previous(hints["next"], "\n".join(pending))
     if hints["next"] and state != "待推进":
         state = "有进展"
     return " ".join(body)[:1400], hints, state
 
 
+def _add_events(model, row, fields):
+    row["date"] = max((time for time, _ in fields["records"]), default="")
+    for time, line in fields["records"]:
+        model["events"].append(dict(id=row["id"], date=time, label=row["title"], line=line, evidence=""))
+
+
 def _goal(model, base, text):
-    parts = _TASK.split(text)
+    parts = _TASK.split(protect_folded_headings(text))
     key, ref, rid = base["path"], base["ref"], base["id"]
     body, hints, state = _fields(parts[0], base.get("document"))
-    row = dict(**base, title=base["name"], work=ref, goal=body, source=key,
+    row = dict(**base, title=base["name"], work=ref, goal=body, source=key, fileDate=base["date"],
+               requirements=hints["requirements"],
                handoff=dict(summary=hints["delivery"]), features=[], next=hints["next"], state=state)
+    _add_events(model, row, hints)
     model["needs"].append(row)
     yield row, parts[0]
     for number, (heading, section) in enumerate(zip(parts[1::2], parts[2::2]), 1):
@@ -307,13 +427,17 @@ def _goal(model, base, text):
         elif row["state"] == "已交付" and label not in ("已交付", "已核验"):
             row["state"] = "有进展"
         task = dict(id=record_id("T", key, str(number)), ref=f"{ref} · {number}",
-                    work=ref, note=True, path=key, date=base["date"], req=rid,
+                    work=ref, note=True, path=key, req=rid,
                     title=note_line(_heading_text(heading)) or f"任务 {number}", goal=progress, next=fields["next"],
                     state=label, proof=proof, verification=proof, feature="", featureId="")
+        if fields.get("proofHidden"):
+            task["proofHidden"] = True
         if fields["delivery"]:
             task["handoff"] = dict(summary=fields["delivery"])
         if document is not None:
             task["document"] = document
+        _add_events(model, task, fields)
+        row["date"] = max(row["date"], task["date"])
         model["tasks"].append(task)
         yield task, section
 
@@ -330,18 +454,20 @@ def _memory_summary(text, document=None, query=None):
             pending_heading = raw if in_history and document is not None else None
             if in_history:
                 continue
-        if in_history and not embedded and (item := re.fullmatch(r"(\d{4}-\d{2}-\d{2})[\s:：]+(.+)", note_content(raw))):
+        content = note_content(raw)
+        if in_history and not embedded and (item := ACTION_TIME.match(content) or
+                re.match(r"(\d{4}-\d{2}-\d{2})[\s:：]+", content)):
             # Strip the date before checking for commands at the start of the event.
-            event = note_line(item[2], limit=None)
+            event = note_line(content[item.end():], limit=None)
             if not event:
                 continue
             try:
-                date.fromisoformat(item[1])
-            except ValueError:
+                when = _utc_stamp(item) if item.re is ACTION_TIME else date.fromisoformat(item[1]).isoformat()
+            except (ValueError, OverflowError):
                 pass  # Keep ordinary prose, but never place an invalid date on the timeline.
             else:
-                history.append([item[1], event[:480]])
-                if query and query in f"{item[1]} {event}".casefold():
+                history.append([when, event[:480]])
+                if query and query in (item[0] + event).casefold():
                     matches.add("history")
                 continue
         # Search before display truncation. Keep only the location of a hit.
@@ -367,21 +493,28 @@ def _link_notes(model, rows, definitions):
     targets.update((item["path"], item) for item in model["memory"] if item["path"].startswith("decisions/"))
     for row, text in rows:
         path = row["path"]
-        links = {link.strip("<>") for link in markdown_targets(text, definitions[path])}
+        seen = set()
+        links = {link.strip("<>") for link in markdown_targets(public_link_text(text), definitions[path])}
         for link in sorted(links):
             raw = unquote(link.partition("#")[0].partition("?")[0])
             if not raw or raw.startswith("/") or ":" in raw or "\\" in raw:
                 continue
             key = posixpath.normpath(posixpath.join(posixpath.dirname(path), raw))
+            if key in seen:
+                continue
+            seen.add(key)
             target = targets.get(key)
             if not target:
-                if key.startswith(("goals/", "memory/")) and key.endswith(".md"):
+                if key.startswith(("goals/", "memory/")) and key.endswith(".md") and note_line(key):
                     model["changes"].append(dict(
                         id=row["id"], path=path, title=row["name"] if "name" in row else row["title"],
                         kind="笔记链接", issue=f"未找到 {key}。", suggestion="核对来源或更新链接。"))
                 continue
             if target is row:
                 continue
+            if "origin" not in row and key != path:
+                kind = "linkedMemory" if "origin" in target else "linkedGoals"
+                row.setdefault(kind, []).append(key)
             if "req" in row and "uses" in target:
                 if row["id"] not in target["uses"]:
                     target["uses"].append(row["id"])
@@ -425,12 +558,6 @@ def build_project(root: Path, *, documents=False, memory_query=None):
                     note["matched_in"] = matches
                 model["memory"].append(note)
                 rows.append((note, text))
-    for row, _ in rows:
-        delivery = row.get("handoff", {}).get("summary")
-        line = row.get("next") or (delivery if row["state"] == "已交付" else row.get("proof") or delivery)
-        if line:
-            model["events"].append(dict(id=row["id"], date=row["date"], label=row["title"],
-                                        line=line, evidence=""))
     if (folder / "work").is_dir() or (folder / "knowledge").is_dir():
         model["warnings"].append("发现早期试用记录。请让 Agent 对照原件整理需要续接的内容。")
     add_history(model, folder)

@@ -66,7 +66,7 @@ On setup, upgrade or an actual refresh, give one short note in the user's langua
 
 Give the main command for this host (`$agent-loop` or `/agent-loop`) and an example like “继续完成订单筛选，保留已选行”. Mention the five **optional** commands with the matching prefix and which are available. `loop-start` starts or resumes, `loop-check` inspects without edits, `loop-tidy` previews cleanup or migrates notes on request, `loop-board` refreshes the snapshot and `loop-team` manages collaboration. Explain that “继续” in the same checkout works from saved project notes and files. Reloading an old page cannot read new notes.
 
-If shortcuts are missing or stale, offer to [install or refresh them](#choose-the-installation). A project refresh alone never installs skills.
+After a main skill update, compare the existing shortcut files with the new templates. Explain any stale shortcuts in plain language. If shortcuts are missing or stale, offer to [install or refresh them](#choose-the-installation). A project refresh alone never installs skills.
 
 ### Choose the installation
 
@@ -81,7 +81,7 @@ Inspect the project and personal skill roots of both tools for the main skill an
 
 Follow the [installation guide](../Usage.md#安装和项目引导) for the main skill. Before authorized replacement, back up the original outside skill discovery and preserve local changes. Restore it if the upgrade fails and the destination is safe to restore.
 
-For shortcuts, use Python 3.10+ from the target project and the absolute path to the selected trusted [helper](../scripts/install_codex_skills.py). Preview with `python3 -B "$HELPER" --host both --check` or the selected single host. Pass the same explicit `--dest` for a custom destination. Only remove `--check` for an explicitly requested shortcut install or refresh. Recheck afterwards. Report the choice, paths and commands for each selected tool. Verify discovery once per entry in fresh sessions where available. Mark untested hosts as unverified. Package output or a successful file check alone cannot establish availability.
+For shortcuts, use Python 3.10+ from the target project and the absolute path to the selected trusted [helper](../scripts/install_codex_skills.py). Preview with `python3 -B "$HELPER" --host both --check` or the selected single host. Pass the same explicit `--dest` for a custom destination. To refresh existing managed shortcuts **only**, keep `--refresh-existing` on preview, write and recheck. Missing shortcuts stay absent. A main-only update may check and offer a refresh but cannot write shortcuts. Only remove `--check` for an explicitly requested shortcut install or refresh. Recheck afterwards. Report the choice, paths and commands for each selected tool. Verify discovery once per entry in fresh sessions where available. Mark untested hosts as unverified. Package output or a successful file check alone cannot establish availability.
 
 ## Old projects
 
