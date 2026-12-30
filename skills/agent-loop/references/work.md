@@ -87,6 +87,12 @@ Use these display hints for applicable facts. They are not a required sequence. 
 
 ## Dashboard on request
 
+For [related projects](project-guidance.md#related-projects), export only the requested owner. The overview, `start` and unfiltered `check` can point out **local** goals or memory containing relative links to another guide or notebook (`projectLinkSources`). These are reading hints, possibly historical or about a module. Open the local original for the link. The tools never follow it or aggregate other projects. A missing hint does not rule out a relationship.
+
+`managedProjects` separately lists the public name and local source of each explicit [child entry](project-guidance.md#manage-projects) recognized in current memory. The dashboard shows that snapshot and copyable commands. It cannot verify availability, grant access or update an index. Check the original before relying on it. Refresh only on request.
+
+The overview shows recorded next steps by date, including possible pauses. They are neither priorities nor recommendations. When authorized, move a superseded step into history and preserve the actual condition for resuming.
+
 Keep recording the work in Markdown. Do not probe for, generate or refresh the dashboard during ordinary planning, implementation, verification, cleanup, migration or handoff. A [requested standalone brief](briefs.md) never updates the dashboard. An older snapshot is expected. Use current files and notes to answer progress questions.
 
 When the user asks to **open, refresh or export the dashboard**, read the current notes by running the selected skill's helper even if a file already exists. This includes plain-language requests and `$loop-board` or `/loop-board`. For a board requested with the deliverable, export once after the final note edits. Respect explicit read-only limits. If asked for an existing file only, link to it without regenerating it and mention that it may be stale.

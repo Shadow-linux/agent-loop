@@ -1,10 +1,10 @@
-# Agent Loop 2.1.1 使用手册
+# Agent Loop 2.1.2 使用手册
 
 这份源码支持 Codex 和 DeepSeek Harness。你提出目标、边界和希望看到的结果，当前 Agent 在本次会话里决定怎样做。它可以自己读项目、拆分工作、动手、检查、修复、复核和交付。关闭会话后没有后台进程继续工作。
 
 ## 怎么开始
 
-直接说需求即可。Codex 输入 `$` 选择 `$agent-loop`，DeepSeek Harness 输入 `/` 选择 `/agent-loop`。五个快捷入口按需安装。命令和后面的要求之间留一个空格。
+直接说需求即可。Codex 输入 `$` 选择 `$agent-loop`，DeepSeek Harness 输入 `/` 选择 `/agent-loop`。快捷入口按需安装。命令和后面的要求之间留一个空格。
 
 | 想做什么 | Codex | DeepSeek Harness | 可以接着说 |
 |---|---|---|---|
@@ -13,6 +13,7 @@
 | 整理笔记 | `$loop-tidy` | `/loop-tidy` | 先预览重复笔记。也可明确要求按实际成果整理 |
 | 打开看板 | `$loop-board` | `/loop-board` | 查看项目记忆和关联任务 |
 | Loop Team · 团队协作 | `$loop-team` | `/loop-team` | 不带参数查看，`on` 开启，`off` 关闭 |
+| Loop Manage · 管理子项目 | `$loop-manage` | `/loop-manage` | [查看、纳入或解除子项目](#单向管理子项目)，只改上层索引 |
 
 项目已接入后，直接说需求即可，不必加 `$task`、提醒记进度或另跑整理命令。多个目标可以并行，缺少素材只影响相关工作。询问进度、只要方案或只读检查不会改动记录。
 
@@ -26,7 +27,7 @@
 
 在 Codex 或 DeepSeek Harness 里都可以直接说这句话。首次安装不用先输入技能名。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 安装或更新 Agent Loop 和五个快捷入口。先按新版安装说明检查本机工具和已有副本，保留自定义内容，完成后告诉我哪些命令能用。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 安装或更新 Agent Loop 和快捷入口。先按新版安装说明检查本机工具和已有副本，保留自定义内容，完成后告诉我哪些命令能用。
 
 Agent 会先读[所选版本的安装引导](references/project-guidance.md#choose-the-installation)，同时检查桌面应用和命令行工具。仅有旧目录不足以判断工具还在使用。首次安装时，只确认一个工具就按该工具配置，两个都在则优先共享。升级时沿用兼容的安装位置。你指定「仅本项目」或「只给 Harness 安装」时，以你的范围为准。需要移动私有副本或遇到同名冲突时，先保留原件，说明处理方案。
 
@@ -34,15 +35,15 @@ Agent 会先读[所选版本的安装引导](references/project-guidance.md#choo
 
 ### 两个工具一起使用
 
-请使用 [v2.1.1 分支](https://github.com/Shadow-linux/agent-loop/tree/v2.1.1) 或默认通道 `main` 的最新内容。早期安装可能只有 Codex 入口。请确认 `SKILL.md` 提到了 DeepSeek Harness，快捷入口脚本支持 `--host`。如果 Harness 只看到五个旧命令，找不到 `/agent-loop`，请检查主技能是否仍在 Codex 私有目录。
+请使用 [v2.1.2 分支](https://github.com/Shadow-linux/agent-loop/tree/v2.1.2) 或默认通道 `main` 的最新内容。早期安装可能只有 Codex 入口。请确认 `SKILL.md` 提到了 DeepSeek Harness，快捷入口脚本支持 `--host`。如果 Harness 只看到五个旧命令，找不到 `/agent-loop`，请检查主技能是否仍在 Codex 私有目录。
 
 可在目标项目里直接发送以下请求。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 更新 Agent Loop，让 Codex 和 DeepSeek Harness 共用一份主技能和五个快捷入口。先检查现有副本，备份并保留自定义内容。保留项目约定和已有笔记，不迁移历史数据。核对两边的命令，说明哪些需要重开会话才能确认。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 更新 Agent Loop，让 Codex 和 DeepSeek Harness 共用一份主技能和快捷入口。先检查现有副本，备份并保留自定义内容。保留项目约定和已有笔记，不迁移历史数据。核对两边的命令，说明哪些需要重开会话才能确认。
 
 1. 先查已有副本，包含项目、`~/.agents/skills`、`~/.codex/skills`、`~/.dsh/skills` 和自定义目录。旧版只在 Codex 私有目录时，先备份到技能搜索路径之外，经授权再换成共享安装。每个工具只保留一份生效的主入口和一套可选命令。
 2. 全新安装时只复制源码的 `skills/agent-loop/` 到共享根下的 `agent-loop/`。默认个人共享根为 `~/.agents/skills/`。也可只在目标 Git 项目的 `.agents/skills/` 放置。若设置了 `DSH_AGENTS_HOME`，先确认两个工具能发现同一目录。
-3. 在目标项目根目录运行以下只读检查，主技能路径换成实际位置。脚本只处理五个快捷入口，不会移动主技能。确认需要安装或刷新后去掉 `--check`。仅项目安装时两步都加上 `--dest "$PWD/.agents/skills"`，避免写到个人目录。
+3. 在目标项目根目录运行以下只读检查，主技能路径换成实际位置。脚本只处理快捷入口，不会移动主技能。确认需要安装或刷新后去掉 `--check`。仅项目安装时两步都加上 `--dest "$PWD/.agents/skills"`，避免写到个人目录。
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host both --check
@@ -58,9 +59,9 @@ python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --h
 
 从源码手动安装时，只复制 `skills/agent-loop/` 到选定的技能目录下。独立包解压后可直接使用其中的 `agent-loop/`。安装后应能直接打开 `agent-loop/SKILL.md`。源码中的开发文档、测试和示例无需安装，手册中的示例链接指向 GitHub。
 
-> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 为 Codex 安装或升级 Agent Loop 2.1.1 和五个快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
+> 请从 https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 为 Codex 安装或升级 Agent Loop 2.1.2 和快捷入口。先检查同名副本和自定义改动，备份原件，保留一个可用版本。直接接入当前项目，保留团队约定，告诉我可用的命令。不要迁移旧数据。
 
-只需要主技能时，删掉“五个快捷入口”的要求。若已经安装 2.0，直接新开会话输入下面这句。
+只需要主技能时，删掉“快捷入口”的要求。若已经安装 2.0，直接新开会话输入下面这句。
 
 > $agent-loop 接入或更新当前项目，保留团队约定，告诉我能用哪些命令。
 
@@ -84,16 +85,16 @@ Codex 也会在你第一次用 `$agent-loop`、`$loop-start` 交付任务，或�
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
 
-示例在常用位置遇到已有目录或软链接会先停下。全新安装后，`--check` 只读列出五个快捷入口的用途、文件情况和接入提示。通用下载工具本身不会运行这个检查。示例采用 macOS 或 Linux 的默认路径，实际位置不同请使用对应副本。没有 Python 也能只装主技能，在新会话里直接用 `$agent-loop`。安装器、看板和内置网页报告工具需要 Python 3.10 或更高版本。
+示例在常用位置遇到已有目录或软链接会先停下。全新安装后，`--check` 只读列出快捷入口的用途、文件情况和接入提示。通用下载工具本身不会运行这个检查。示例采用 macOS 或 Linux 的默认路径，实际位置不同请使用对应副本。没有 Python 也能只装主技能，在新会话里直接用 `$agent-loop`。安装器、看板和内置网页报告工具需要 Python 3.10 或更高版本。
 
-自定义技能的目录名与入口名不同时，如果 `SKILL.md` 本身是软链接，或文件头使用 YAML 别名、转义名称或一对 `{}` 包住全部字段，检查器可能漏掉同名入口。遇到这类布局，请先在 Codex 输入 `$` 核对名称。只使用主技能也能完成五项操作。
+自定义技能的目录名与入口名不同时，安装器会检查常见的单行 YAML 映射和十六进制转义名称。若 `SKILL.md` 本身是软链接，或文件头使用多行映射、别名等特殊写法，仍可能漏掉冲突。先在 Codex 输入 `$` 或在 Harness 输入 `/` 核对名称。只使用主技能也能用自然语言提出这些请求。
 
-需要五个快捷入口时，可以对 Codex 说 `$agent-loop 帮我安装五个快捷入口`，也可以运行以下命令。
+需要快捷入口时，可以对 Codex 说 `$agent-loop 帮我安装快捷入口`，也可以运行以下命令。
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex
@@ -215,6 +216,45 @@ Agent 在执行功能开发、多项交付、需要续接或明确要求跟踪�
 可选的只读查询 `check --memory 关键词` 会扫描项目记录，也查可见表格和长文。关键词只筛选结果。若只允许读指定文件，Agent 直接查阅这些原件。`matched_in` 标出正文（`body`）、变更记录（`history`）或仅在摘要字段（`summary`）、旧版资料（`legacy`）中的命中。结果省略整篇正文，示例和敏感信息也可能被过滤。命中位置不能证明规则仍然有效，没搜到也要按需回查原文。
 
 `$loop-tidy` 用于单独检查或批量整理，默认先预览。日常维护随任务进行，关闭会话后没有后台进程。
+
+## 一个工作区有多个项目
+
+例如，在工作室里说「继续做订单服务的导出」。Agent 先对照项目引导、原任务和实际文件，找到订单服务。任务、进度、核验依据和业务规则留在订单服务。工作室保留自己的协调决定，索引只写**去哪个项目、为了什么、到哪里查**。不会自动给每个子目录建项目。
+
+假设订单服务位于工作室的 `services/orders/`，已有的 `.agent-loop/memory/projects.md` 可以这样写。路径从这份索引所在的目录算起。
+
+```md
+订单服务的接入见[项目入口](../../services/orders/AGENTS.md)。
+对账格式查[导出约定](../../services/orders/.agent-loop/memory/export.md#格式)。
+```
+
+只改索引时，产品原件保持不动。只做产品任务时，也不会顺手改工作室。遇到同名项目、旧地址易主或无权读取，Agent 会说明缺口，需要时再请你确认。跨项目汇总要按权限核对原件，旧索引不能证明今天的进度。
+
+用 Markdown 链接指向原件。不要把上层的整个笔记目录软链接到另一个项目。目录别名跨过内部 Git 仓库或另一份笔记根时，读取和看板导出会停止。像 `docs/agent-loop` 这样的目录也可能被识别为另一份笔记根。遇到提示，先核对归属，在所属项目中操作。工具不会迁移文件或覆盖原看板。
+
+`start`、未过滤的 `check` 和交付概览可以提示哪些**本地笔记**含有这类相对链接。提示可能来自历史记录或模块引导，工具不会遍历其他项目。查原地址请打开对应的本地 Markdown。看板按时间展示笔记里的下一步，可能包含已暂停的旧计划。若有关联问题会影响交付，Agent 可以主动说清影响、建议做的一件事和预期结果，不擅自开始额外工作。
+
+### 单向管理子项目
+
+在工作室的会话里发送以下命令。DeepSeek Harness 把 `$loop-manage` 换成 `/loop-manage`。
+
+| 想做什么 | 发给 Codex |
+|---|---|
+| 看已管理的项目和候选，不改文件 | `$loop-manage` |
+| 纳入下层独立项目，也可给出唯一项目名 | `$loop-manage ./services/orders` |
+| 只解除这条关系，保留原文件 | `$loop-manage remove ./services/orders` |
+
+命令路径从工作室根目录算。Agent 在上层索引的正文开头或「管理子项目」小节写一行。没有索引时使用 `.agent-loop/memory/projects.md`，已有 `agent-loop/` 则沿用。链接从索引文件所在目录算，空格写作 `%20`。管理行只链接文件，需要引用章节时另写普通链接。项目名只写公开名称。候选和示例请放在各自的小节里。
+
+```md
+- 管理子项目 [订单服务](../../services/orders/AGENTS.md)
+```
+
+登记不启动业务、不给下层写回链，也不会把任务和规则搬到上层。普通引用仍是参考。重复执行不会多写一行。遇到同名、循环或旧址易主会先说明问题。解除时即使项目已迁走，也可以按索引里原来的唯一路径解除。以后说「继续订单服务的导出」，Agent 会重新核对归属，在订单服务里处理和记录。
+
+看板「子项目管理」只显示快照中可见的登记项。可填写相对路径，复制命令发到**上层项目**的会话。查看最新结果请再用 `$loop-board` 或 `/loop-board`。快照不读取其他项目，不能证明子项目当前可用。
+
+从只有五个入口的旧安装升级时，先确认所选版本包含 `loop-manage`，再明确要求「安装本版本的快捷入口」。仅刷新已有入口（`--refresh-existing`）会跳过未安装的命令。
 
 ## 看板
 

@@ -262,8 +262,10 @@ aside {
   color: var(--mid);
   font-size: 11px;
 }
-.collabEntry {
+.manageEntry {
   margin-top: auto;
+}
+.manageEntry, .collabEntry {
   border-radius: 11px;
   padding: 0 2px 0 6px;
   min-height: 44px;
@@ -272,10 +274,10 @@ aside {
   gap: 5px;
   white-space: nowrap;
 }
-.collabEntry > span {
+.manageEntry > span, .collabEntry > span {
   flex-shrink: 0;
 }
-.collabEntry:hover {
+.manageEntry:hover, .collabEntry:hover {
   background: var(--wash);
 }
 /* Two label widths with a 34%-wide band between them. Only the glyphs are painted. */
@@ -313,7 +315,12 @@ aside {
   padding: 2px 6px;
   font-size: 11px;
 }
-.collabEntry .ico:last-child {
+.manageEntry [data-managed-count] {
+  margin-left: auto;
+  color: var(--mid);
+  padding-inline: 6px;
+}
+.manageEntry .ico:last-child, .collabEntry .ico:last-child {
   width: 13px;
   color: var(--mid);
 }
@@ -1145,11 +1152,11 @@ progress::-moz-progress-bar {
   margin-top: 3px;
   flex: none;
 }
-#collabResponse .prompt {
+.managePanel .prompt, #collabResponse .prompt {
   font: 600 14px var(--mono);
   user-select: text;
 }
-#collabResponse code {
+.managePanel .prompt code, #collabResponse code {
   font: inherit;
   letter-spacing: normal;
 }
@@ -1160,6 +1167,28 @@ progress::-moz-progress-bar {
 .commandInfo .small {
   margin-top: 5px;
   text-wrap: pretty;
+}
+.managePanel .small {
+  color: var(--mid);
+}
+.managePanel label {
+  display: block;
+  margin: 20px 0 8px;
+  font-weight: 600;
+}
+#childPath {
+  width: 100%;
+  background: var(--paper);
+  color: var(--text);
+  border: 1px solid var(--rule);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 13px var(--mono);
+}
+.managedList {
+  max-height: 204px;
+  overflow: auto;
+  margin-bottom: 14px;
 }
 .commandExample {
   display: flex;
@@ -1313,6 +1342,17 @@ body:has(dialog[open]) {
 .nextNotes h2 {
   margin-bottom: 10px;
 }
+.projectLinks summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.projectLinks details[open] summary {
+  margin-bottom: 8px;
+}
+.managedList .noteLink, .projectLinks .noteLink {
+  width: 100%;
+  text-align: left;
+}
 .noteLink {
   display: flex;
   gap: 14px;
@@ -1363,7 +1403,7 @@ body:has(dialog[open]) {
   aside {
     padding-inline: 12px;
   }
-  .collabEntry > [data-icon="right"] {
+  .manageEntry > [data-icon="right"], .collabEntry > [data-icon="right"] {
     display: none;
   }
   .word {
@@ -1424,7 +1464,7 @@ body:has(dialog[open]) {
   }
   .caption,
   .legal,
-  .collabEntry,
+  .manageEntry, .collabEntry,
   .current {
     display: none;
   }

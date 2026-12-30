@@ -213,7 +213,7 @@ module.exports = async function collaboration(browser) {
       assert.doesNotMatch(await menu.innerText(), /Codex|on 2|\$loop-/);
       const prompts = await menu.locator('.prompt').allTextContents();
       assert.deepEqual(prompts.map(p => p.split(' ')[0]), [
-        '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team',
+        '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team', '/loop-manage',
       ]);
       await menu.locator('[data-do=collaboration]').click();
       assert.equal(await menu.locator('.collabPanel h3').innerText(), 'Agent Team');

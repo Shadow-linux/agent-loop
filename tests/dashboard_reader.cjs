@@ -6,10 +6,139 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
-function exportBoard(root) {
+function exportBoard(root, host = 'codex') {
   const cli = path.join(__dirname, '../skills/agent-loop/scripts/loop.py');
   return JSON.parse(execFileSync(process.env.PYTHON || 'python3',
-    ['-B', cli, 'board', '--root', root], { encoding: 'utf8' })).board;
+    ['-B', cli, 'board', '--root', root, '--host', host], { encoding: 'utf8' })).board;
+}
+
+async function checkManagedProjects(browser) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-manage-'));
+  const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
+  try {
+    const index = path.join(root, 'agent-loop/memory/portfolio.md');
+    fs.mkdirSync(path.dirname(index), { recursive: true });
+    const initial = '# 工作室索引\n[普通参考](../../film/AGENTS.md)\n';
+    fs.writeFileSync(index, initial);
+    const url = pathToFileURL(exportBoard(root)).href;
+    const requests = [], errors = [];
+    page.on('request', req => { if (req.url().split('#')[0] !== url) requests.push(req.url()); });
+    page.on('pageerror', err => errors.push(err.message));
+    await page.goto(url);
+    const entry = page.locator('aside [data-do=manage]'), panel = page.locator('#detailbody');
+    assert.ok(await entry.isVisible());
+    await entry.click();
+    assert.match(await panel.innerText(), /未发现可显示的管理记录/);
+    assert.equal(await panel.locator('.noteLink').count(), 0);
+    await page.keyboard.press('Escape');
+    const body = initial + '- 管理子项目 [A & B](../../hidden%20child/AGENTS.md)\n' +
+      '- 管理子项目 [remove ./not-a-command](../../private/AGENTS.md)\n' +
+      '- 管理子项目 [remove 微风](../../second/AGENTS.md)\n' +
+      '- 管理子项目 [remove 微风](../../third/AGENTS.md)\n' +
+      '## 候选项目\n- 管理子项目 [仅候选](../../fourth/AGENTS.md)\n';
+    fs.writeFileSync(index, body);
+    for (const [host, prefix] of [['codex', '$'], ['dsh', '/']]) {
+      assert.equal(pathToFileURL(exportBoard(root, host)).href, url);
+      await page.reload();
+      await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {configurable: true,
+        value: {writeText: async text => { window.clip = text; }}}));
+      assert.match(await entry.innerText(), /3/);
+      await entry.focus();
+      await page.keyboard.press('Enter');
+      const list = panel.locator('.noteLink');
+      assert.equal(await list.count(), 3);
+      assert.match(await panel.innerText(), /同名.*路径/);
+      assert.doesNotMatch(await panel.innerText(), /仅候选/);
+      assert.match(await list.first().innerText(), /A & B/);
+      assert.match(await list.last().innerText(), /remove 微风/);
+      assert.doesNotMatch(await page.content(), /hidden%20child|second\/AGENTS|not-a-command/);
+      assert.equal(await panel.locator('a').count(), 0);
+      const prompts = panel.locator('.commandExample');
+      const cmd = prefix + 'loop-manage';
+      await prompts.first().locator('button').click();
+      assert.equal(await page.evaluate(() => window.clip), cmd);
+      const input = panel.locator('#childPath');
+      assert.equal(await input.inputValue(), '');
+      for (const bad of ['../sibling', './x/../../y', 'remove ./app', './', 'https://example.org', './a\u202eb']) {
+        await input.fill(bad);
+        assert.equal(await panel.locator('.commandExample:visible').count(), 1);
+      }
+      const file = './产品/Kite Studio & QA';
+      await input.fill(file);
+      assert.equal(await panel.locator('.commandExample:visible').count(), 3);
+      for (const [i, arg] of ['', ' ' + file, ' remove ' + file].entries()) {
+        await prompts.nth(i).locator('button').click();
+        assert.equal(await page.evaluate(() => window.clip), cmd + arg);
+      }
+      await input.fill('./<img src=x>');
+      assert.equal(await panel.locator('img').count(), 0);
+      await list.first().click();
+      assert.match(await panel.innerText(), /工作室索引/);
+      await page.keyboard.press('Escape');
+      await page.locator('#openCommands').click();
+      await panel.locator('[data-do=manage]').click();
+      assert.equal(await input.inputValue(), '');
+      await page.keyboard.press('Escape');
+      assert.equal(fs.readFileSync(index, 'utf8'), body);
+      assert.equal(fs.existsSync(path.join(root, 'hidden child')), false);
+    }
+    assert.deepEqual(requests, []);
+    assert.deepEqual(errors, []);
+    console.log('PASS one-way managed project list, parent-only notes, safe command copies and both host prefixes');
+  } finally {
+    await page.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+async function checkProjectLinks(browser) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'loop-links-'));
+  const page = await browser.newPage({ offline: true, reducedMotion: 'reduce' });
+  try {
+    const notes = path.join(root, '.agent-loop');
+    fs.mkdirSync(path.join(notes, 'memory'), { recursive: true });
+    fs.writeFileSync(path.join(notes, 'memory', 'studio.md'),
+      '# 工作室索引\n查[剪辑规范](../../film/agent-loop/memory/captions.md#rules)。\n');
+    const url = pathToFileURL(exportBoard(root)).href;
+    const requests = [];
+    page.on('request', req => { if (req.url().split('#')[0] !== url) requests.push(req.url()); });
+    await page.goto(url);
+    assert.match(await page.locator('#content').innerText(), /关联项目线索/);
+    assert.doesNotMatch(await page.locator('.goalSummary').innerText(), /从一个目标开始/);
+    await page.getByRole('button', { name: /工作室索引/ }).click();
+    assert.match(await page.locator('#detailbody').innerText(), /剪辑规范/);
+    assert.equal(await page.locator('#detailbody a').count(), 0);
+    assert.doesNotMatch(await page.content(), /captions\.md/);
+    await page.keyboard.press('Escape');
+    fs.mkdirSync(path.join(notes, 'goals'));
+    fs.writeFileSync(path.join(notes, 'goals', 'theme.md'),
+      '# 配色\n已暂停，等待试用。\n## 横幅\n下一步：调整绿色。\n');
+    exportBoard(root);
+    await page.reload();
+    assert.doesNotMatch(await page.locator('.goalSummary').innerText(), /关注目标|当前优先/);
+    assert.match(await page.locator('.nextNotes').innerText(), /按时间|按记录时间/);
+    assert.match(await page.locator('.nextNotes').innerText(), /优先级/);
+    assert.equal(await page.getByRole('button', { name: /工作室索引/ }).count(), 1);
+    for (let i = 1; i <= 3; i++) {
+      fs.writeFileSync(path.join(notes, 'goals', 'item-' + i + '.md'),
+        '# 协作 ' + i + '\n## [手册](../../remote/AGENTS.md)\n仅供查阅。\n');
+    }
+    exportBoard(root);
+    await page.reload();
+    const links = page.locator('.projectLinks');
+    await links.locator('summary').focus();
+    assert.equal(await links.getByRole('button').count(), 0);
+    await page.keyboard.press('Enter');
+    assert.equal(await links.getByRole('button').count(), 4);
+    await links.getByRole('button', { name: /协作 2/ }).click();
+    assert.match(await page.locator('#detailbody').innerText(), /手册/);
+    assert.doesNotMatch(await page.content(), /remote\/AGENTS/);
+    assert.deepEqual(requests, []);
+    console.log('PASS local-only cross-project hints, keyboard access and recorded next steps');
+  } finally {
+    await page.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 }
 
 async function checkTimes(browser) {
@@ -345,4 +474,6 @@ module.exports = async function reader(browser, file) {
   }
   await checkHandoffs(browser);
   await checkTimes(browser);
+  await checkProjectLinks(browser);
+  await checkManagedProjects(browser);
 };

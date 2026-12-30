@@ -5,6 +5,8 @@ description: Check project collaboration with $loop-team in Codex or /loop-team 
 
 # Project collaboration
 
+Confirm the intended project from the request and effective guidance. Keep the setting local to that root, even if another project's index links here. Ask if the target is ambiguous.
+
 Use the current project and this installation's `../../SKILL.md`, `../../references/runtime.md` and `../../references/design.md`. Follow **Project collaboration** in `../../references/project-guidance.md` with the trusted `../../scripts/loop.py`. The project receiving the command owns the setting.
 
 - `$loop-team`, `/loop-team` or a status question is read-only. Report the saved preference, any known project limit and session limitations. Quotes, examples, unsupported arguments and one-task requests never change settings.

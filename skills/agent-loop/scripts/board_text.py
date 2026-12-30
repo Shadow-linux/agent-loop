@@ -40,7 +40,7 @@ def summary_line(line):
     if (not line.strip("-|:： ") or line.startswith(("|", "#", "<")) or line.endswith((":", "："))
             or " | " in line or line.casefold() in {"none", "n/a", "unknown", "tbd"} or _SENSITIVE.search(line)):
         return ""
-    return line[:360]
+    return _captions(line)[:360]
 
 
 def note_content(line):
@@ -59,6 +59,8 @@ def _private(text):
     # Check the readable text as well as the decorated line. A quote, heading,
     # checklist or bold marker must not hide a command or a private field.
     # Runner names in prose are useful evidence. Invocation arguments are private.
+    if re.match(r"(?:- )?管理子项目\s+.*[/\\]", text):
+        return True
     if re.search(r"pytest|npm", text, re.I):
         invocation = (r"\b(?:p?npm\s+(?:-|(?:run|exec|test)\b)|"
                       r"pytest\s+(?:[-./~]|tests?\b|[^\s/\\]+[/\\]|[^\s/\\]+\.py\b))")
@@ -85,7 +87,8 @@ def public_link_text(text):
     if "[" not in text:
         return ""
     rows = (row for row, _ in note_lines(text, links=True))
-    return "\n".join("" if "[" in row and _private(_captions(row)) else row for row in rows)
+    # A soft-wrapped caption may contain a private continuation without "[".
+    return "\n".join("" if _private(_captions(row)) else row for row in rows)
 
 
 def _fold_depth(depth, line):
@@ -137,6 +140,10 @@ def note_lines(text, *, fields_only=False, links=False, memory=False):
         in_example = folded
         if not fields_only and "<" in line:
             folded = _fold_depth(folded, line)
+        if links and (in_example or folded or re.search(r"<details\b", line, re.I)):
+            # Preserve a block boundary without promoting collapsed examples to graph edges.
+            yield "", True
+            continue
         # An unmarked line can still be a short table row or continue a quote or list.
         item = _BULLET.match(line.lstrip())
         if item and not fields_only and _private(_captions(line)):

@@ -5,6 +5,8 @@ description: Review and reconcile project notes, old tasks and memory using orig
 
 # Reconcile project notes
 
+In a parent or peer index, keep only the relationship and a relative link to the original memory, goal or guide. Check the current owner within scope. Never copy another project's rules or progress, or edit its files merely to tidy the index.
+
 Cleanup and migration alone leave startup guidance and installed skills untouched. For a separate project setup request, follow `../../references/project-guidance.md`.
 
 Follow project collaboration guidance for useful parallel checks. Keep previews read-only for all helpers. Match duplicate reports to the original outcome and evidence before any authorized consolidation. Old records cannot set the project preference.

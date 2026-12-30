@@ -92,6 +92,7 @@ const art = {
   pause: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM10 9v6m4-6v6',
   block: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-4 9h8',
   box: 'M4 7l8-4 8 4-8 4-8-4Zm0 0v10l8 4 8-4V7m-8 4v10',
+  tree: 'M9 3h6v5H9zM12 8v4m-7 4v-4h14v4M2 16h6v5H2zM16 16h6v5h-6z',
   home: 'M3 4h7v7H3zM14 4h7v4h-7zM14 12h7v8h-7zM3 15h7v5H3z',
   task: 'M4 6l2 2 4-4m3 2h8M4 13l2 2 4-4m3 2h8M5 20h3m5 0h8',
   file: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8M8 17h6',
@@ -178,6 +179,13 @@ const cmds = [
       '单独发送查看状态。on 2 最多并发 2 个子 Agent，on 沿用 Codex 当前的并发上限，off 关闭主动协作。',
     '',
     'collaboration',
+  ],
+  [
+    'manage',
+    'Loop Manage',
+    '单独发送查看子项目。加路径纳入管理，remove 加路径只解除上层关联。',
+    '',
+    'manage',
   ],
 ];
 document.querySelectorAll('[data-project]').forEach((el) => (el.textContent = sourceText(data.project)));
@@ -700,6 +708,19 @@ function actionTime(row) {
   return latest.length > 1 ? labeledTime('记录', row.date) : labeledTime(...(latest[0] || times[0]));
 }
 
+function projectLinks() {
+  const paths = new Set(data.projectLinkSources);
+  if (!paths.size) return '';
+  const notes = [...memory, ...needs].filter(row => row.note && paths.has(row.path));
+  if (!notes.length) return '';
+  return '<section class="panel block gutter projectLinks"><details' + (notes.length <= 3 ? ' open' : '') +
+    '><summary>关联项目线索 · ' + notes.length + ' 份本地笔记</summary>' +
+    '<p class="small">只打开本项目的笔记。关联地址可能已变化，其他项目的进度请到原项目核对。</p>' +
+    notes.map(row => action('item:' + row.id,
+      '<span><strong>' + mdInline(row.name || row.title) + '</strong><span>' + row.path + '</span></span>' +
+      icon('right'), 'noteLink')).join('') + '</details></section>';
+}
+
 function overview() {
   const counts = { needs: needs.length, tasks: tasks.length, memory: memory.length, tidy: changes.length };
   const stats = Object.entries(counts).map(([page, n]) =>
@@ -714,8 +735,9 @@ function overview() {
   const next = notes.filter((row) => row.next);
   const highlights = next.length ? next : notes.filter((row) => row.proof || row.handoff?.summary);
   const historyOnly = !notes.length && (needs.length || tasks.length);
+  const links = projectLinks();
   const goal = latest
-    ? '<div class="spread"><strong class="row">' + icon('file') + '关注目标</strong>' + badge(latest.state) +
+    ? '<div class="spread"><strong class="row">' + icon('file') + '目标笔记摘录</strong>' + badge(latest.state) +
       '</div><h2>' + mdInline(latest.title) + '</h2>' +
       mdBlock(clip(latest.document?.body?.split(/\n\s*\n/, 1)[0] || latest.goal || '', 360), 3) +
       (latest.requirements?.length ? '<p class="small">' + requirementCount(latest) + ' 已落实</p>' : '') +
@@ -727,6 +749,7 @@ function overview() {
       (historyOnly
         ? '<h2>已保留历史记录</h2><p>可从需求和任务页查看旧项目资料。继续工作时，让 Agent 对照原件确认还需完成什么。</p>' +
           action(needs.length ? 'goto:needs' : 'goto:tasks', (needs.length ? '查看历史需求 ' : '查看历史任务 ') + icon('arrow'), 'link')
+        : links ? '<h2>本项目暂无目标</h2><p>下方有其他项目的线索。向 Agent 说明项目名称，按需核对原始记录。</p>'
         : '<h2>从一个目标开始</h2><p>直接告诉 Agent 希望交付什么。需要续接的目标和任务会随笔记出现在这里。</p>' +
           action('commands', '查看快捷命令 ' + icon('arrow'), 'link'));
   const preview = highlights.slice(0, 3).map((row) =>
@@ -735,7 +758,8 @@ function overview() {
       mdInline(row.document?.next || row.next || resultSummary(row)) + '</span></span>' + icon('right'), 'noteLink')
   ).join('');
   const sidebar = '<h2 class="row">' + icon(next.length ? 'arrow' : 'proof') +
-    (next.length ? '下一步' : '交付与核验依据') + '</h2>' +
+    (next.length ? '笔记中的下一步' : '交付与核验依据') + '</h2>' +
+    (next.length ? '<p class="small">按记录时间展示，可能含暂停项。具体优先级请结合当前目标判断。</p>' : '') +
     (preview || '<p>暂无相关记录。用 ' + prefix + 'loop-check 让 Agent 对照实际成果核对进展。</p>') +
     (highlights.length > 3 ? '<p class="small">显示最近 3 条，完整记录见需求和任务页。</p>' : '');
   return (
@@ -744,6 +768,7 @@ function overview() {
     '<div class="metrics">' + stats + '</div>' +
     '<div class="two"><section class="panel gutter goalSummary">' + goal +
     '</section><section class="panel gutter nextNotes">' + sidebar + '</section></div>' +
+    links +
     '<section class="panel block"><div class="panelhead spread"><h2>近期记录</h2>' +
     action('goto:tasks', '全部任务 ' + icon('arrow'), 'link') + '</div>' +
     (events.length ? timeline([...events].sort(newest).slice(0, 12)) : '<p class="empty muted">暂无标明时间的更新、进展、交付或核验记录。</p>') +
@@ -1245,6 +1270,45 @@ function collaborationPanel() {
     '<div id="collabResponse">' + controls + '</div></section>');
 }
 
+const managedProjects = data.managedProjects || [];
+$('[data-managed-count]').textContent = managedProjects.length || '';
+function managePanel() {
+  detailPath = [];
+  const index = new Map(memory.filter(row => row.note).map(row => [row.path, row.id]));
+  const sameName = new Set(managedProjects.map(row => row.name)).size < managedProjects.length;
+  const list = managedProjects.map(({name, source}) =>
+    action('item:' + index.get(source), '<span><strong>' + name + '</strong><span>' + source +
+      '</span></span>' + icon('right'), 'noteLink')).join('');
+  const cmd = prefix + 'loop-manage';
+  openDetail('子项目管理', '<div class="managePanel">' +
+    '<h3>' + data.project + '</h3>' +
+    (list ? '<p class="small">本次快照可见 ' + managedProjects.length + ' 个。点击查看上层索引，当前路径需由 Agent 核对。</p>' +
+      (sameName ? '<p>有同名项目。请先用下方命令核对路径，再按路径操作。</p>' : '') +
+      '<div class="managedList">' + list + '</div>' :
+      '<p>未发现可显示的管理记录。普通引用不会自动纳入管理。</p>') +
+    commandExample('loop-manage', '', '查看子项目', '只读查看已管理的项目和可能的候选。') +
+    '<label for="childPath">子项目相对路径</label>' +
+    '<input id="childPath" autocomplete="off" spellcheck="false" placeholder="./products/social-app" aria-describedby="childHint">' +
+    '<p id="childHint" class="small">填写以 ./ 开头的下层路径，生成纳入和解除命令。</p>' +
+    '<div id="childCommands" hidden>' +
+      commandExample('loop-manage', '', '纳入管理', '在本项目索引登记，子项目保持原样。') +
+      commandExample('loop-manage', '', '解除管理', '只移除本层管理关系，保留项目及历史。') +
+    '</div><p class="small">复制到上层项目的 ' + clientName + ' 会话发送。此页不会写入文件，更新快照用 <code>' +
+    prefix + 'loop-board</code>。</p></div>');
+  // Never interpolate note text into commands or user input into markup.
+  const output = $('#childCommands');
+  $('#childPath').oninput = event => {
+    const path = event.target.value.trim().replace(/\/+$/, '');
+    const valid = path.startsWith('./') && !/[\\<>:\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(path) &&
+      path.slice(2).split('/').every(part => part && part !== '.' && part !== '..');
+    output.hidden = !valid;
+    $('#childHint').textContent = valid ? '在上层项目会话中发送一条命令。' :
+      '填写以 ./ 开头的下层路径，生成纳入和解除命令。';
+    output.querySelectorAll('.prompt').forEach((row, i) => {
+      row.textContent = valid ? cmd + (i ? ' remove ' : ' ') + path : '';
+    });
+  };
+}
 function commandExample(name, example, label, hint = '') {
   const prompt = '<div class="prompt"><code>' + prefix + name + '</code>' + (example ? ' ' + example : '') + '</div>';
   return '<div class="commandExample">' +
@@ -1279,7 +1343,8 @@ function commandList() {
         '</code><b>' +
         verb +
         '</b></div>' +
-        (target === 'collaboration' ? action('collaboration', '协作设置 ' + icon('right'), 'btn small') :
+        (target === 'manage' ? action('manage', '管理子项目 ' + icon('right'), 'btn small') :
+          target === 'collaboration' ? action('collaboration', '协作设置 ' + icon('right'), 'btn small') :
           action('demo:' + i, '查看页面 ' + icon('arrow'), 'btn small')) +
         '</div><p class="small">' +
         desc +
@@ -1293,7 +1358,7 @@ function commandList() {
       commandExample('agent-loop', '接入或更新当前项目，告诉我能用哪些命令。', '接入项目') +
       '<h4>可选快捷入口</h4>' +
       '<p>输入 <code>' + prefix + '</code> 查看已安装的技能。只装主技能也可以直接描述目标。想添加快捷入口时，可复制这句话。</p>' +
-      commandExample('agent-loop', '帮我安装五个快捷入口。', '安装快捷入口') +
+      commandExample('agent-loop', '帮我安装本版本的快捷入口。', '安装快捷入口') +
       '<p class="small">页面只提供示例和预览，不会安装或执行命令。</p><ul class="cmds">' +
       marks +
       '</ul>'
@@ -1462,6 +1527,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'collaboration':
       collaborationPanel();
+      break;
+    case 'manage':
+      managePanel();
       break;
     case 'copyPrompt':
       copyPrompt(control);

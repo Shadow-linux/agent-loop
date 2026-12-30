@@ -5,6 +5,8 @@ description: Show an offline project dashboard with goals, task boards, historic
 
 # Open the project dashboard
 
+Use the requested project's confirmed root, even from a parent workspace. Links in local notes are clues only. Do not combine projects or change a guide to export a board.
+
 When asked for the dashboard, generate it from current notes even if an older page exists. If the user only wants the existing file or prohibits writes, do not export. Explain that a saved page may be out of date. Leave startup guidance and installed skills untouched. Standalone decision and review briefs are separate from this snapshot.
 
 The collaboration badge shows a saved preference. Copying a `$loop-team` or `/loop-team` command leaves settings untouched. Follow `../../references/project-guidance.md` only for an explicit setting request. The page shows recorded results and does not collect helper messages.

@@ -51,6 +51,382 @@ class ProjectTest(unittest.TestCase):
         return json.loads(payload[1])
 
 
+class ProjectLinkTests(ProjectTest):
+    def test_indirect_alias_cannot_hide_a_nested_owner_by_returning_to_parent_storage(self):
+        middle = self.root / "product"
+        (middle / ".git").mkdir(parents=True)
+        storage = self.root / "storage"
+        (storage / "memory").mkdir(parents=True)
+        (storage / "memory/map.md").write_text("# 存储", encoding="utf-8")
+        try:
+            self.memory.symlink_to("redirect", target_is_directory=True)
+            (self.root / "redirect").symlink_to("product/.agent-loop", target_is_directory=True)
+            (middle / ".agent-loop").symlink_to("../storage", target_is_directory=True)
+        except OSError:
+            self.skipTest("No permission to create symlinks on this host")
+        self.cli("start", success=False)
+        self.cli("board", success=False)
+        self.assertFalse((storage / ".local").exists())
+        (self.root / "redirect").unlink()
+        (self.root / "redirect").symlink_to("storage", target_is_directory=True)
+        self.assertEqual(self.cli("check")["counts"]["memory"], 1)
+
+    def test_parent_alias_cannot_read_a_child_or_overwrite_its_snapshot(self):
+        parent = self.root
+        child = parent / "apps/product"
+        note = child / "agent-loop/goals/launch.md"
+        note.parent.mkdir(parents=True)
+        note.write_text("# CHILD_ONLY\n## 不应合并", encoding="utf-8")
+        try:
+            self.memory.symlink_to("apps/product/agent-loop", target_is_directory=True)
+        except OSError:
+            self.skipTest("No permission to create symlinks on this host")
+        self.root = child
+        page, _ = self.board()
+        original = page.read_bytes()
+        self.root = parent
+        for args in (("start",), ("check",), ("tidy",), ("board", "--if-present"), ("board",)):
+            with self.subTest(args=args):
+                result = self.cli(*args, success=False)
+                self.assertIn("alias", result["error"])
+                self.assertNotIn("CHILD_ONLY", json.dumps(result))
+        self.assertEqual(page.read_bytes(), original)
+        self.assertEqual(note.read_text(encoding="utf-8"), "# CHILD_ONLY\n## 不应合并")
+        (child / "agent-loop").rename(child / "storage")
+        (child / "agent-loop").symlink_to("storage", target_is_directory=True)
+        self.cli("check", success=False)
+        self.cli("board", "--if-present", success=False)
+        self.assertEqual((child / "storage/.local/dashboard.html").read_bytes(), original)
+        (parent / ".git").mkdir()
+        self.cli("board", success=False)
+        self.assertFalse((parent / ".git/agent-loop").exists())
+
+    def test_internal_alias_works_until_it_crosses_an_independent_root(self):
+        storage = self.root / "shared/notes"
+        (storage / "memory").mkdir(parents=True)
+        (storage / "memory/map.md").write_text("# 本项目", encoding="utf-8")
+        (storage.parent / "AGENTS.md").write_text("# 本目录排版规则", encoding="utf-8")
+        (storage.parent / "agent-loop").write_text("ordinary file", encoding="utf-8")
+        try:
+            self.memory.symlink_to("shared/notes", target_is_directory=True)
+        except OSError:
+            self.skipTest("No permission to create symlinks on this host")
+        self.assertEqual(self.cli("check")["counts"]["memory"], 1)
+        saved, _ = self.board()
+        original = saved.read_bytes()
+        (storage.parent / ".git").write_text("gitdir: ../elsewhere", encoding="utf-8")
+        self.cli("start", success=False)
+        self.cli("board", success=False)
+        self.assertEqual(saved.read_bytes(), original)
+
+    def test_only_local_sources_surface_without_following_their_targets(self):
+        outer = self.note("memory/projects.md", """# 团队索引
+[甲](../../studio%20one/AGENTS.md) · [字幕][captions]
+[乙](../../../sibling/agent-loop/goals/print.md)
+
+[captions]: ../../studio%20one/.agent-loop/memory/captions.md#subtitles
+""")
+        self.note("goals/open.md", "# 准备\n## 校对\n查[印刷](../../shop/agent-loop/memory/check.md#proof)")
+        self.note("memory/policy.md", "# 共享\n[政策](../../../.agent-loop/memory/policy.md)")
+        self.note("memory/override.md", "# 项目\n[入口](../../client/AGENTS.override.md)")
+        child = self.root / "studio one"
+        original = outer.read_bytes()
+        sources = ["goals/open.md", "memory/override.md", "memory/policy.md", "memory/projects.md"]
+        missing = self.cli("start")
+        self.assertEqual(missing.get("projectLinkSources"), sources)
+        self.assertFalse(child.exists())
+        (child / ".agent-loop/memory").mkdir(parents=True)
+        (child / ".agent-loop/memory/captions.md").write_text("# NO_IMPORT", encoding="utf-8")
+        (child / "AGENTS.md").write_text("DO_NOT_EXECUTE", encoding="utf-8")
+        for host in ("codex", "dsh"):
+            self.assertEqual(self.cli("start", "--host", host), missing)
+            self.assertEqual(self.cli("check", "--host", host).get("projectLinkSources"), sources)
+        for opts in (("--memory", "甲"), ("--task", "校对"), ("--history",), ("--collaboration",)):
+            self.assertNotIn("projectLinkSources", self.cli("check", *opts))
+        page, model = self.board()
+        self.assertEqual(model["projectLinkSources"], sources)
+        self.assertEqual(len(model["memory"]), 3)
+        self.assertEqual(len(model["tasks"]), 1)
+        self.assertFalse(model["relations"] or model["changes"] or model["warnings"])
+        self.assertEqual(outer.read_bytes(), original)
+        self.assertFalse((child / ".agent-loop/.local").exists())
+        for value in (json.dumps(missing), page.read_text(encoding="utf-8")):
+            for hidden in ("NO_IMPORT", "DO_NOT_EXECUTE", "studio%20one", "sibling/", "captions.md"):
+                self.assertNotIn(hidden, value)
+
+    def test_local_private_and_unrelated_links_do_not_announce_a_project(self):
+        self.note("memory/index.md", """# 约定
+[本项目](../../AGENTS.md) [本项目约定](../../.agent-loop/memory/index.md)
+[本项目目录](../../agent-loop/goals/free.md) [设计](../../docs/guide.md)
+[本地](../goals/order.md) [文档](https://example.org/AGENTS.md)
+[异地](/tmp/other/AGENTS.md) [示例](file:///tmp/elsewhere/AGENTS.md)
+[图片](../../photos/cat.jpg)
+""")
+        self.note("goals/order.md", "# 订单\n[来源](../memory/index.md)")
+        self.note("memory/private.md", "# 密钥\npassword=HIDE [甲](../../client/AGENTS.md)")
+        self.note("memory/example.md", "# 示例\n~~~\n[甲](../../client/AGENTS.md)\n~~~")
+        self.assertNotIn("projectLinkSources", self.cli("start"))
+        self.assertNotIn("projectLinkSources", self.cli("check"))
+        _, model = self.board()
+        self.assertNotIn("projectLinkSources", model)
+        self.assertEqual(model["needs"][0]["linkedMemory"], ["memory/index.md"])
+
+    def test_titles_wrapped_images_and_reference_definitions_keep_destinations_private(self):
+        self.note("goals/title.md", "# 提醒\n## [约定](../../otherteam/AGENTS.md)\n查验")
+        self.note("goals/reference.md", "# 引用\n[设计][r]\n\n[r]:\n  ../../otherteam/AGENTS.md")
+        self.note("memory/quoted.md", "# 转述\n> [设计][r]\n>\n> [r]: ../../otherteam/AGENTS.md")
+        self.note("memory/picture.md", "# 看图\n[![图](logo.png)](../../otherteam/AGENTS.md)")
+        self.note("memory/wrapped.md", "# 看图\n[![图](logo.png)][r]\n\n[r]: ../../otherteam/AGENTS.md")
+        self.note("memory/labels.md", "# 目录\n[详情 [约定 [二]]](../../otherteam/AGENTS.md)")
+        sources = ["goals/reference.md", "goals/title.md",
+                   "memory/labels.md", "memory/picture.md", "memory/quoted.md", "memory/wrapped.md"]
+        _, model = self.board()
+        for view in (self.cli("start"), self.cli("check"), model):
+            self.assertEqual(view.get("projectLinkSources"), sources)
+            self.assertNotIn("otherteam", json.dumps(view))
+
+    def test_incomplete_reference_cannot_swallow_a_follow_up(self):
+        self.note("goals/open.md", "# 订单\n## 导出\n已核验：初检。\n[核对]:\n下一步：确认签字。\n"
+                  "## 发票\n已核验：样本。\n\n[rule]:\nNext:review.md\n"
+                  "## 录音\n已核验：音轨通过。\n[QA]:\n进展：当前缺人声。\n")
+        brief = self.cli("start")["goals"][0]["openTasks"]
+        for tasks in (brief, self.cli("check")["tasks"], self.board()[1]["tasks"]):
+            self.assertEqual([row.get("next", "") for row in tasks], ["确认签字。", "review.md", ""])
+            self.assertTrue(all(row.get("state", "有进展") == "有进展" for row in tasks))
+
+    def test_image_as_a_link_label_contributes_only_the_outer_reference(self):
+        self.note("memory/local.md", "# 本地")
+        self.note("goals/image.md", "# 发布\n## 外链\n[![图][logo]][r]\n\n[logo]: ../memory/local.md\n"
+                  "[r]: ../../otherteam/AGENTS.md")
+        self.note("memory/quote.md", "# 说明\n> [剪\n> 辑][r]\n>\n> [r]: ../../otherteam/AGENTS.md")
+        self.note("memory/prefix.md", "# 说明\n\\![入口](../../otherteam/AGENTS.md)")
+        model = self.cli("check")
+        self.assertFalse(model["tasks"][0].get("linkedMemory"))
+        self.assertEqual(model.get("projectLinkSources"), ["goals/image.md", "memory/prefix.md", "memory/quote.md"])
+
+    def test_private_definitions_never_contribute_relationships_or_path_hints(self):
+        self.note("memory/hidden.md", "# 项目\n- 密码：\n  [a]:\n    ../goals/hidden.md\n"
+                  "  [b]: ../../otherteam/AGENTS.md\n  [c]: ../goals/open.md\n\n查[甲][a] [乙][b] [丙][c]")
+        self.note("goals/open.md", "# 开放")
+        for view in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("projectLinkSources", view)
+            self.assertFalse(view["memory"][0]["origin"])
+            self.assertNotIn("otherteam", json.dumps(view))
+        self.assertEqual(self.cli("tidy")["changes"], [])
+
+    def test_historical_summaries_keep_captions_without_destination(self):
+        for link in ("[工作室](../../otherteam/AGENTS.md)", "[工作室](\n../../otherteam/AGENTS.md)",
+                     "[工作室][r]\n\n[r]: ../../otherteam/AGENTS.md"):
+            with self.subTest(link=link):
+                self.note("decisions/old.md", "# ADR-0108: 现场复核\nStatus: accepted\n\n## Decision\n"
+                          "需负责人签字。参见" + link)
+                for view in (self.cli("check", "--history"), self.board()[1]):
+                    self.assertIn("工作室", view["memory"][0]["desc"])
+                    self.assertNotIn("otherteam", json.dumps(view))
+                    self.assertNotIn("projectLinkSources", view)
+
+    def test_multiline_reference_title_never_hides_work_or_exposes_a_path(self):
+        self.note("goals/x.md", "# 检查\n## 应用\n[团队][r]\n\n[r]: ../../otherteam/AGENTS.md \"原始\n标题\"\n"
+                  "下一步：仍需确认。")
+        for view in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("otherteam", json.dumps(view))
+            self.assertEqual(view["tasks"][0]["next"], "仍需确认。")
+
+    def test_container_links_stay_local_without_fabricating_references(self):
+        self.note("goals/doc.md", "# 提醒\n## 检查\n![封面](assets/[索引](../memory/rule.md))\n"
+                  "[无效引用][r]\n\n[r]:\n> ../memory/rule.md")
+        self.note("memory/rule.md", "# 本地\n没有引用。")
+        self.note("memory/quote.md", "# 回顾\n> [剪辑](\n>   ../../otherteam/AGENTS.md)")
+        self.note("memory/split.md", "# 多行\n> [剪\n> 辑](../../otherteam/AGENTS.md)")
+        self.note("memory/ref.md", "# 索引\n> [剪辑][r]\n>\n>   [r]: ../../otherteam/AGENTS.md")
+        self.note("memory/list.md", "# 清单\n- [剪辑][r]\n\n- [r]: ../../otherteam/AGENTS.md")
+        self.note("memory/mixed.md", "# 清单\n- > [剪辑](\n  > ../../otherteam/AGENTS.md\n  > \"依据\")")
+        for view in (self.cli("check"), self.board()[1]):
+            self.assertFalse(view["tasks"][0].get("linkedMemory"))
+            self.assertEqual(view.get("projectLinkSources"), ["memory/list.md", "memory/mixed.md",
+                                                              "memory/quote.md", "memory/ref.md", "memory/split.md"])
+            self.assertNotIn("otherteam", json.dumps(view))
+
+    def test_images_private_continuations_and_round_trips_are_not_project_links(self):
+        self.note("memory/picture.md", "# 图\n![图](../../team/AGENTS.md)\n![图][r]\n\n[r]: ../../team/AGENTS.md")
+        self.note("memory/query.md", "# 参照\n[部门\n密码：NEVER](../../team/AGENTS.md)")
+        self.note("memory/home.md", "# 本地\n[本地](../../../中文%20空间%20%231/AGENTS.md)")
+        self.note("memory/note.md", "# 指南\n[说明](../../.agent-loop/memory/AGENTS.md)")
+        _, model = self.board()
+        for view in (self.cli("start"), self.cli("check"), model):
+            self.assertNotIn("projectLinkSources", view)
+            self.assertNotIn("NEVER", json.dumps(view))
+
+    def test_legacy_entry_and_current_notebook_keep_their_own_preferences(self):
+        self.note("memory/map.md", "# 指路\n[产品](../../apps/first/.agent-loop/goals/launch.md)")
+        self.memory.rename(self.root / "agent-loop")
+        sub = self.root / "apps/first"
+        (sub / ".agent-loop/goals").mkdir(parents=True)
+        (sub / ".agent-loop/goals/launch.md").write_text("# 试用\n## 取消", encoding="utf-8")
+        guide = (LOOP.parents[1] / "templates/root-AGENTS.md").read_text(encoding="utf-8")
+        (self.root / "AGENTS.md").write_text(guide, encoding="utf-8")
+        (sub / "AGENTS.md").write_text(guide.replace("collaboration: off", "collaboration: on"), encoding="utf-8")
+        start = self.cli("start")
+        self.assertEqual(start.get("projectLinkSources"), ["memory/map.md"])
+        self.assertFalse(start["goals"])
+        self.assertEqual(start["collaboration"]["mode"], "off")
+        self.root = sub
+        local = self.cli("start")
+        self.assertNotIn("projectLinkSources", local)
+        self.assertEqual(local["collaboration"]["mode"], "on")
+        self.assertEqual(local["goals"][0]["openTasks"][0]["title"], "取消")
+
+
+class ManagedProjectTests(ProjectTest):
+    def test_managed_section_inherits_the_parent_heading_until_the_next_title(self):
+        self.note("memory/team.md", """# 示例
+## 管理子项目
+- 管理子项目 [演示](../../demo/AGENTS.md)
+# 候选项目
+## 子项目管理
+- 管理子项目 [待选](../../maybe/AGENTS.md)
+# History
+## Managed projects
+- 管理子项目 [已移除](../../old/AGENTS.md)
+# 项目索引
+## 管理子项目
+- 管理子项目 [正式](../../active/AGENTS.md)
+- 管理子项目 [章节引用](../../guide/.agent-loop/memory/intro.md#概述)
+""")
+        for result in (self.cli("start"), self.cli("check"), self.board()[1]):
+            self.assertEqual(result.get("managedProjects"), [{"name": "正式", "source": "memory/team.md"}])
+
+    def test_section_boundaries_keep_proposals_out_and_public_names_do_not_expose_paths(self):
+        self.note("memory/team.md", """# 组合
+- 管理子项目 [原项目](../../first/AGENTS.md)
+- 管理子项目 [../../sensitive-folder/AGENTS.md](../../internal/AGENTS.md)
+## 示例
+- 管理子项目 [样本](../../demo/AGENTS.md)
+## 建议
+- 管理子项目 [暂定](../../future/AGENTS.md)
+## 候选项目
+- 管理子项目 [可能](../../perhaps/AGENTS.md)
+## 管理子项目
+- 管理子项目 [确定](../../confirmed/AGENTS.md)
+### 尚未纳入
+- 管理子项目 [备选](../../maybe/AGENTS.md)
+""")
+        self.note("memory/sample.md", "# 示例\n- 管理子项目 [演示](../../demo/AGENTS.md)")
+        for result in (self.cli("start"), self.cli("check"), self.board()[1]):
+            self.assertEqual(result["managedProjects"], [
+                {"name": "原项目", "source": "memory/team.md"},
+                {"name": "确定", "source": "memory/team.md"}])
+            self.assertNotIn("sensitive-folder", str(result))
+
+    def test_wrapped_definitions_and_nested_link_labels_conceal_the_destination(self):
+        self.note("memory/ref.md", "# 参考\n[甲][r]\n\n- > [r]: ../../deepwork/AGENTS.md\n")
+        self.note("memory/aside.md", "# 细节\n[甲 [乙 [丙 [丁]]]](../../deepwork/AGENTS.md)\n")
+        for result in (self.cli("start"), self.cli("check"), self.board()[1]):
+            self.assertNotIn("deepwork", str(result))
+            self.assertEqual(result.get("projectLinkSources"), ["memory/aside.md", "memory/ref.md"])
+
+    def test_folded_links_are_not_relations_or_cleanup_suggestions(self):
+        self.note("memory/aa.md", "# 来源")
+        self.note("goals/plan.md", "# 计划\n## 设计\n<details>\n<summary>示例</summary>\n\n"
+                  "[示范](../memory/aa.md)\n[未知](../memory/missing.md)\n"
+                  "[外部](../../lower/AGENTS.md)\n</details>\n")
+        for result in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("projectLinkSources", result)
+            self.assertFalse(result["memory"][0]["uses"])
+            self.assertFalse(result.get("changes"))
+        self.assertFalse(self.cli("tidy")["changes"])
+
+    def test_deep_captions_cannot_expose_the_destination_or_hide_the_following_field(self):
+        caption = "[小节 " * 32 + "说明" + "]" * 32
+        self.note("goals/plan.md", "# 计划\n## 说明\n" + caption +
+                  '(../../private-destination/box(2)/AGENTS.md "参考")\n下一步：复查标题。\n')
+        for result in (self.cli("check"), self.board()[1]):
+            self.assertNotIn("private-destination", str(result))
+            self.assertEqual(result["tasks"][0]["next"], "复查标题。")
+            self.assertIn("说明", str(result))
+
+    def test_explicit_local_records_are_one_way_and_do_not_fetch_or_export_destinations(self):
+        path = self.note("memory/portfolio.md", """# 工作室
+- 管理子项目 [甲组](../../products/red%20box%23a/AGENTS.md)
+- 管理子项目 [重复入口](../../products/red%20box%23a/.agent-loop/memory/rules.md)
+- 管理子项目 [乙组](../../another/agent-loop/goals/bill.md)
+- 管理子项目 [丙组](../../extra/AGENTS.override.md)
+- [仅参考](../../other/AGENTS.md)
+""")
+        before = path.read_bytes()
+        managed = [dict(name=name, source="memory/portfolio.md") for name in ("甲组", "乙组", "丙组")]
+        missing = self.cli("start")
+        self.assertEqual(missing.get("managedProjects"), managed)
+        child = self.root / "products/red box#a"
+        self.assertFalse(child.exists())
+        (child / ".agent-loop/memory").mkdir(parents=True)
+        (child / "AGENTS.md").write_text("CHILD_ONLY_RULE", encoding="utf-8")
+        (child / ".agent-loop/memory/rules.md").write_text(
+            "# CHILD_ONLY_MEMORY\n- 管理子项目 [上级](../../../../AGENTS.md)", encoding="utf-8")
+        for host in ("codex", "dsh"):
+            self.assertEqual(missing, self.cli("start", "--host", host))
+            self.assertEqual(self.cli("check", "--host", host).get("managedProjects"), managed)
+        for opts in (("--task", "甲"), ("--memory", "甲"), ("--history",), ("--collaboration",)):
+            self.assertNotIn("managedProjects", self.cli("check", *opts))
+        self.assertNotIn("managedProjects", self.cli("tidy"))
+        page, model = self.board()
+        self.assertEqual(model.get("managedProjects"), managed)
+        self.assertEqual(model["projectLinkSources"], ["memory/portfolio.md"])
+        for secret in ("CHILD_ONLY", "red%20box", "red box", "another/", "extra/"):
+            self.assertNotIn(secret, page.read_text(encoding="utf-8"))
+            self.assertNotIn(secret, str(missing))
+        self.assertEqual(before, path.read_bytes())
+        self.assertFalse((child / ".agent-loop/.local").exists())
+        self.root = child
+        self.assertNotIn("managedProjects", self.cli("start"))
+
+    def test_normal_links_examples_history_and_non_children_are_not_commands(self):
+        record = "- 管理子项目 [示例](../../shop/AGENTS.md)"
+        self.note("goals/future.md", "# 以后\n" + record)
+        self.note("memory/map.md", f"""# 索引
+[管理子项目](../../product/AGENTS.md)
+> {record}
+    {record}
+```md
+{record}
+```
+<!-- {record} -->
+- 管理子项目 [password=SECRET](../../apps/AGENTS.md)
+- 管理子项目 [本项目](../../AGENTS.md)
+- 管理子项目 [上级](../../../AGENTS.md)
+- 管理子项目 [邻居](../../../other/AGENTS.md)
+- 管理子项目 [越界](../../one/%2e%2e/%2e%2e/other/AGENTS.md)
+- 管理子项目 [换行](../../one%0A/AGENTS.md)
+- 管理子项目 [路径字段](../../a%5Cb/AGENTS.md)
+<details>
+
+{record}
+
+</details>
+
+- 管理子项目 [系统](/else/AGENTS.md)
+- 管理子项目 [网页](https://example.org/AGENTS.md)
+- 管理子项目 [说明](../../docs/readme.md)
+- 管理子项目 [不完整](../../app/AGENTS.md) 待确认
+## 变更记录
+{record}
+""")
+        for result in (self.cli("start"), self.cli("check"), self.board()[1]):
+            self.assertNotIn("managedProjects", result)
+            self.assertIn("projectLinkSources", result)
+
+    def test_same_label_does_not_merge_distinct_children_and_removal_keeps_plain_references(self):
+        self.memory = self.root / "agent-loop"
+        a = self.note("memory/index.md", "- 管理子项目 [同名](../../a/AGENTS.md)\n")
+        b = self.note("memory/else.md", "- 管理子项目 [同名](../../b/AGENTS.md)\n")
+        self.assertCountEqual(self.cli("check").get("managedProjects", []), [
+            dict(name="同名", source=f"memory/{item.name}") for item in (a, b)])
+        for path in (a, b):
+            path.write_text(path.read_text(encoding="utf-8").replace("管理子项目 ", ""), encoding="utf-8")
+        self.assertNotIn("managedProjects", self.cli("start"))
+        self.assertIn("projectLinkSources", self.board()[1])
+
+
 class RecordTimeTests(ProjectTest):
     def test_creation_dates_pending_work_without_starting_it(self):
         file = self.note("goals/sales.md", """# 日报

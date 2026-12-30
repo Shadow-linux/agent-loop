@@ -5,6 +5,8 @@ description: Inspect progress, actual deliverables, gaps, decisions or project m
 
 # Check the work
 
+Verify the requested project's identity. For a cross-project question, distinguish each owner's actual evidence from local pointers or old summaries. If a relevant dependency threatens delivery, suggest one practical next step and the expected result.
+
 This shortcut stays read-only. Explain trade-offs and evidence inline. Do not generate a brief or treat a decision shown on an existing page as approval.
 
 For a setting check, use `check --collaboration` (`check --collaboration --host dsh` in DeepSeek Harness) to inspect the root preference without scanning notes. Distinguish it from effective session instructions, available tools and actual delegation. For a check of collaborative work, match reports to current tasks and outputs. Separate a helper's completed review from acceptance of the result. Report evidence and gaps in chat. Reviewers share the same read-only scope. Report missing help and take over where appropriate.

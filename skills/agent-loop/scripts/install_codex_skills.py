@@ -21,6 +21,7 @@ SHORTCUTS = {
     "loop-tidy": "预览整理建议。明确要求后再修正笔记或迁移旧数据",
     "loop-board": "打开任务看板和记忆关系图",
     "loop-team": "Loop Team · 查看协作偏好。on 沿用当前平台上限，off 关闭协作",
+    "loop-manage": "Loop Manage · 查看子项目，给出路径纳入管理，remove 只解除上层关联",
 }
 HOSTS = {"codex": ("Codex", "$"), "dsh": ("DeepSeek Harness", "/")}
 FILES = ("SKILL.md", "agents/openai.yaml")
@@ -137,6 +138,27 @@ def skill_roots(host):
     return {p.resolve() for p in roots}
 
 
+def _inline_name(line):
+    """Recognize a top-level name in a single-line YAML flow header, without loading tags."""
+    depth, field = 0, []
+    for match in re.finditer(r'''"(?:\\.|[^"\\])*"|'(?:''|[^'])*'|[{}\[\],:]|[^{}\[\],:'"#]+|#.*''', line):
+        token = match[0].strip()
+        if not token:
+            continue
+        if token in ("{", "["):
+            depth += 1
+        elif token in ("}", "]"):
+            depth -= 1
+        elif depth == 1:
+            if token == ",":
+                field.clear()
+            elif len(field) == 2 and field[0].strip("'\"") == "name" and field[1] == ":":
+                return token
+            else:
+                field.append(token)
+    return ""
+
+
 def declared_name(skill):
     """Read the top-level name, including a one-line YAML block scalar."""
     # Only the header of a direct file is relevant, including a linked Harness entry.
@@ -156,6 +178,8 @@ def declared_name(skill):
             indent = len(line) - len(content)
             if root_indent is None:
                 root_indent = indent
+                if content.startswith("{"):
+                    content = "name: " + _inline_name(content)
             key, colon, value = content.partition(":")
             if indent != root_indent or not colon or key.strip(" '\"") != "name":
                 continue
@@ -174,7 +198,10 @@ def declared_name(skill):
             # Codex trims decoded names, including quoted aliases in other directories.
             if value.startswith('"'):
                 try:
-                    return json.loads(value).strip()
+                    # YAML also accepts two-digit hex escapes. Preserve escaped backslashes.
+                    decoded = re.sub(r"\\\\|\\x([0-9a-fA-F]{2})",
+                                     lambda m: "\\u00" + m[1] if m[1] else m[0], value)
+                    return json.loads(decoded).strip()
                 except json.JSONDecodeError:
                     pass
             return value.strip("'\"").strip()
@@ -314,6 +341,8 @@ def install(dest, *, check=False, host="codex", refresh_existing=False):
         else:
             print(f"已写入 {len(updates)} 个，保留 {len(SHORTCUTS) - len(updates)} 个。目录 {dest}")
         print("请保留来源目录。移动或升级后，可用 --refresh-existing 只刷新已安装的入口。")
+    if refresh_existing and "未安装，跳过" in status.values():
+        print("如要补装缺少的快捷入口，请保留原目标，去掉 --refresh-existing 并使用 --check 先预览。")
     for h in hosts:
         label, prefix = HOSTS[h]
         print(f"在目标项目新开 {label} 会话，输入 {prefix} 确认可用入口。")

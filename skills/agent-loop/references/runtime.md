@@ -4,6 +4,8 @@ Keep the latest request, project rules and what would demonstrate success in vie
 
 ## Understand the request
 
+For related projects, [locate the owner](project-guidance.md#related-projects) before choosing a goal or refreshing guidance. A [managed child](project-guidance.md#manage-projects) can help locate an explicitly requested project. Recheck its own rules and files. Neither an index entry nor a recent card selects work.
+
 - A question, audit, status check, plan or preview grants only that scope. A side question does not cancel other authorized work. Stop or change direction when the user says so.
 - Identify the problem behind the request, the promised result and constraints. Translate vague descriptions into a concrete example and an observable check using project sources. Respect explicit requirements. If the user wants to confirm your understanding first, explain it plainly and wait. Otherwise proceed when clear. Ask only about a remaining difference that changes the outcome or authority.
 - Where an old exception could change the result, look up [relevant experience](memory.md) using the affected object, input or symptom. Verify the source against this case. Use a fitting lesson to guide a decision or test, then return to the goal. A self-contained edit needs no general search. Respect project methods and skill permissions.
@@ -83,7 +85,9 @@ Reconcile the goal and relevant memory with the actual result, any checks perfor
 
 Report results in chat and supply the deliverables requested. Never add a report or ask about one just because the work was complex. Deliver an explicitly requested HTML report directly without asking again. Leave the [dashboard](work.md#dashboard-on-request) untouched unless requested. For “finish and show me the board”, export it once after updating the notes. A progress question alone calls for an answer from current evidence.
 
-Speak in the user's terms. Lead with what they can now do, any real limit, and a concrete suggestion only when it helps. Explain the effect and your recommendation without assuming technical background. Continue independent work without waiting for nonessential feedback.
+Where the outcome depends on another step, check the relevant dependency within scope. A short search for the same operation, field or sample in the owning project's other goals can reveal a blocker even without a link. Distinguish what works now from what could still fail.
+
+Speak plainly. If it would materially help, volunteer one next action and what success looks like, even when the user only asked for the result. Explain the effect. Respect requests for no advice. Skip routine nudges and paused or stale proposals. A suggestion never starts extra work or stands in for finishing authorized work.
 
 If an item is **actually still open**, check the original request, latest changes, dependencies and required acceptance. Correct outdated progress within scope. When the result is complete and a decision would help, briefly offer to close it and retain history. Group related items and avoid repeating a proposal after silence or a decision. No routine closing prompt for every delivery. Missing test labels, old dates and a helper's opinion are insufficient. Respect pauses and outstanding sign-offs.
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+import os
 from pathlib import Path
 import posixpath
 import re
@@ -506,7 +507,7 @@ def _goal(model, base, text):
         _add_events(model, task, fields)
         row["date"] = max(row["date"], task["date"])
         model["tasks"].append(task)
-        yield task, section
+        yield task, "## " + heading + "\n" + section if "[" in heading else section
 
 
 def _memory_summary(text, document=None, query=None, *, dates):
@@ -558,8 +559,60 @@ def _memory_summary(text, document=None, query=None, *, dates):
     return " ".join(body)[:1800], history, sorted(matches)
 
 
-def _link_notes(model, rows, definitions):
+def _linked_project(key, root):
+    """Recognise a possible project entry, without looking up any destination."""
+    if not key.startswith("../") or not key.endswith(".md"):
+        return None
+    # Key is relative to the notebook. Compare lexically, including paths
+    # that leave the project and come back to it by name. Never resolve links.
+    path = Path(os.path.normpath(root / key[3:]))
+    if path.parent.name in ("goals", "memory") and path.parent.parent.name in (".agent-loop", "agent-loop"):
+        return path.parent.parent.parent
+    if path.name in ("AGENTS.md", "AGENTS.override.md"):
+        return path.parent
+    return None
+
+
+def _managed_links(text, path, root, links):
+    """Read explicit current index entries. No traversal or permission inference."""
+    if not path.startswith("memory/") or "- 管理子项目 [" not in text:
+        return
+    # A record belongs in the introduction or an explicit management section.
+    # Other headings can contain proposed, historical or illustrative records.
+    index_allowed = current = True
+    for raw, embedded in note_lines(protect_folded_headings(text), links=True, memory=True):
+        if heading := HEADING.match(raw):
+            title = _heading_text(heading[2]).casefold()
+            if heading[1] == "#":
+                index_allowed = current = title not in {
+                    "示例", "候选", "候选项目", "建议", "历史记录", "变更记录", "examples", "candidates", "history"
+                }
+            else:
+                # A management heading in an example is still part of that example.
+                current = index_allowed and heading[1] == "##" and title in {
+                    "管理子项目", "子项目管理", "managed projects"
+                }
+            continue
+        if not current or embedded:
+            continue
+        match = re.fullmatch(r"- 管理子项目 \[([^\[\]<>]+)\]\((\.\./\.\./[^\s()<>?#]+)\)[ \t]*", raw)
+        if not match or match[2] not in links or not note_line(raw):
+            continue
+        name = note_line(match[1])
+        target = unquote(match[2].removeprefix("../../"))
+        if not name or "/" in name or re.search(r"[:\\\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]", target + name) or any(
+            segment in ("", ".", "..") for segment in target.split("/")
+        ):
+            continue
+        child = _linked_project("../" + target, root)
+        if child and child != root and child.is_relative_to(root):
+            yield child, dict(name=name, source=path)
+
+
+def _link_notes(model, rows, definitions, root):
     targets = {row["path"]: row for row, _ in rows if "req" not in row}
+    project_sources = set()
+    managed = {}
     # Each recognized decision has its own file. A project history file can
     # contain many records, so a path alone cannot select one of those.
     targets.update((item["path"], item) for item in model["memory"] if item["path"].startswith("decisions/"))
@@ -567,6 +620,8 @@ def _link_notes(model, rows, definitions):
         path = row["path"]
         seen = set()
         links = {link.strip("<>") for link in markdown_targets(public_link_text(text), definitions[path])}
+        for child, entry in _managed_links(text, path, root, links):
+            managed.setdefault(child, entry)
         for link in sorted(links):
             raw = unquote(link.partition("#")[0].partition("?")[0])
             if not raw or raw.startswith("/") or ":" in raw or "\\" in raw:
@@ -577,6 +632,8 @@ def _link_notes(model, rows, definitions):
             seen.add(key)
             target = targets.get(key)
             if not target:
+                if (owner := _linked_project(key, root)) and owner != root:
+                    project_sources.add(path)
                 if key.startswith(("goals/", "memory/")) and key.endswith(".md") and note_line(key):
                     model["changes"].append(dict(
                         id=row["id"], path=path, title=row["name"] if "name" in row else row["title"],
@@ -596,6 +653,10 @@ def _link_notes(model, rows, definitions):
             else:
                 model["relations"].append({"from": row["id"], "to": target["id"], "tag": "引用",
                                            "back": "被引用", "reason": path, "style": ""})
+    if project_sources:
+        model["projectLinkSources"] = sorted(project_sources)
+    if managed:
+        model["managedProjects"] = list(managed.values())
 
 
 def build_project(root: Path, *, documents=False, memory_query=None):
@@ -611,7 +672,7 @@ def build_project(root: Path, *, documents=False, memory_query=None):
     for group in ("goals", "memory"):
         files = notes(folder / group, model["warnings"])
         for path, text, stamp in sorted(files, key=lambda x: -x[2]):
-            text, definitions[path] = split_definitions(text)
+            text, definitions[path] = split_definitions(text, public_link_text)
             title = _TITLE.search(text)
             ref = Path(path).stem
             day = date.fromtimestamp(stamp).isoformat()
@@ -633,7 +694,7 @@ def build_project(root: Path, *, documents=False, memory_query=None):
     if (folder / "work").is_dir() or (folder / "knowledge").is_dir():
         model["warnings"].append("发现早期试用记录。请让 Agent 对照原件整理需要续接的内容。")
     add_history(model, folder)
-    _link_notes(model, rows, definitions)
+    _link_notes(model, rows, definitions, root.absolute())
     return model
 
 

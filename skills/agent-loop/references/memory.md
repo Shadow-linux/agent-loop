@@ -4,6 +4,22 @@
 
 Use one shared set of notes across sessions and tools. Keep the environment when it changes the outcome (for example, a browser or a Python version). A change of host never calls for copying or migrating notes.
 
+## Project links
+
+Keep each project's decisions, implementation details, exceptions, tasks and progress in that project. A parent owns its own coordination decisions. For another project's work, even when asked to tidy the index, keep only the project, why it matters and a relative Markdown link. Point directly to the owning memory or goal and section when known, or to its effective project guide for general orientation. No copied rule, status, second card or automatic backlink. Update an index only within scope. Preserve unrelated entries and historical decisions.
+
+For example, from a workspace's `.agent-loop/memory/projects.md`:
+
+```md
+订单服务的接入见[项目入口](../../services/orders/AGENTS.md)。
+对账格式查[原始约定](../../services/orders/.agent-loop/memory/export.md#格式)。
+剪辑交付见[字幕规范](../../../film%20cut/agent-loop/memory/captions.md#字幕规范)。
+```
+
+Reuse the existing index. A new file or special schema is unnecessary. On recall, check the [actual owner](project-guidance.md#related-projects) and current source. If a local copy conflicts, report the discrepancy and correct only what is authorized. An index-only request never changes the source.
+
+Preserve [explicit one-way child entries](project-guidance.md#manage-projects) during cleanup. Never promote a reference to management, mirror an entry in the child, or silently drop an unreachable project. A relationship belongs only in the parent's current index.
+
 ## Use what is relevant
 
 Start from the decision at hand. When a mistake would matter or a symptom recurs, follow the task's links or search `memory/` using a real field, sample or operation. If the closest hit belongs to another context or fails to explain the case, try a more specific clue. Check the original Markdown, including tables and later corrections. Skip unrelated reading.

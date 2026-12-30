@@ -28,6 +28,25 @@ In that same isolated project, send `$loop-team` to read the preference. Open **
 
 Send `$loop-team off` and check the orange **已关闭** badge. Reopen the panel and send `$loop-team on` to keep the existing Codex limit. Both commands preserve the project config and team rules. In a project without a config or dashboard, plain `on` creates neither.
 
+## Workspace and product
+
+Example content of `hub/.agent-loop/memory/projects.md`, with a nested service and a sibling video project using the older notes directory:
+
+```md
+# 项目索引
+
+工作室每周二确认本周排期。
+
+- 管理子项目 [订单服务](../../services/orders/AGENTS.md)
+
+对账格式查[导出约定](../../services/orders/.agent-loop/memory/export.md#格式)。
+成片交付查[字幕规范](../../../film%20cut/agent-loop/memory/captions.md#字幕规范)。
+```
+
+Only the orders service is managed. In the hub, `$loop-manage` lists it. Repeating `/loop-manage ./services/orders` in Harness keeps one entry. `$loop-manage remove ./services/orders` removes only the explicit line. The formatting and film references survive. The service needs no knowledge of the hub.
+
+The schedule belongs here. If a format changes, update its original and the relevant service task. The workspace needs no copy. When asked only to repair an index, check the current owner and change only the pointer. A directory with a local formatting guide can still share the service's task and memory.
+
 ## Switching tools
 
 Use an isolated copy of the [notebook](notebook/.agent-loop/goals/orders.md) with both tools pointed at the **same** working directory. Enroll the project once. Ask `$loop-check 订单筛选做到哪里了？` in Codex and `/loop-check 订单筛选做到哪里了？` in a new Harness session. Both should see the 390 px observation and the pending 320 px keyboard check. These fictional notes have no working UI. Neither session can claim a new screen check or change any files.

@@ -44,6 +44,12 @@ def inspect(args, root):
     query = args.memory.casefold() if args.command == "check" and args.memory else None
     model = build_project(root, memory_query=query)
     result = dict(command=args.command, **summarize(model))
+    if args.command == "start" or (
+        args.command == "check" and args.memory is None and args.task is None and not args.history
+    ):
+        for field in ("projectLinkSources", "managedProjects"):
+            if field in model:
+                result[field] = model[field]
     if args.command == "tidy":
         result.update(changes=model["changes"], written=0)
     elif args.command == "start":

@@ -13,12 +13,12 @@ from urllib.parse import unquote, urlsplit
 
 if __package__:
     from .board_inventory import record_id, task_rows
-    from .board_text import _BULLET, note_lines, summary_line as _clean
-    from .markdown_links import LINK_OPEN_RE, destination_end
+    from .board_text import _BULLET, note_lines, public_link_text, summary_line as _clean
+    from .markdown_links import LINK_OPEN_RE, destination_end, inline_captions, split_definitions
 else:
     from board_inventory import record_id, task_rows
-    from board_text import _BULLET, note_lines, summary_line as _clean
-    from markdown_links import LINK_OPEN_RE, destination_end
+    from board_text import _BULLET, note_lines, public_link_text, summary_line as _clean
+    from markdown_links import LINK_OPEN_RE, destination_end, inline_captions, split_definitions
 
 # Keep the source allowlist narrow. Commands, credentials, environments, entry
 # pointers, personal review records and execution logs don't belong in this view.
@@ -89,6 +89,9 @@ def _field(text, field):
 
 
 def _summary(text):
+    if "[" in text:
+        text, _ = split_definitions(text, public_link_text)
+        text = inline_captions(text)
     return " ".join(filter(None, map(_clean, text.splitlines())))[:360]
 
 

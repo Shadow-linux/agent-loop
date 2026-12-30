@@ -26,6 +26,43 @@ class MemoryRootAuthority:
     alias_target: str | None
 
 
+def _internal_alias(logical: Path, resolved: Path) -> MemoryRootAuthority:
+    """Protect nested notebooks even when both names point at ordinary storage."""
+    boundary = logical.parent
+    if resolved == boundary or not resolved.is_relative_to(boundary) or not resolved.is_dir():
+        raise CheckFailure("memory-root", f"{logical.name} alias must resolve to an internal directory")
+    # A chain may go through another notebook and point back into this
+    # project. Check the named hops as well as the final storage location.
+    folders = {resolved}
+    current = logical
+    visited = set()
+    while current.is_symlink():
+        if current in visited:
+            raise CheckFailure("memory-root", f"{logical.name} alias is cyclic")
+        visited.add(current)
+        current = Path(os.path.abspath(current.parent / current.readlink()))
+        if current == boundary or not current.is_relative_to(boundary):
+            raise CheckFailure("memory-root", f"{logical.name} alias leaves the project")
+        folders.add(current.parent)
+    # Inspect only ancestors on this path. A module guide alone is fine.
+    for start in tuple(folders):
+        folders.update(folder for folder in start.parents if folder.is_relative_to(boundary))
+    for folder in folders - {boundary}:
+        for name in (".git", ".agent-loop", "agent-loop"):
+            try:
+                info = (folder / name).lstat()
+            except FileNotFoundError:
+                continue
+            # A Git worktree can use a regular .git file. A notebook cannot.
+            if name != ".git" and stat.S_ISREG(info.st_mode):
+                continue
+            raise CheckFailure(
+                "memory-root", f"{logical.name} alias crosses a nested project or notebook. "
+                "Check the owning root and link to its original notes instead."
+            )
+    return MemoryRootAuthority(logical, resolved, resolved.relative_to(boundary).as_posix())
+
+
 def discover_memory_root_authority(
     project_root: Path, *, allow_missing: bool = False
 ) -> MemoryRootAuthority | None:
@@ -56,26 +93,16 @@ def discover_memory_root_authority(
             raise CheckFailure(
                 "memory-root", f"{logical.name} alias cannot be resolved"
             ) from error
-        try:
-            target = resolved.relative_to(boundary)
-        except ValueError as error:
-            raise CheckFailure(
-                "memory-root", f"{logical.name} alias resolves outside project"
-            ) from error
-        if resolved == boundary or not resolved.is_dir():
-            raise CheckFailure(
-                "memory-root", f"{logical.name} alias must resolve to an internal directory"
-            )
-        return MemoryRootAuthority(logical, resolved, target.as_posix())
+        return _internal_alias(logical, resolved)
 
     if not logical.is_dir():
         raise CheckFailure("memory-root", f"{logical.name} must be a directory")
     resolved = logical.resolve(strict=True)
     # Directory junctions need not identify themselves as symbolic links.
     # They must never turn an external directory into a writable project root.
-    if resolved == boundary or not resolved.is_relative_to(boundary):
-        raise CheckFailure("memory-root", f"{logical.name} resolves outside project memory")
-    return MemoryRootAuthority(logical, resolved, None if resolved == logical else resolved.relative_to(boundary).as_posix())
+    if resolved != logical:
+        return _internal_alias(logical, resolved)
+    return MemoryRootAuthority(logical, resolved, None)
 
 
 def configure_utf8_stdio() -> None:

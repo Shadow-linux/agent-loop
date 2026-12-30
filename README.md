@@ -1,6 +1,6 @@
 # Agent Loop for Codex and DeepSeek Harness
 
-**Current version:** 2.1.1
+**Current version:** 2.1.2
 
 Tell your agent what to deliver. It works from the actual project, chooses the steps and fixes problems within scope. It can hand back the result directly. A small standalone fix needs no task log.
 
@@ -24,13 +24,13 @@ Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work fro
 
 ### Install or update from either tool
 
-> Install or update Agent Loop and its five shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.1. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+> Install or update Agent Loop and its shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.2. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
 
 Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
 
 ### Shared setup for both tools
 
-Use the latest contents of [`v2.1.1`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.1) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+Use the latest contents of [`v2.1.2`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.2) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
 
 For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
 
@@ -38,15 +38,15 @@ For both hosts, place the selected `skills/agent-loop/` directory in the shared 
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host both --check
 ```
 
-For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project root. For Harness alone, use `--host dsh` (defaults to `$DSH_HOME/skills` or `~/.dsh/skills`). Remove `--check` only to install or refresh the five shortcuts. Reopen both tools and confirm each entry appears once. Try `$loop-check` in Codex and `/loop-check` in Harness from the same project.
+For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project root. For Harness alone, use `--host dsh` (defaults to `$DSH_HOME/skills` or `~/.dsh/skills`). Remove `--check` only to install or refresh the shortcuts. Reopen both tools and confirm each entry appears once. Try `$loop-check` in Codex and `/loop-check` in Harness from the same project.
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.1). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.2). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.1. Check for duplicate installations and preserve my customizations. Include the five shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.2. Check for duplicate installations and preserve my customizations. Include the shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -58,7 +58,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.1 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
@@ -69,7 +69,7 @@ Open a fresh Codex session **in the target project**. Try `$agent-loop Set up th
 
 ### Optional shortcuts
 
-The main skill handles all five actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or uses a YAML flow mapping, alias or escaped name, check its name in the host first. The helper can miss those aliases. Ask `$agent-loop Install the five optional shortcuts` or run the helper without `--check` from the selected installation.
+The main skill handles these actions in plain language. If another skill uses an alias directory and its `SKILL.md` is a symlink or uses a multiline flow mapping, alias or unusual escape, check its name in the host first. The helper can miss those aliases. Ask `$agent-loop Install the optional shortcuts` or run the helper without `--check` from the selected installation.
 
 ```sh
 python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex
@@ -84,6 +84,7 @@ Run the helper from the target project. It checks conventional skill headers in 
 | `$loop-tidy` | `/loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | `/loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
 | `$loop-team` | `/loop-team` | Check collaboration. Use `on` to keep host limits or `off` to remove the preference. Only Codex supports `on 2` |
+| `$loop-manage` | `/loop-manage` | [List, link or unlink child projects](#related-projects) in the parent index |
 
 Start, Check and Tidy also guide ordinary work. The lead finds the current objective, checks actual progress when needed and updates useful records before switching tasks. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
 
@@ -131,6 +132,16 @@ When enabled, the panel offers `$loop-team off`. This removes the standing reque
 With collaboration on, the lead looks for independent investigation, development or review that would benefit from delegation. The lead owns the goal, integration and delivery. Simple or tightly coupled work can stay local. If help is unavailable, the lead explains the limitation and takes over. Off is the default and adds no delegation requirement. Host capabilities, permissions and the current request still apply. See [操作说明](skills/agent-loop/Usage.md#loop-team).
 
 Helpers return findings, evidence and gaps to the lead. During tracked delivery the lead checks the combined output and updates the matching goal or task. A reviewer can finish while the product still needs work. The next requested dashboard shows what the lead recorded. No extra task per helper, message log or background sync is needed. See the [handoff example](examples/README.md#checking-a-handoff).
+
+## Related projects
+
+From the parent, send `$loop-manage` to list recorded children and likely candidates. Send `$loop-manage ./services/orders` to register one independent project below this root. Use `$loop-manage remove ./services/orders` to remove just its management line. Substitute `/loop-manage` in Harness. Repeat requests leave an existing match or an already removed entry alone. An unambiguous project name also works.
+
+Only the parent index changes. There is no reciprocal registration, task dispatch or synchronization. An ordinary link in either direction stays a reference. The offline dashboard lists visible entries and helps compose commands for the parent chat. Request a fresh board after changes. If upgrading from an installation with five shortcuts, explicitly install the shortcuts from a build containing `loop-manage`. `--refresh-existing` skips missing entries.
+
+Start from the outcome you want, even in a workspace with several repositories. The agent checks which project owns it before choosing a guide, notes, preferences or dashboard. Local folders can also be modules sharing a single project.
+
+Keep a product's rules, tasks and evidence with the product. A workspace index can [point to the original](examples/README.md#workspace-and-product) using ordinary relative Markdown links. Open a relevant source within scope when needed. The offline board identifies local notes with possible links. It never loads other projects or grants access. If an adjacent issue puts the outcome at risk, the agent can suggest one useful next step without starting it.
 
 ## Upgrading from 1.x or a preview
 

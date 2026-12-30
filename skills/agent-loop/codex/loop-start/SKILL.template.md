@@ -5,6 +5,8 @@ description: Use when asked to start or continue delivery of a project goal in C
 
 # Start or continue
 
+In a workspace, identify the project owning the requested work before setup. Follow relevant links within scope, check the current owner and use its root. Leave other projects alone unless separately in scope.
+
 Use this installation's `../../SKILL.md`, `../../references/runtime.md` and `../../references/design.md`. Honor the actual request, project rules and permission limits. For setup, guide refresh or delegation preferences use `../../references/project-guidance.md`. A setting or setup request alone never starts business work.
 
 Locate the requested outcome, your task and the constraints that could be lost. On resume inspect the goal's requirements and actual outputs even when there are no open cards. Check relevant `../../references/memory.md` and seek reliable design references only when useful and permitted. Continue clear outstanding work.

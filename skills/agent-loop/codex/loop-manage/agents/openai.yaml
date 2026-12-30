@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loop Manage · 管理子项目"
+  short_description: "查看下属项目，给出路径纳入管理，remove 只解除上层关联"
+  default_prompt: "$loop-manage"

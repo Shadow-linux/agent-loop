@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
-MODES = ("start", "check", "tidy", "board", "team")
+MODES = ("start", "check", "tidy", "board", "team", "manage")
 
 with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
     import install_codex_skills as installer
@@ -61,6 +61,59 @@ class CodexShortcutTests(unittest.TestCase):
             self.assertIn("Loop Team", line)
             self.assertNotIn("Agent Team", line)
 
+    def test_manage_is_opt_in_on_upgrade_and_conflicts_do_not_replace_user_skills(self):
+        self.invoke(host="both", default=True)
+        shared = self.home / ".agents/skills"
+        manage = shared / "loop-manage"
+        menu = (manage / "agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertIn('display_name: "Loop Manage · 管理子项目"', menu)
+        self.assertIn('default_prompt: "$loop-manage"', menu)
+        self.assertIn("\nname: loop-manage\n", (manage / "SKILL.md").read_text(encoding="utf-8"))
+        shutil.rmtree(manage)
+        before = {f: f.read_bytes() for f in shared.rglob("*") if f.is_file()}
+        for check in (True, False):
+            output = self.invoke(host="both", default=True, check=check, refresh_existing=True).stdout
+            self.assertIn("/loop-manage  未安装，跳过", output)
+            self.assertIn("补装", output)
+            self.assertFalse(manage.exists())
+        custom = self.home / ".dsh/skills/own.md"
+        custom.parent.mkdir(parents=True)
+        content = b"---\nname: loop-manage\ndescription: own\n---\n"
+        custom.write_bytes(content)
+        for check in (True, False):
+            self.assertIn(str(custom), self.install(host="both", default=True, check=check, success=False))
+            self.assertEqual(custom.read_bytes(), content)
+            self.assertFalse(manage.exists())
+        custom.unlink()
+        result = self.invoke(host="both", default=True)
+        self.assertIn("$loop-manage  已写入", result.stdout)
+        self.assertIn("/loop-manage", result.stdout)
+        self.assertEqual(before, {f: f.read_bytes() for f in before})
+
+    def test_manage_respects_aliases_recognized_by_both_native_hosts(self):
+        local = self.home / ".agents/skills/custom-extension/SKILL.md"
+        local.parent.mkdir(parents=True)
+        for header in ('{name: loop-manage, description: Own}',
+                       r'name: "loop\x2dmanage"' + '\ndescription: Own',
+                       r'{description: "own, custom", name: "loop\x2dmanage"}',
+                       "{'name': 'loop-manage', description: Own}"):
+            with self.subTest(header=header):
+                data = f"---\n{header}\n---\nMy own project workflow.".encode()
+                local.write_bytes(data)
+                for host in ("codex", "dsh", "both"):
+                    for check in (True, False):
+                        error = self.install(default=True, host=host, check=check, success=False)
+                        self.assertIn(str(local.parent), error)
+                        self.assertFalse((local.parent.parent / "loop-start").exists())
+                        self.assertFalse((self.home / ".dsh/skills/loop-manage").exists())
+                        self.assertEqual(local.read_bytes(), data)
+        for header in ('{description: "My tool, name: loop-manage", name: unrelated}',
+                       '{metadata: {name: loop-manage}, name: unrelated}',
+                       r'name: "loop\\x2dmanage"'):
+            with self.subTest(unrelated=header):
+                local.write_text(f"---\n{header}\n---\n", encoding="utf-8")
+                self.invoke(default=True, host="both", check=True)
+
     def test_shared_install_is_one_set_of_portable_shortcuts_for_two_hosts(self):
         shared = self.home / ".agents/skills"
         source = shared / "agent-loop"
@@ -71,10 +124,10 @@ class CodexShortcutTests(unittest.TestCase):
                 self.assertIn("$" + name, result.stdout)
                 self.assertIn("/" + name, result.stdout)
             if not check:
-                self.assertIn("已写入 5 个", result.stdout)
+                self.assertIn(f"已写入 {len(MODES)} 个", result.stdout)
         self.assertIn("有 0 个入口", result.stdout)
         self.assertEqual({p.name for p in shared.iterdir()}, {"agent-loop", *("loop-" + mode for mode in MODES)})
-        self.assertEqual(self.invoke(default=True, source=source).stdout.count("文件一致"), 5)
+        self.assertEqual(self.invoke(default=True, source=source).stdout.count("文件一致"), len(MODES))
         for name in MODES:
             body = (shared / f"loop-{name}/SKILL.md").read_text(encoding="utf-8")
             self.assertIn((source / "SKILL.md").as_posix(), body)
@@ -130,7 +183,7 @@ class CodexShortcutTests(unittest.TestCase):
         self.dest = project / ".agents/skills"
         source = self.dest / "agent-loop"
         shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
-        self.assertIn("已写入 5 个", self.invoke(cwd=project, source=source, host="both").stdout)
+        self.assertIn(f"已写入 {len(MODES)} 个", self.invoke(cwd=project, source=source, host="both").stdout)
 
     def test_harness_accepts_linked_flat_and_bundle_aliases_so_check_their_names(self):
         folder = self.home / ".dsh/skills"
@@ -351,7 +404,7 @@ class CodexShortcutTests(unittest.TestCase):
                 for relative in ("SKILL.md", "references/runtime.md", "references/design.md"):
                     self.assertIn((source / relative).as_posix(), body)
                     self.assertTrue((source / relative).is_file())
-                if mode in ("board", "team"):
+                if mode in ("board", "team", "manage"):
                     self.assertIn((source / "scripts/loop.py").as_posix(), body)
                     self.assertIn((source / "references/project-guidance.md").as_posix(), body)
                 if mode in ("start", "tidy"):
@@ -359,7 +412,7 @@ class CodexShortcutTests(unittest.TestCase):
                     self.assertIn((source / "references/work.md").as_posix(), body)
                     self.assertIn((source / "references/briefs.md").as_posix(), body)
 
-    def test_existing_four_shortcuts_can_add_team_without_changing_the_others(self):
+    def test_existing_shortcuts_can_add_team_without_changing_the_others(self):
         self.install()
         team = self.dest / "loop-team"
         shutil.rmtree(team)
