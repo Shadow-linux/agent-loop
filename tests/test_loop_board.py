@@ -60,11 +60,14 @@ class ProjectLinkTests(ProjectTest):
         (storage / "memory/map.md").write_text("# 存储", encoding="utf-8")
         try:
             self.memory.symlink_to("redirect", target_is_directory=True)
-            (self.root / "redirect").symlink_to("product/.agent-loop", target_is_directory=True)
-            (middle / ".agent-loop").symlink_to("../storage", target_is_directory=True)
         except OSError:
             self.skipTest("No permission to create symlinks on this host")
-        self.cli("start", success=False)
+        # Pass native relative targets to Windows. A broken link must not
+        # count as evidence that the project boundary blocked a valid link.
+        (self.root / "redirect").symlink_to(Path("product/.agent-loop"), target_is_directory=True)
+        (middle / ".agent-loop").symlink_to(Path("../storage"), target_is_directory=True)
+        self.assertEqual(self.memory.resolve(strict=True), storage)
+        self.assertIn("crosses a nested project", self.cli("start", success=False)["error"])
         self.cli("board", success=False)
         self.assertFalse((storage / ".local").exists())
         (self.root / "redirect").unlink()
@@ -78,9 +81,10 @@ class ProjectLinkTests(ProjectTest):
         note.parent.mkdir(parents=True)
         note.write_text("# CHILD_ONLY\n## 不应合并", encoding="utf-8")
         try:
-            self.memory.symlink_to("apps/product/agent-loop", target_is_directory=True)
+            self.memory.symlink_to((child / "agent-loop").relative_to(parent), target_is_directory=True)
         except OSError:
             self.skipTest("No permission to create symlinks on this host")
+        self.assertEqual(self.memory.resolve(strict=True), child / "agent-loop")
         self.root = child
         page, _ = self.board()
         original = page.read_bytes()
@@ -88,13 +92,14 @@ class ProjectLinkTests(ProjectTest):
         for args in (("start",), ("check",), ("tidy",), ("board", "--if-present"), ("board",)):
             with self.subTest(args=args):
                 result = self.cli(*args, success=False)
-                self.assertIn("alias", result["error"])
+                self.assertIn("crosses a nested project", result["error"])
                 self.assertNotIn("CHILD_ONLY", json.dumps(result))
         self.assertEqual(page.read_bytes(), original)
         self.assertEqual(note.read_text(encoding="utf-8"), "# CHILD_ONLY\n## 不应合并")
         (child / "agent-loop").rename(child / "storage")
         (child / "agent-loop").symlink_to("storage", target_is_directory=True)
-        self.cli("check", success=False)
+        self.assertEqual(self.memory.resolve(strict=True), child / "storage")
+        self.assertIn("crosses a nested project", self.cli("check", success=False)["error"])
         self.cli("board", "--if-present", success=False)
         self.assertEqual((child / "storage/.local/dashboard.html").read_bytes(), original)
         (parent / ".git").mkdir()
@@ -108,14 +113,15 @@ class ProjectLinkTests(ProjectTest):
         (storage.parent / "AGENTS.md").write_text("# 本目录排版规则", encoding="utf-8")
         (storage.parent / "agent-loop").write_text("ordinary file", encoding="utf-8")
         try:
-            self.memory.symlink_to("shared/notes", target_is_directory=True)
+            self.memory.symlink_to(storage.relative_to(self.root), target_is_directory=True)
         except OSError:
             self.skipTest("No permission to create symlinks on this host")
+        self.assertEqual(self.memory.resolve(strict=True), storage)
         self.assertEqual(self.cli("check")["counts"]["memory"], 1)
         saved, _ = self.board()
         original = saved.read_bytes()
         (storage.parent / ".git").write_text("gitdir: ../elsewhere", encoding="utf-8")
-        self.cli("start", success=False)
+        self.assertIn("crosses a nested project", self.cli("start", success=False)["error"])
         self.cli("board", success=False)
         self.assertEqual(saved.read_bytes(), original)
 

@@ -29,6 +29,12 @@ macOS 26.5 arm64，Python 3.14.5、Node 22.15.0、Playwright 1.62.1、Chromium 1
 | CLI | Codex 0.145.0、DeepSeek Harness 0.4.0-rc.1，真实客户端连接本机固定响应服务，查看、添加、解除、普通问答 8/8 路由正确。另检查 3 个 Codex 上下文的入口唯一性和各自引导 |
 | 媒体 | FFmpeg 8.1.2 脚本对照缺音轨、修复与读回，10 帧、48,000 个采样及原件哈希符合预期，未据此推断完整 Agent 剪辑能力 |
 
+## Windows 链接样本复核
+
+首发提交 `b43cc6a` 的 [Windows 检查](https://github.com/Shadow-linux/agent-loop/actions/runs/52656998098) 中，Python 3.10 和 3.x 各运行 256 项，均有 1 项失败。`test_internal_alias_works_until_it_crosses_an_independent_root` 在读取 `shared/notes` 时就报告链接无法解析，尚未进入项目归属判断。仅检查拒绝结果也可能把损坏的链接误判为隔离成功。
+
+在 `codex/2.0` 上仅修正 [三组链接测试](../../tests/test_loop_board.py) 和本文。四个多段相对目标改用原生路径，先确认链接确实可达，再分别断言同项目可读、跨项目按归属拒绝和快照不变。macOS 执行 `PYTHONPATH=tests python3 -B -m unittest -v test_loop_board.ProjectLinkTests test_loop_board.ManagedProjectTests`，22 项通过，约 5 秒。53 个分发文件与首发提交逐字节相同。Windows 结果以修正提交对应的自动检查为准。
+
 ## 六域审阅与剩余限制
 
 独立审阅与主会话复核分开记录。保留各域原分。加权 93.55/100，STRONG，分数不代表成功概率。
