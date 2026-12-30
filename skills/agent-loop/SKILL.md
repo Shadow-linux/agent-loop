@@ -1,11 +1,11 @@
 ---
 name: agent-loop
-description: Use when setting up or upgrading Agent Loop for Codex or DeepSeek Harness, managing child project links, setting project subagent collaboration, delivering or resuming project work, comparing important options, presenting results, tracking progress, reconciling project memory or viewing the offline dashboard. Applies to software, documents and media.
+description: Use when setting up or upgrading Agent Loop for Codex or DeepSeek Harness, managing child project links, scheduling project note maintenance, setting project subagent collaboration, delivering or resuming project work, comparing important options, presenting results, tracking progress, reconciling project memory or viewing the offline dashboard. Applies to software, documents and media.
 ---
 
 # Agent Loop
 
-Version: 2.1.2
+Version: 2.1.3
 
 Own the user's outcome, including the requirements that are easy to forget. Check the latest request, project rules and real work. Respect a request to wait for confirmation. A question, plan or progress check stays within that intent.
 
@@ -19,6 +19,7 @@ Own the user's outcome, including the requirements that are easy to forget. Chec
 
 **One project, either host.** Codex uses `$agent-loop` and `$loop-…`. DeepSeek Harness uses `/agent-loop` and `/loop-…`. In Harness append `--host dsh` to `loop.py` project commands. Share the same goal files, memory and guide across sessions. No separate handoff, session log or platform field.
 
+- [Scheduled maintenance](references/maintenance.md) is opt-in. `loop-maintain` (Beta) checks status, `on` requests one tidy after confirmed activation and periodic task and memory review (initial default every 6 hours), `off` pauses it. One host per checkout.
 - [Manage child projects](references/project-guidance.md#manage-projects) from the parent. `loop-manage` alone is read-only. A target adds one entry, `remove` with a target unlinks it. No child edits, setup or project work.
 - Change [project collaboration](references/project-guidance.md#project-collaboration) only on request. Bare `loop-team` checks it. Plain `on` and `off` set the preference, keeping host limits. Only Codex supports `$loop-team on 2`. In Harness explain that a numeric cap is unsupported and leave settings unchanged. Verify legacy dashboard codes before any write. Check the result. Refresh an existing dashboard only for a supported setting command or an explicit board request, respecting opt-outs.
 - [Delegate useful work](references/runtime.md#project-collaboration) with collaboration on. Keep routine upkeep with the lead. Respect one-off instructions, limits and ownership. If help fails, explain and take over.
@@ -34,6 +35,6 @@ Own the user's outcome, including the requirements that are easy to forget. Chec
 - Ask only when a material choice, a missing resource or permission really requires the user. Respect read-only requests, limits, original inputs and separate approvals for consequential actions. See [authority](references/design.md).
 - Own the result. Fix known discrepancies within scope and describe any material limits. Report only checks actually performed. A handoff needs no separate review or test run.
 
-Use the [short runtime](references/runtime.md) to guide decisions and [project setup and migration](references/project-guidance.md) for old projects. No workflow engine, background worker, fixed status sequence or mandatory Feature, task ID or ADR.
+Use the [short runtime](references/runtime.md) to guide decisions and [project setup and migration](references/project-guidance.md) for old projects. No workflow engine, built-in background worker, fixed status sequence or mandatory Feature, task ID or ADR.
 
 For usage see [Usage.md](Usage.md). For version history see the [changelog on GitHub](https://github.com/Shadow-linux/agent-loop/blob/main/CHANGELOG.md).

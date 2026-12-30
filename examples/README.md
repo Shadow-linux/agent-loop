@@ -45,6 +45,10 @@ Example content of `hub/.agent-loop/memory/projects.md`, with a nested service a
 
 Only the orders service is managed. In the hub, `$loop-manage` lists it. Repeating `/loop-manage ./services/orders` in Harness keeps one entry. `$loop-manage remove ./services/orders` removes only the explicit line. The formatting and film references survive. The service needs no knowledge of the hub.
 
+### Scheduled maintenance (Beta)
+
+With orders still registered, `$loop-maintain` just checks status. “Enable daily maintenance here and include orders at 08:30” requests a single schedule in the hub. After verified creation the lead tidies once. A second `on` reuses the same job and does no extra tidy. New schedules without an explicit time use a 6-hour interval. `/loop-maintain` in Harness reports the original owner. It cannot verify a Codex job on its own. A later delivery may correct a stale order task from an actual artifact in the service. The hub keeps its link only. If the link is removed before the write, skip orders. `$loop-maintain off` pauses future reviews and retains both notebooks.
+
 The schedule belongs here. If a format changes, update its original and the relevant service task. The workspace needs no copy. When asked only to repair an index, check the current owner and change only the pointer. A directory with a local formatting guide can still share the service's task and memory.
 
 ## Switching tools

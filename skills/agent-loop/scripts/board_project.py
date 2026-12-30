@@ -573,7 +573,7 @@ def _linked_project(key, root):
     return None
 
 
-def _managed_links(text, path, root, links):
+def managed_links(text, path, root, links):
     """Read explicit current index entries. No traversal or permission inference."""
     if not path.startswith("memory/") or "- 管理子项目 [" not in text:
         return
@@ -606,7 +606,7 @@ def _managed_links(text, path, root, links):
             continue
         child = _linked_project("../" + target, root)
         if child and child != root and child.is_relative_to(root):
-            yield child, dict(name=name, source=path)
+            yield child, root / target, dict(name=name, source=path)
 
 
 def _link_notes(model, rows, definitions, root):
@@ -620,7 +620,7 @@ def _link_notes(model, rows, definitions, root):
         path = row["path"]
         seen = set()
         links = {link.strip("<>") for link in markdown_targets(public_link_text(text), definitions[path])}
-        for child, entry in _managed_links(text, path, root, links):
+        for child, _, entry in managed_links(text, path, root, links):
             managed.setdefault(child, entry)
         for link in sorted(links):
             raw = unquote(link.partition("#")[0].partition("?")[0])

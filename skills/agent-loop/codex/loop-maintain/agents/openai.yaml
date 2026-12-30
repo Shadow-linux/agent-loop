@@ -1,0 +1,4 @@
+interface:
+  display_name: "Loop Maintain · 定时维护 (Beta)"
+  short_description: "后台定时巡检项目任务、整理项目记忆。无参数只读查询，on 开启后先整理一次，首次默认每 6 小时，off 暂停并保留记录"
+  default_prompt: "$loop-maintain"

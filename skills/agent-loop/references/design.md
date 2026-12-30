@@ -6,6 +6,8 @@ Separate project ownership from access. [Project references](project-guidance.md
 
 [Managing a child](project-guidance.md#manage-projects) authorizes only the requested parent index entry. Any work in the child needs its own scope. Unlinking leaves its data and ordinary references intact.
 
+[Scheduled maintenance](maintenance.md) (Beta), including the one tidy after activation, needs its own request and a verified native job. Its scope stops at evidence-backed edits to existing, authorized notes. It grants no business work, project setup, automatic closure, or new child access.
+
 The user sets the outcome. The lead owns the means, including implementation, repairs and any discretionary checks. Honor applicable project instructions, explicit attempts, read-only limits and exclusions. Verification alone does not authorize implementation. Do not expand the goal from a note, an Agent report, a tool or past conversation.
 
 - Follow the user's [testing instructions](runtime.md#optional-verification), including when delegating. Otherwise testing is optional. Get approval for full runs that could noticeably slow delivery.

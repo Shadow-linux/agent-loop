@@ -262,10 +262,12 @@ aside {
   color: var(--mid);
   font-size: 11px;
 }
-.manageEntry {
+.projectActions {
   margin-top: auto;
+  display: grid;
+  gap: 4px;
 }
-.manageEntry, .collabEntry {
+.projectActions button {
   border-radius: 11px;
   padding: 0 2px 0 6px;
   min-height: 44px;
@@ -274,11 +276,23 @@ aside {
   gap: 5px;
   white-space: nowrap;
 }
-.manageEntry > span, .collabEntry > span {
+.projectActions button > span {
   flex-shrink: 0;
 }
-.manageEntry:hover, .collabEntry:hover {
+.projectActions button:hover {
   background: var(--wash);
+}
+.projectActions .maintenanceEntry {
+  gap: 3px;
+}
+.betaTag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 1px 4px;
+  color: var(--wantink);
+  background: var(--wantfill);
+  font: 600 10px/1.4 system-ui, sans-serif;
 }
 /* Two label widths with a 34%-wide band between them. Only the glyphs are painted. */
 @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
@@ -309,7 +323,7 @@ aside {
     }
   }
 }
-.collabEntry [data-collab-mode] {
+.projectActions .pill {
   margin-left: auto;
   gap: 4px;
   padding: 2px 6px;
@@ -320,7 +334,7 @@ aside {
   color: var(--mid);
   padding-inline: 6px;
 }
-.manageEntry .ico:last-child, .collabEntry .ico:last-child {
+.projectActions [data-icon="right"] .ico {
   width: 13px;
   color: var(--mid);
 }
@@ -1128,7 +1142,7 @@ progress::-moz-progress-bar {
   font-size: 14px;
   line-height: 1.6;
 }
-.collabPanel .spread h3 {
+.collabPanel .spread h3, .maintenancePanel .spread h3 {
   margin: 0 0 2px;
   font-size: 18px;
 }
@@ -1152,11 +1166,25 @@ progress::-moz-progress-bar {
   margin-top: 3px;
   flex: none;
 }
-.managePanel .prompt, #collabResponse .prompt {
+.maintenancePanel dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 18px;
+  border-block: 1px solid var(--rule);
+  margin: 16px 0;
+  padding: 16px 0;
+}
+.maintenancePanel dt {
+  color: var(--mid);
+}
+.maintenancePanel .snapshot {
+  margin-top: 6px;
+}
+.managePanel .prompt, #collabResponse .prompt, .maintenancePanel .prompt {
   font: 600 14px var(--mono);
   user-select: text;
 }
-.managePanel .prompt code, #collabResponse code {
+.managePanel .prompt code, #collabResponse code, .maintenancePanel .prompt code {
   font: inherit;
   letter-spacing: normal;
 }
@@ -1300,6 +1328,14 @@ body:has(dialog[open]) {
 .cmds li p {
   margin-top: 4px;
 }
+.cmds .spread {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.cmds .spread > .row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
 .cmds .btn {
   margin: 0;
 }
@@ -1403,8 +1439,11 @@ body:has(dialog[open]) {
   aside {
     padding-inline: 12px;
   }
-  .manageEntry > [data-icon="right"], .collabEntry > [data-icon="right"] {
+  .projectActions [data-icon="right"] {
     display: none;
+  }
+  .projectActions .maintenanceEntry {
+    padding-inline: 2px;
   }
   .word {
     padding: 0 6px;
@@ -1464,7 +1503,7 @@ body:has(dialog[open]) {
   }
   .caption,
   .legal,
-  .manageEntry, .collabEntry,
+  .projectActions,
   .current {
     display: none;
   }
@@ -1524,6 +1563,11 @@ body:has(dialog[open]) {
 @media (min-width: 961px) {
   .mobileactions {
     display: none;
+  }
+}
+@media (min-width: 961px) and (max-height: 760px) {
+  aside {
+    gap: 14px;
   }
 }
 @media (max-width: 670px) {
@@ -1648,6 +1692,17 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 370px) {
+  .maintenancePanel dl {
+    gap: 8px 10px;
+    margin: 12px 0;
+    padding: 12px 0;
+  }
+  .dhead {
+    gap: 8px;
+  }
+  #dialogtitle {
+    font-size: 16px;
+  }
   .mobileactions {
     gap: 6px;
   }
@@ -1659,9 +1714,6 @@ body:has(dialog[open]) {
   }
   .pager .btn {
     width: 34px;
-  }
-  .cmds .spread {
-    flex-wrap: wrap;
   }
   .cmds .btn {
     padding: 0 10px;

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1] / "skills/agent-loop"
-MODES = ("start", "check", "tidy", "board", "team", "manage")
+MODES = ("start", "check", "tidy", "board", "team", "manage", "maintain")
 
 with patch.object(sys, "path", [str(ROOT / "scripts"), *sys.path]):
     import install_codex_skills as installer
@@ -60,6 +60,106 @@ class CodexShortcutTests(unittest.TestCase):
             line = next(line for line in result.stdout.splitlines() if line.strip().startswith(prefix + "loop-team "))
             self.assertIn("Loop Team", line)
             self.assertNotIn("Agent Team", line)
+
+    def test_maintain_menu_and_installation_leave_scheduling_off(self):
+        shared = self.home / ".agents/skills"
+        maintain = shared / "loop-maintain"
+        purpose = "后台定时巡检项目任务、整理项目记忆"
+        for check in (True, False):
+            output = self.invoke(host="both", default=True, check=check).stdout
+            for prefix in ("$", "/"):
+                line = next((line for line in output.splitlines()
+                             if line.strip().startswith(prefix + "loop-maintain ")), "")
+                for hint in ("Loop Maintain · 定时维护", "Beta", purpose, "只读", "6 小时", "开启后先整理",
+                             "on HH:MM", "off 暂停并保留记录"):
+                    self.assertIn(hint, line)
+                beta = [s.strip().split()[0] for s in output.splitlines() if s.strip().startswith(prefix) and "Beta" in s]
+                self.assertEqual(beta, [prefix + "loop-maintain"])
+            self.assertIn("不会自动开启", output)
+            if check:
+                self.assertEqual(list(self.home.iterdir()), [])
+        menu = (maintain / "agents/openai.yaml").read_text(encoding="utf-8")
+        self.assertIn('display_name: "Loop Maintain · 定时维护 (Beta)"', menu)
+        self.assertIn('default_prompt: "$loop-maintain"', menu)
+        self.assertIn('short_description: "' + purpose, menu)
+        body = (maintain / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("\nname: loop-maintain\n", body)
+        self.assertIn(purpose, body.split("---", 2)[1])
+        self.assertIn("Beta", body.split("---", 2)[1])
+        for mode in MODES:
+            if mode != "maintain":
+                for f in installer.FILES:
+                    self.assertNotIn("Beta", (shared / f"loop-{mode}" / f).read_text(encoding="utf-8"))
+        self.assertEqual({p for p in self.home.rglob("*") if p.is_file()},
+                         {shared / f"loop-{mode}" / name for mode in MODES
+                          for name in (*installer.FILES, installer.RECEIPT)})
+
+    def test_maintain_is_opt_in_when_refreshing_six_shortcuts(self):
+        args = dict(host="both", default=True)
+        shared = self.home / ".agents/skills"
+        maintain = shared / "loop-maintain"
+        self.install(**args)
+        if maintain.exists():
+            shutil.rmtree(maintain)
+        before = {f: f.stat().st_mtime_ns for f in shared.rglob("*") if f.is_file()}
+        for check in (True, False):
+            output = self.invoke(**args, check=check, refresh_existing=True).stdout
+            for prefix in ("$", "/"):
+                self.assertIn(prefix + "loop-maintain  未安装，跳过", output)
+            self.assertIn("补装", output)
+            self.assertIn("--check", output)
+            self.assertFalse(maintain.exists())
+        preview = self.invoke(**args, check=True).stdout
+        self.assertIn("有 1 个入口可安装或更新", preview)
+        self.assertIn("--refresh-existing", preview)
+        self.assertFalse(maintain.exists())
+        self.assertIn("已写入 1 个", self.invoke(**args).stdout)
+        self.assertEqual(before, {f: f.stat().st_mtime_ns for f in before})
+        written = {f: f.stat().st_mtime_ns for f in shared.rglob("*") if f.is_file()}
+        self.assertIn(maintain / installer.RECEIPT, written)
+        self.assertIn("已写入 0 个", self.invoke(**args).stdout)
+        self.assertEqual(written, {f: f.stat().st_mtime_ns for f in shared.rglob("*") if f.is_file()})
+
+    def test_maintain_preserves_custom_commands_before_writing_any_shortcut(self):
+        for relative in (".codex/skills/custom/SKILL.md", ".dsh/skills/custom.md",
+                         ".agents/skills/loop-maintain/SKILL.md"):
+            path = self.home / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = b"---\nname: loop-maintain\ndescription: Personal\n---\n"
+            path.write_bytes(content)
+            for check in (True, False):
+                with self.subTest(relative=relative, check=check):
+                    error = self.install(default=True, host="both", check=check, success=False)
+                    self.assertIn("loop-maintain", error)
+                    self.assertEqual(path.read_bytes(), content)
+                    self.assertFalse((self.home / ".agents/skills/loop-start").exists())
+            path.unlink()
+
+    def test_maintain_missing_resources_leave_other_shortcuts_available(self):
+        source = self.home / "bundle"
+        shutil.copytree(ROOT, source, ignore=shutil.ignore_patterns("__pycache__"))
+        target = self.dest / "loop-maintain"
+        for relative in ("scripts/maintain.py", "references/maintenance.md",
+                         "codex/loop-maintain/SKILL.template.md", "codex/loop-maintain/agents/openai.yaml"):
+            with self.subTest(relative=relative):
+                path = source / relative
+                self.assertTrue(path.is_file(), relative)
+                path.unlink()
+                try:
+                    output = self.invoke(source=source).stdout
+                    self.assertIn(relative, output)
+                    self.assertIn("$loop-maintain  未安装", output)
+                    self.assertFalse(target.exists())
+                    self.assertEqual({p.name for p in self.dest.iterdir()},
+                                     {"loop-" + mode for mode in MODES if mode != "maintain"})
+                finally:
+                    shutil.copyfile(ROOT / relative, path)
+        self.install(source=source)
+        before = installer.installed(target)
+        self.assertTrue(before)
+        (source / "scripts/maintain.py").unlink()
+        self.assertIn("保留原入口", self.invoke(source=source, refresh_existing=True).stdout)
+        self.assertEqual(installer.installed(target), before)
 
     def test_manage_is_opt_in_on_upgrade_and_conflicts_do_not_replace_user_skills(self):
         self.invoke(host="both", default=True)
@@ -407,6 +507,9 @@ class CodexShortcutTests(unittest.TestCase):
                 if mode in ("board", "team", "manage"):
                     self.assertIn((source / "scripts/loop.py").as_posix(), body)
                     self.assertIn((source / "references/project-guidance.md").as_posix(), body)
+                if mode == "maintain":
+                    self.assertIn((source / "scripts/maintain.py").as_posix(), body)
+                    self.assertIn((source / "references/maintenance.md").as_posix(), body)
                 if mode in ("start", "tidy"):
                     self.assertNotIn((source / "scripts/loop.py").as_posix(), body)
                     self.assertIn((source / "references/work.md").as_posix(), body)

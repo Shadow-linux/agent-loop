@@ -4,6 +4,8 @@
 
 Use one shared set of notes across sessions and tools. Keep the environment when it changes the outcome (for example, a browser or a Python version). A change of host never calls for copying or migrating notes.
 
+During an authorized [maintenance pass](maintenance.md#scheduled-pass), including the immediate tidy, keep this same evidence standard. Use only the guarded editor on existing notes. Skip a change when the original is uncertain or in use.
+
 ## Project links
 
 Keep each project's decisions, implementation details, exceptions, tasks and progress in that project. A parent owns its own coordination decisions. For another project's work, even when asked to tidy the index, keep only the project, why it matters and a relative Markdown link. Point directly to the owning memory or goal and section when known, or to its effective project guide for general orientation. No copied rule, status, second card or automatic backlink. Update an index only within scope. Preserve unrelated entries and historical decisions.

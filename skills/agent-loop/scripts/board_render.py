@@ -65,6 +65,13 @@ def export_project(root, *, view="overview", if_present=False, host="codex"):
         model["source"] = folder.parent.name
     model["host"] = host
     model["collaboration"] = project_collaboration(root, host=host)
+    # A local snapshot only. An older/partial installation can still export the board.
+    try:
+        from maintain import maintenance_snapshot
+    except ImportError:
+        model["maintenance"] = {"state": "unknown"}
+    else:
+        model["maintenance"] = maintenance_snapshot(root)
     html = render(model).encode("utf-8")
     result = dict(**summarize(model), collaboration=model["collaboration"], command="board", board=str(path),
                   url=path.as_uri() + "#" + view, refreshed=True)

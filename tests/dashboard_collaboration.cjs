@@ -6,6 +6,100 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { execFileSync } = require('node:child_process');
 
+// Vary only snapshot data. No platform access or scheduling is needed to exercise the UI.
+async function checkMaintenance(page, tmp, cli) {
+  const file = path.join(tmp, 'maintenance.html');
+  const panel = page.locator('.maintenancePanel');
+  const entry = page.locator('aside [data-do=maintenance]');
+  for (const [host, prefix, width] of [['codex', '$', 961], ['dsh', '/', 320]]) {
+    const cmd = prefix + 'loop-maintain';
+    const source = fs.readFileSync(cli('board', '--host', host).board, 'utf8');
+    await page.setViewportSize({width, height: 720});
+    await page.emulateMedia({colorScheme: width > 960 ? 'light' : 'dark'});
+    const open = async (maintenance, label, change = '', example = false) => {
+      const html = source.replace(/(<script id="board-data" type="application\/json">)(.+?)(<\/script>)/s,
+        (_, start, raw, end) => start + JSON.stringify({...JSON.parse(raw), maintenance, example})
+          .replaceAll('<', '\\u003c') + end);
+      fs.writeFileSync(file, html);
+      await page.goto(pathToFileURL(file).href);
+      assert.equal(await entry.locator('.pill').textContent(), label);
+      assert.equal(await entry.locator('.betaTag').textContent(), 'Beta');
+      assert.equal(await page.locator('aside .betaTag').count(), 1);
+      if (width > 960) {
+        assert.ok(await entry.evaluate(el => el.scrollWidth <= el.clientWidth));
+        await entry.press('Enter');
+      } else {
+        await page.locator('[data-do=commands]:visible').first().click();
+        const item = page.locator('.cmds li').filter({hasText: cmd});
+        assert.equal(await item.locator('b').innerText(), 'Loop Maintain');
+        assert.equal(await item.locator('.betaTag').innerText(), 'Beta');
+        assert.equal(await page.locator('.cmds .betaTag').count(), 1);
+        assert.equal(await item.locator('.prompt').innerText(), cmd);
+        await item.locator('[data-do=maintenance]').click();
+      }
+      assert.equal(await panel.locator('.pill').innerText(), label);
+      assert.equal(await panel.locator('.betaTag').innerText(), 'Beta');
+      assert.equal(await panel.locator('a,input,[role=switch]').count(), 0);
+      assert.ok(await page.locator('#detail').evaluate(el => el.scrollWidth <= el.clientWidth));
+      const text = await panel.innerText();
+      assert.match(text, /后台定时巡检项目任务、整理项目记忆/);
+      assert.match(text, /快照/);
+      assert.doesNotMatch(text, /PRIVATE/);
+      const expected = example ? [] : change ? [cmd, cmd + ' ' + change] : [cmd];
+      assert.deepEqual(await panel.locator('.prompt').allTextContents(), expected);
+      for (const [i, request] of expected.entries()) {
+        await panel.getByRole('button', {name: /复制/}).nth(i).click();
+        assert.equal(await page.evaluate(() => window.copied), request);
+        assert.equal(await panel.locator('.pill').innerText(), label);
+      }
+      assert.equal(fs.readFileSync(file, 'utf8'), html);
+      return text;
+    };
+    const initial = await open({state: 'unconfigured'}, '未设置', 'on');
+    assert.match(initial, /默认每 6 小时.*运行/);
+    assert.match(initial, /开启或恢复.*先整理一次/);
+    assert.match(initial, /模型用量/);
+    assert.doesNotMatch(initial, /09:00/);
+    assert.match(initial, /开启时确认的直接登记子项目/);
+    assert.match(initial, /后续.*另行授权/);
+    assert.match(initial, /on HH:MM/);
+    const active = {state: 'active', host, time: '08:30', scope: 'managed', managedCount: 2,
+      id: 'PRIVATE_ID', path: '/PRIVATE_PATH',
+      lastRun: {at: '2026-12-29T08:30:00+08:00', inspected: 3, updated: 2, skipped: 0}};
+    const current = await open(active, '已开启', 'off');
+    assert.match(current, /08:30.*本地时间/);
+    assert.match(current, /2 个.*子项目/);
+    assert.match(current, /检查 3 个项目.*更新 2 个.*跳过 0 个/);
+    assert.match(current, /暂停.*保留.*记录/);
+    for (const hours of [4, 6, 12]) {
+      const interval = await open({...active, time: hours + 'h', lastRun: {...active.lastRun, initial: true}}, '已开启', 'off');
+      assert.match(interval, new RegExp('每 ' + hours + ' 小时'));
+      assert.match(interval, /开启后整理/);
+      assert.doesNotMatch(interval, /时间待核对|每天 \d+h/);
+    }
+    assert.match(await open({...active, time: '24h'}, '已开启', 'off'), /时间待核对/);
+    await page.evaluate(() => {navigator.clipboard.writeText = () => Promise.reject(Error('denied'));});
+    await panel.locator('button').last().click();
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), cmd + ' off');
+    assert.match(await open({...active, state: 'paused', scope: 'project'}, '已暂停', 'on'), /仅本项目/);
+    const interrupted = await open({...active, state: 'paused',
+      lastRun: {at: active.lastRun.at, interrupted: true, updated: 1}}, '已暂停', 'on');
+    assert.match(interrupted, /已中断.*已记录更新 1 个项目.*范围未确认.*实际改动以笔记为准/);
+    assert.doesNotMatch(interrupted, /检查 \d+ 个项目|跳过 \d+ 个/);
+    assert.match(await open({...active, host: host === 'dsh' ? 'codex' : 'dsh'}, '已开启'), /请回原平台/);
+    assert.match(await open({state: 'pending', host}, '待确认'), /尚未确认/);
+    assert.match(await open({state: 'pending', host, pauseRequested: true}, '待确认'), /本地已停止.*尚未确认暂停/);
+    assert.match(await open({...active, scope: 'project', managedCount: 0, suspendedCount: 1}, '已开启', 'off'),
+      /仅本项目.*1 个子项目已停止纳入/);
+    await open(undefined, '待核对');
+    await open({state: 'unknown'}, '待核对');
+    await open({state: ['active'], host: 'PRIVATE', time: 'PRIVATE', managedCount: 'PRIVATE',
+      scope: 'managed', lastRun: {...active.lastRun, at: 'PRIVATE'}}, '待核对');
+    await open(active, '示例', '', true);
+  }
+  console.log('PASS Loop Maintain snapshot states, both hosts, read-only defaults, copy fallback and narrow screens');
+}
+
 async function checkTeamReveal(page) {
   const entry = page.locator('.collabEntry');
   const title = entry.getByText('Agent Team', {exact: true});
@@ -122,6 +216,7 @@ module.exports = async function collaboration(browser) {
   const enable = ['$loop-team on 2', '$loop-team on'];
   try {
     fs.mkdirSync(root);
+    await checkMaintenance(page, tmp, cli);
     const original = fs.readFileSync(path.join(skill, 'templates/root-AGENTS.md'), 'utf8');
     for (const [mode, width] of [['unset', 1280], ['on', 1280], ['off', 320]]) {
       const result = await enter(mode, width);
@@ -213,7 +308,7 @@ module.exports = async function collaboration(browser) {
       assert.doesNotMatch(await menu.innerText(), /Codex|on 2|\$loop-/);
       const prompts = await menu.locator('.prompt').allTextContents();
       assert.deepEqual(prompts.map(p => p.split(' ')[0]), [
-        '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team', '/loop-manage',
+        '/agent-loop', '/agent-loop', '/loop-start', '/loop-check', '/loop-tidy', '/loop-board', '/loop-team', '/loop-manage', '/loop-maintain',
       ]);
       await menu.locator('[data-do=collaboration]').click();
       assert.equal(await menu.locator('.collabPanel h3').innerText(), 'Agent Team');

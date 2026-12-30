@@ -147,7 +147,8 @@ def direct_destination(dest):
     return dest.resolve()
 
 
-def atomic_write_bytes(path: Path, content: bytes, *, before_replace: Callable[[], None] | None = None) -> None:
+def atomic_write_bytes(path: Path, content: bytes, *, before_replace: Callable[[], None] | None = None,
+                       mode: int | None = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, temporary = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -155,6 +156,8 @@ def atomic_write_bytes(path: Path, content: bytes, *, before_replace: Callable[[
             stream.write(content)
             stream.flush()
             os.fsync(stream.fileno())
+        if mode is not None:
+            os.chmod(temporary, mode & 0o777)
         if before_replace is not None:
             before_replace()
         os.replace(temporary, path)

@@ -22,7 +22,12 @@ SHORTCUTS = {
     "loop-board": "打开任务看板和记忆关系图",
     "loop-team": "Loop Team · 查看协作偏好。on 沿用当前平台上限，off 关闭协作",
     "loop-manage": "Loop Manage · 查看子项目，给出路径纳入管理，remove 只解除上层关联",
+    "loop-maintain": ("Loop Maintain · 定时维护 (Beta)。后台定时巡检项目任务、整理项目记忆。无参数只读查看状态，"
+                      "on 开启后先整理一次，首次默认每 6 小时，支持 on 4h、on 6h、on 12h 或每天 on HH:MM，"
+                      "off 暂停并保留记录"),
 }
+MAINTAIN_FILES = ("scripts/maintain.py", "references/maintenance.md",
+                  "codex/loop-maintain/SKILL.template.md", "codex/loop-maintain/agents/openai.yaml")
 HOSTS = {"codex": ("Codex", "$"), "dsh": ("DeepSeek Harness", "/")}
 FILES = ("SKILL.md", "agents/openai.yaml")
 RECEIPT = ".agent-loop-shortcut.sha256"
@@ -303,13 +308,20 @@ def install(dest, *, check=False, host="codex", refresh_existing=False):
     print(f"检查个人和项目技能目录。解析根目录链接，根内的链接只检查直接入口。当前目录 {Path.cwd()}")
     status = {}
     for name in SHORTCUTS:
-        files = shortcut_files(name)
         target = dest / name
         previous = installed(target)
+        if refresh_existing and not previous:
+            status[name] = "未安装，跳过"
+            continue
+        if name == "loop-maintain":
+            missing = next((path for path in MAINTAIN_FILES if not (ROOT / path).is_file()), None)
+            if missing:
+                print(f"Loop Maintain 缺少 {missing}，请先补全主技能再安装或刷新定时维护入口。")
+                status[name] = "保留原入口" if previous else "未安装，跳过"
+                continue
+        files = shortcut_files(name)
         if previous == files:
             status[name] = "文件一致"
-        elif refresh_existing and not previous:
-            status[name] = "未安装，跳过"
         else:
             updates[target] = (files, previous)
             status[name] = "待更新" if previous else "未安装"
@@ -320,9 +332,9 @@ def install(dest, *, check=False, host="codex", refresh_existing=False):
         if updates and refresh_existing:
             print("如需刷新，请保留 --refresh-existing 和原有目标参数，仅去掉 --check 后重跑。")
         elif updates:
-            if any(previous for _, previous in updates.values()):
+            if "文件一致" in status.values() or any(previous for _, previous in updates.values()):
                 print("如只需刷新已安装入口，请加上 --refresh-existing 再做只读检查。")
-            print("如需安装全部入口，请在目标项目中重新运行同一份 install_codex_skills.py，去掉 --check。")
+            print("如需安装可用入口，请在目标项目中保留平台和目录参数，重新运行同一份 install_codex_skills.py，去掉 --check。")
     else:
         for target, (files, previous) in updates.items():
             if previous:
@@ -339,7 +351,8 @@ def install(dest, *, check=False, host="codex", refresh_existing=False):
         if refresh_existing:
             print(f"已更新 {len(updates)} 个，未安装的入口已跳过。目录 {dest}")
         else:
-            print(f"已写入 {len(updates)} 个，保留 {len(SHORTCUTS) - len(updates)} 个。目录 {dest}")
+            kept = sum(state in ("文件一致", "保留原入口") for state in status.values())
+            print(f"已写入 {len(updates)} 个，保留 {kept} 个。目录 {dest}")
         print("请保留来源目录。移动或升级后，可用 --refresh-existing 只刷新已安装的入口。")
     if refresh_existing and "未安装，跳过" in status.values():
         print("如要补装缺少的快捷入口，请保留原目标，去掉 --refresh-existing 并使用 --check 先预览。")
@@ -354,6 +367,7 @@ def install(dest, *, check=False, host="codex", refresh_existing=False):
             print(f"{prefix}agent-loop 接入或更新当前项目，保留团队约定，告诉我可用命令。")
         else:
             print(f"常用目录未检测到 {prefix}agent-loop 主技能。请核对安装位置，双平台共用一份 ~/.agents/skills/agent-loop。详见 Usage.md。")
+    print("安装或升级快捷入口不会自动开启定时维护。")
     print("安装器只写指定的快捷入口目录。接入时 Agent 会自动维护 AGENTS.md，旧数据迁移需另行提出。")
     print("在同一项目说“继续”即可从笔记和实际文件接手。要看最新进展可说“打开项目看板”。")
     brief_files = ("scripts/brief.py", "templates/brief/index.html", "templates/brief/brief.css",

@@ -1,6 +1,6 @@
 # Agent Loop for Codex and DeepSeek Harness
 
-**Current version:** 2.1.2
+**Current version:** 2.1.3
 
 Tell your agent what to deliver. It works from the actual project, chooses the steps and fixes problems within scope. It can hand back the result directly. A small standalone fix needs no task log.
 
@@ -24,13 +24,13 @@ Codex uses `$agent-loop`. DeepSeek Harness uses `/agent-loop`. Both can work fro
 
 ### Install or update from either tool
 
-> Install or update Agent Loop and its shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.2. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
+> Install or update Agent Loop and its shortcuts from https://github.com/Shadow-linux/agent-loop/tree/v2.1.3. First follow that version's installation guidance to check desktop apps, command-line tools and existing copies. Preserve my customizations and tell me which commands are ready.
 
 Before running a package command, read the requested source's [installation guidance](skills/agent-loop/references/project-guidance.md#choose-the-installation), even on first use or when upgrading an older copy. Check both desktop apps and command-line tools. Honor explicit scope and reuse compatible installations. For a fresh install prefer one shared copy when both tools are present. If a move or a conflict needs a decision, preserve the originals. The agent selects `--host codex`, `--host dsh` or `--host both` for the shortcut preview. Running the helper without a flag still defaults to Codex.
 
 ### Shared setup for both tools
 
-Use the latest contents of [`v2.1.2`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.2) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
+Use the latest contents of [`v2.1.3`](https://github.com/Shadow-linux/agent-loop/tree/v2.1.3) or `main`. Older installations may still have Codex-only shortcuts. Check that the main `SKILL.md` mentions DeepSeek Harness and that the shortcut helper supports `--host`.
 
 For both hosts, place the selected `skills/agent-loop/` directory in the shared skills root, normally `~/.agents/skills/` or the project's `.agents/skills/`. Keep one discoverable copy. Review any private installation in `~/.codex/skills`, `~/.dsh/skills` or custom roots first. Back up local edits outside skill discovery before a requested move. The helper below only handles shortcuts. Run it from the target project, using the actual path to the shared main skill.
 
@@ -42,11 +42,11 @@ For project-only shortcuts, add `--dest "$PWD/.agents/skills"` at the project ro
 
 ## Install for Codex
 
-**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.2). The default channel follows `main`.
+**In the target project, ask Codex to install or upgrade Agent Loop and set it up here.** The [Chinese guide](skills/agent-loop/Usage.md#安装和项目引导) includes a copyable request and recovery steps. The commands below target the [version branch](https://github.com/Shadow-linux/agent-loop/tree/v2.1.3). The default channel follows `main`.
 
 The installer discovers [the main skill](skills/agent-loop/SKILL.md) by name. For manual installation from this checkout, copy only `skills/agent-loop/` into the selected skills directory as `agent-loop/`. The installed `SKILL.md` should sit directly inside it. Tests, examples and development docs stay in the repository.
 
-> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.2. Check for duplicate installations and preserve my customizations. Include the shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
+> Install or upgrade Agent Loop for Codex from https://github.com/Shadow-linux/agent-loop/tree/v2.1.3. Check for duplicate installations and preserve my customizations. Include the shortcuts. Set up this project, keep team rules and show the available commands. Leave historical data in place.
 
 For a **fresh install** with no existing copy or link, install just the main skill and show the optional shortcuts. The example stops on an existing path or link. The optional read-only check uses Python 3.10+. Adjust the path if your installation differs.
 
@@ -58,7 +58,7 @@ For a **fresh install** with no existing copy or link, install just the main ski
       exit 1
     fi
   done
-  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.2 --global --skill agent-loop --agent codex --yes &&
+  npx -y skills@1.10.0 add https://github.com/Shadow-linux/agent-loop/tree/v2.1.3 --global --skill agent-loop --agent codex --yes &&
   python3 -B "$HOME/.agents/skills/agent-loop/scripts/install_codex_skills.py" --host codex --check
 )
 ```
@@ -84,9 +84,12 @@ Run the helper from the target project. It checks conventional skill headers in 
 | `$loop-tidy` | `/loop-tidy` | Preview cleanup or, if requested, reconcile records with evidence |
 | `$loop-board` | `/loop-board` | Export a private HTML snapshot with goals, tasks and linked memory |
 | `$loop-team` | `/loop-team` | Check collaboration. Use `on` to keep host limits or `off` to remove the preference. Only Codex supports `on 2` |
+| `$loop-maintain` | `/loop-maintain` | Beta · [Schedule background review of project tasks and memory](skills/agent-loop/Usage.md#后台定时维护). Bare checks status, `on` requests an initial tidy and periodic reviews, `off` pauses it. |
 | `$loop-manage` | `/loop-manage` | [List, link or unlink child projects](#related-projects) in the parent index |
 
-Start, Check and Tidy also guide ordinary work. The lead finds the current objective, checks actual progress when needed and updates useful records before switching tasks. The active session does the work. No background model, worker service or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
+Start, Check and Tidy also guide ordinary work. The lead finds the current objective, checks actual progress when needed and updates useful records before switching tasks. The active session does the work. There is no always-on worker or mandatory sub-agent. Substantial, conflicting or high-risk evidence can benefit from an authorized independent reviewer. The owner checks its work. The user retains [consequential decisions](skills/agent-loop/references/design.md).
+
+`loop-maintain` is off by default. First use schedules reviews every 6 hours. Choose `on 4h`, `on 6h`, `on 12h` or a daily local time like `on 08:30`. A verified start or resume includes one immediate tidy. Repeating `on` reuses the saved schedule without another tidy. The desktop host must support the cadence and be running. Reviews consume model usage. Sessions in the same checkout share one reservation. A different clone is independent. The dashboard shows a local snapshot. Install the new shortcut explicitly after upgrading.
 
 ## When to use a visual comparison
 

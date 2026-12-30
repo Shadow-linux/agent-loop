@@ -187,6 +187,13 @@ const cmds = [
     '',
     'manage',
   ],
+  [
+    'maintain',
+    'Loop Maintain',
+    '后台定时巡检项目任务、整理项目记忆。单独发送只查状态，on 开启后先整理一次，首次默认每 6 小时，off 暂停并保留记录。',
+    '',
+    'maintenance',
+  ],
 ];
 document.querySelectorAll('[data-project]').forEach((el) => (el.textContent = sourceText(data.project)));
 const snapshotTime = $('#snapshot-time');
@@ -1309,6 +1316,78 @@ function managePanel() {
     });
   };
 }
+// Only the exporting host chooses the command prefix. Never copy snapshot values into a request.
+const maintenance = data.maintenance || {};
+const maintenanceStates = {
+  unconfigured: ['未设置', 'grey'], active: ['已开启', 'green'], paused: ['已暂停', 'orange'],
+  pending: ['待确认', 'blue'], unknown: ['待核对', 'grey'],
+};
+const maintenanceHost = maintenance.host === 'codex' ? 'Codex' : maintenance.host === 'dsh' ? 'DeepSeek Harness' : '';
+const maintenanceState = typeof maintenance.state === 'string' && Object.hasOwn(maintenanceStates, maintenance.state)
+  ? maintenance.state : 'unknown';
+const [maintenanceLabel, maintenanceTone] = data.example ? ['示例', 'grey'] : maintenanceStates[maintenanceState];
+const maintenanceBadge = $('[data-maintenance-state]');
+const betaTag = $('.maintenanceEntry .betaTag').outerHTML;
+maintenanceBadge.classList.add('pill', maintenanceTone);
+maintenanceBadge.textContent = maintenanceLabel;
+
+function maintenancePanel() {
+  detailPath = [];
+  const { time, scope, managedCount, suspendedCount, lastRun } = maintenance;
+  const first = maintenanceState === 'unconfigured';
+  const validCount = n => Number.isSafeInteger(n) && n >= 0;
+  const schedule = first ? '默认每 6 小时' :
+    typeof time === 'string' && /^(?:4|6|12)h$/.test(time) ? '每 ' + time.slice(0, -1) + ' 小时' :
+    typeof time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ? '每天 ' + time + '（本地时间）' : '时间待核对';
+  let range = '范围待核对';
+  if (first) range = '本项目及开启时确认的直接登记子项目';
+  else if (scope === 'project' || (scope === 'managed' && managedCount === 0)) range = '仅本项目';
+  else if (scope === 'managed') {
+    const count = validCount(managedCount) ? ' ' + managedCount + ' 个' : '';
+    range = '本项目及' + count + '已确认的直接登记子项目';
+  }
+  if (validCount(suspendedCount) && suspendedCount > 0) range += '，另有 ' + suspendedCount + ' 个子项目已停止纳入';
+  const at = lastRun?.at;
+  let recent = '';
+  if (typeof at === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(at)
+      && Number.isFinite(Date.parse(at)) && validCount(lastRun.updated)) {
+    const result = lastRun.interrupted === true
+      ? '已中断 · 已记录更新 ' + lastRun.updated + ' 个项目，检查范围未确认。实际改动以笔记为准。'
+      : [lastRun.inspected, lastRun.skipped].every(validCount)
+        ? '检查 ' + lastRun.inspected + ' 个项目 · 更新 ' + lastRun.updated + ' 个 · 跳过 ' + lastRun.skipped + ' 个' : '';
+    const label = lastRun.initial === true ? '开启后整理' : '上次巡检';
+    if (result) recent = '<dt>' + label + '</dt><dd>' + timeTag(new Date(at).toISOString()) + '<br>' + result + '</dd>';
+  }
+  let hint = '只读核对巡检状态。';
+  let change = '';
+  if (maintenanceHost && maintenanceHost !== clientName) {
+    hint += '请回原平台 ' + maintenanceHost + ' 核对和调整，避免重复创建。';
+  } else if (maintenanceState === 'pending') {
+    hint += maintenance.pauseRequested === true ? '本地已停止巡检，原平台尚未确认暂停。' :
+      '平台尚未确认，请先核对原计划，避免重复创建。';
+  } else if (maintenanceState === 'unknown' || (!first && !maintenanceHost)) {
+    hint += '当前记录不完整，请先核对原计划。';
+  } else if (maintenanceState === 'active') {
+    change = commandExample('loop-maintain', 'off', '暂停巡检', '暂停巡检，保留设置和历史记录。');
+  } else {
+    change = commandExample('loop-maintain', 'on', first ? '开启巡检' : '恢复巡检',
+      first ? '开启定时维护。已有计划会沿用原频率。' : '恢复原计划，沿用原频率。');
+  }
+  openDetail('定时巡检',
+    '<section class="maintenancePanel"><div class="spread"><h3 class="row">Loop Maintain ' + betaTag + '</h3>' +
+      '<span class="pill ' + maintenanceTone + '">' + maintenanceLabel + '</span></div>' +
+    '<p>后台定时巡检项目任务、整理项目记忆。开启或恢复成功后先整理一次。</p>' +
+    '<p class="small snapshot">' + snapshotTime.textContent + ' 快照，实际状态以原平台为准。</p>' +
+    '<dl><dt>巡检频率</dt><dd>' + schedule +
+      '，需保持 ' + (maintenanceHost || (first ? clientName : '原平台')) + ' 运行，会消耗模型用量。</dd>' +
+    '<dt>' + (first ? '默认范围' : '授权范围') + '</dt><dd>' + range +
+      '。<div class="small">后续新登记的子项目需另行授权。</div></dd>' + recent + '</dl>' +
+    (data.example ? '<p class="small">示例项目仅供预览。</p>' :
+      commandExample('loop-maintain', '', '查询巡检状态', hint) + change +
+      (change ? '<p class="small">间隔可选 on 4h、on 6h、on 12h。每天定时可用 on HH:MM，如 on 08:30。</p>' : '') +
+      '<p class="small">复制到本项目的 ' + clientName + ' 会话发送。看板只提供示例，不会执行命令。</p>') +
+    '</section>');
+}
 function commandExample(name, example, label, hint = '') {
   const prompt = '<div class="prompt"><code>' + prefix + name + '</code>' + (example ? ' ' + example : '') + '</div>';
   return '<div class="commandExample">' +
@@ -1335,6 +1414,7 @@ async function copyPrompt(button) {
 }
 function commandList() {
   detailPath = [];
+  const panels = { manage: '管理子项目', collaboration: '协作设置', maintenance: '巡检详情' };
   const marks = cmds
     .map(
       ([name, verb, desc, example, target], i) =>
@@ -1342,9 +1422,8 @@ function commandList() {
         name +
         '</code><b>' +
         verb +
-        '</b></div>' +
-        (target === 'manage' ? action('manage', '管理子项目 ' + icon('right'), 'btn small') :
-          target === 'collaboration' ? action('collaboration', '协作设置 ' + icon('right'), 'btn small') :
+        '</b>' + (target === 'maintenance' ? betaTag : '') + '</div>' +
+        (panels[target] ? action(target, panels[target] + ' ' + icon('right'), 'btn small') :
           action('demo:' + i, '查看页面 ' + icon('arrow'), 'btn small')) +
         '</div><p class="small">' +
         desc +
@@ -1530,6 +1609,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'manage':
       managePanel();
+      break;
+    case 'maintenance':
+      maintenancePanel();
       break;
     case 'copyPrompt':
       copyPrompt(control);
